@@ -1527,6 +1527,15 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <span>إجمالي المصروفات</span>
 <strong id="statExpensesTotal" style="color:var(--danger-red);">0</strong>
 </div>
+<div class="stat-mini-card" id="statProfitCard">
+<span>إجمالي الأرباح</span>
+<strong id="statProfitTotal" style="color:var(--btn-green);">0</strong>
+<small id="statNetProfitTotal" style="display:block;font-size:11px;color:#64748b">صافي الربح: 0</small>
+</div>
+<div class="stat-mini-card" id="statCustodyCard">
+<span>إجمالي العُهد القائمة</span>
+<strong id="statCustodyTotal" style="color:#b45309">0</strong>
+</div>
 </div>
 </div>
 <div class="card-box">
@@ -2500,7 +2509,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     }
 
     async function logout() {
-      if (!confirm('تأكيد الخروج؟ سيتم تقفيل الشيفت وترحيل رصيد خزينة الشيفت إلى إجمالي الخزينة العام ثم تصفيرها.')) return;
+      if (!confirm('تأكيد الخروج؟ إذا كان في خزينة الشيفت رصيد سيتم ترحيله للخزينة العامة، وإذا كانت فارغة سيتم تسجيل الخروج مباشرة دون إنشاء سجل تقفيل.')) return;
       const btn = document.querySelector('.header-bar button[onclick="logout()"]');
       if (btn) { btn.disabled = true; btn.dataset.oldText = btn.innerHTML; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري تقفيل اليوم...'; }
       try {
@@ -2513,6 +2522,20 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         const activeShiftKey = Object.keys(localStorage).find(k => k.startsWith('activeEmployeeShift_') && (() => { try { const x=JSON.parse(localStorage.getItem(k)||'null'); return x && x.status==='open'; } catch (_) { return false; } })());
         const shift = activeShiftKey ? JSON.parse(localStorage.getItem(activeShiftKey) || 'null') : null;
         const shiftBoxRef = db.collection('treasuries').doc('shift_cashbox');
+        const currentShiftBox = await shiftBoxRef.get();
+        const currentShiftBalance = Number((currentShiftBox.data()||{}).balance)||0;
+        if (Math.abs(currentShiftBalance) < 0.000001) {
+          if (shift && shift.id) {
+            await db.collection('employee_shifts').doc(shift.id).set({status:'closed',closedAt:now,closedBy:username,cashTransferredToGeneral:true,cashTransferredAmount:0,closedWithoutCash:true},{merge:true});
+            if (activeShiftKey) localStorage.removeItem(activeShiftKey);
+          }
+          Object.keys(localStorage).filter(k => k.startsWith('nonRememberedRole_')).forEach(k => localStorage.removeItem(k));
+          Object.keys(sessionStorage).filter(k => k.startsWith('nonManagerAuthenticated_') || k.startsWith('nonCashierAuthenticated_')).forEach(k => sessionStorage.removeItem(k));
+          ['currentUser','currentRolePage','currentRole','currentPermissions','currentUserId','currentUsername','currentUserStatus','currentLandingPage','loginTimestamp'].forEach(k=>localStorage.removeItem(k));
+          alert('خزينة الشيفت فارغة؛ تم تسجيل الخروج مباشرة دون إنشاء سجل تقفيل أو تحويل مكرر.');
+          window.location.href='login.html';
+          return;
+        }
         const treasurySnap = await db.collection('treasuries').get();
         let generalDoc = treasurySnap.docs.find(d => {
           const x=d.data()||{};
@@ -3959,6 +3982,32 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       }) + ' ';
     }
 
+    // استبعاد خزائن الملخص/المرايا من الإجمالي النقدي حتى لا تُحسب الأرصدة مرتين.
+    // خزينة التحويلات مجرد ملخص لطرق الدفع، بينما مبلغ التحويل موجود بالفعل في الخزينة المستلمة.
+    function isTreasurySummaryOrMirror(t) {
+      const id = String(t?.id || '').toLowerCase();
+      const name = String(t?.name || '').replace(/[ـ\s]/g, '');
+      const key = String(t?.summaryKey || '').toLowerCase();
+      return !!t?.isSummaryVault || id === 'summary_general_total' || id === 'summary_goods_total' ||
+        id === 'summary_profit_total' || id === 'transfer_treasury' || !!t?.isTransferTreasury ||
+        ['general','goods','profit'].includes(key) ||
+        /إجماليالخزينةالعام|إجماليالخزينةالعامة|إجماليمالالبضاعة|خزينةمالالبضاعة|إجماليالأرباح|خزينةالأرباح|خزينةالتحويلات/.test(name);
+    }
+    function getUniqueCashTreasuries(rows) {
+      const seenIds = new Set(), seenNames = new Set(), result = [];
+      (rows || []).forEach(t => {
+        if (!t || isTreasurySummaryOrMirror(t)) return;
+        const id = String(t.id || '');
+        const name = String(t.name || '').replace(/[ـ\s]/g, '').toLowerCase();
+        if (id && seenIds.has(id)) return;
+        if (name && seenNames.has(name)) return;
+        if (id) seenIds.add(id);
+        if (name) seenNames.add(name);
+        result.push(t);
+      });
+      return result;
+    }
+
     async function loadFinancialStats() {
       const drawerEl = document.getElementById('statDrawerTotal');
       const transfersEl = document.getElementById('statTransfersTotal');
@@ -3985,7 +4034,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           db.collection('treasuries').get(),
           db.collection('expenses').get()
         ]);
-        let drawerTotal = 0, shiftDrawerTotal = 0, transfersTotal = 0, deferredTotal = 0, treasuryBalanceTotal = 0, expensesTotal = 0;
+        let drawerTotal = 0, shiftDrawerTotal = 0, transfersTotal = 0, shiftTransfersTotal = 0, deferredTotal = 0, shiftDeferredTotal = 0, treasuryBalanceTotal = 0, expensesTotal = 0;
         const activeShift = window.getActiveEmployeeShift?.();
         const shiftOpen = !!(activeShift && activeShift.status === 'open');
         const shiftStart = shiftOpen ? (Number(activeShift.startTimestamp) || Date.parse(activeShift.startAt) || 0) : 0;
@@ -3998,7 +4047,9 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           const who = String(d.employeeName || d.cashier || '').trim().toLocaleLowerCase('ar');
           return !who || !employee || who === employee;
         };
-        treasuriesSnap.forEach(doc => { treasuryBalanceTotal += toNum((doc.data() || {}).balance); });
+        const cashTreasuryRows = [];
+        treasuriesSnap.forEach(doc => cashTreasuryRows.push({id:doc.id,...(doc.data()||{})}));
+        getUniqueCashTreasuries(cashTreasuryRows).forEach(t => { treasuryBalanceTotal += toNum(t.balance); });
         transactionsSnap.forEach(doc => {
           const d = doc.data() || {};
           const paid = toNum(d.paidAmount ?? d.paymentAmount ?? d.amountPaid ?? d.amount);
@@ -4014,12 +4065,16 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           const remaining = toNum(d.remainingAmount ?? d.remaining ?? d.debt ?? d.balanceDue ?? d.deferredAmount ?? d.creditAmount);
           if (!outgoing) {
             if (hasSplit) { drawerTotal += cashPart; transfersTotal += transferPart; }
-            else if (isTransfer) transfersTotal += paid;
+            else if (/تحويل/.test(method)) transfersTotal += paid;
             else if (!isDeferred) drawerTotal += paid;
             deferredTotal += remaining;
           }
           if (shiftOpen && belongsToShift(d)) {
-            const cashValue = hasSplit ? cashPart : (isTransfer || isDeferred ? 0 : paid);
+            if (!outgoing) {
+              shiftTransfersTotal += hasSplit ? transferPart : (/تحويل/.test(method) ? paid : 0);
+              shiftDeferredTotal += remaining;
+            }
+            const cashValue = hasSplit ? cashPart : (/تحويل/.test(method) || isDeferred ? 0 : paid);
             const movementAmount = toNum(d.amount ?? d.expenseAmount ?? d.paidAmount ?? d.paymentAmount);
             if (cashValue) shiftDrawerTotal += outgoing ? -cashValue : cashValue;
             else if (outgoing && /نقد|كاش|cash/.test(method)) shiftDrawerTotal -= movementAmount;
@@ -4055,10 +4110,11 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         }
         // ربط الأرقام بالخانات الصحيحة: خزينة الشيفت تعرض رصيد المستند shift_cashbox مباشرة للكاشير.
         // إجمالي الخزينة العام يعرض إجمالي الأرصدة، ولا نعرضه بدل رصيد الشيفت.
-        if (drawerEl) drawerEl.textContent = formatFinancialAmount(cashierShiftBalance === null ? unifiedCashTotal : cashierShiftBalance);
-        if (transfersEl) transfersEl.textContent = formatFinancialAmount(transfersTotal);
+        const isCashier = String(window.nonCurrentRole || '').toLowerCase() === 'cashier';
+        if (drawerEl) drawerEl.textContent = formatFinancialAmount(isCashier ? (cashierShiftBalance ?? 0) : unifiedCashTotal);
+        if (transfersEl) transfersEl.textContent = formatFinancialAmount(isCashier ? shiftTransfersTotal : transfersTotal);
         if (treasuryEl) treasuryEl.textContent = formatFinancialAmount(unifiedCashTotal);
-        if (deferredEl) deferredEl.textContent = formatFinancialAmount(deferredTotal);
+        if (deferredEl) deferredEl.textContent = formatFinancialAmount(isCashier ? shiftDeferredTotal : deferredTotal);
         if (expensesEl) expensesEl.textContent = formatFinancialAmount(expensesTotal);
       } catch (e) {
         console.error('تعذر تحميل الملخص المالي للخزينة:', e);
@@ -4118,14 +4174,54 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">جاري تحميل الخزن...</td></tr>`;
       if (expSelect) expSelect.innerHTML = `<option value="">اختر الخزينة...</option>`;
       try {
-        // خزينة الشيفت خزينة ثابتة لا تُحذف عند إعادة تحميل الصفحة.
-        const shiftBoxRef = db.collection('treasuries').doc('shift_cashbox');
-        const shiftBoxSnap = await shiftBoxRef.get();
-        if (!shiftBoxSnap.exists) await shiftBoxRef.set({name:'خزينة الشيفت',balance:0,isShiftTreasury:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
-        else if (!(shiftBoxSnap.data()||{}).isShiftTreasury) await shiftBoxRef.set({name:'خزينة الشيفت',isShiftTreasury:true,updatedAt:new Date().toISOString()},{merge:true});
+        // تحميل السجلات أولاً حتى لا تختفي الخزن إذا كانت صلاحية الكتابة غير متاحة.
+        const nowIso = new Date().toISOString();
+        const ensureTreasury = async (id, data) => {
+          try {
+            const ref = db.collection('treasuries').doc(id);
+            const existing = await ref.get();
+            if (!existing.exists) await ref.set({...data,createdAt:nowIso,updatedAt:nowIso});
+            else if (data.isSummaryVault) await ref.set({...data,updatedAt:nowIso},{merge:true});
+          } catch (ensureError) {
+            console.warn('تعذر إنشاء/تحديث الخزينة '+id+'؛ سيتم عرض السجلات المتاحة:', ensureError);
+          }
+        };
+        // خزائن التشغيل الأساسية.
+        await ensureTreasury('shift_cashbox',{name:'خزينة الشيفت',balance:0,isShiftTreasury:true});
+        await ensureTreasury('general_treasury',{name:'الخزينة العامة',balance:0,isDefault:true});
+        await ensureTreasury('transfer_treasury',{name:'خزينة التحويلات',balance:0,isTransferTreasury:true});
+        // خزائن إجماليات الملخص المالي (عرض فقط).
+        const summaryVaults=[
+          {id:'summary_general_total',name:'إجمالي الخزينة العام',balance:Number(String(document.getElementById('statTreasuryTotal')?.textContent||'0').replace(/[^0-9.٠-٩]/g,''))||0,isSummaryVault:true,summaryKey:'general',isReadOnly:true},
+          {id:'summary_profit_total',name:'إجمالي الأرباح',balance:Number(String(document.getElementById('statProfitTotal')?.textContent||'0').replace(/[^0-9.٠-٩]/g,''))||0,isSummaryVault:true,summaryKey:'profit',isReadOnly:true}
+        ];
+        for(const v of summaryVaults){const {id,...data}=v;await ensureTreasury(id,data);}
         const [snap, txSnap] = await Promise.all([db.collection('treasuries').get(), db.collection('treasury_transactions').get()]);
         treasuriesList = [];
         snap.forEach(d => treasuriesList.push({id:d.id,...d.data()}));
+        // إظهار الخزائن الملخصية حتى لو منعت قواعد Firebase إنشاء مستنداتها.
+        summaryVaults.forEach(v=>{if(!treasuriesList.some(t=>t.id===v.id))treasuriesList.push({...v});});
+        // إخفاء سجلات الإجماليات القديمة/المكررة من العرض دون حذفها من Firebase.
+        // نحتفظ بالسجل القياسي ذي المعرّف الثابت لكل إجمالي.
+        const summaryCanonicalIds = {
+          general: 'summary_general_total',
+          goods: 'summary_goods_total',
+          profit: 'summary_profit_total'
+        };
+        const classifySummaryVault = t => {
+          const name = String(t.name || '').replace(/[\u0640\s]/g, '');
+          const key = String(t.summaryKey || '').toLowerCase();
+          if (key === 'general' || /إجماليالخزينةالعام|إجماليالخزينةالعامة/.test(name)) return 'general';
+          if (key === 'goods' || /إجماليمالالبضاعة|خزينةمالالبضاعة/.test(name)) return 'goods';
+          if (key === 'profit' || /إجماليالأرباح|خزينةالأرباح/.test(name)) return 'profit';
+          return '';
+        };
+        treasuriesList = treasuriesList.filter(t => {
+          const summaryKey = classifySummaryVault(t);
+          // إجمالي مال البضاعة يظل محسوباً في الملخص المالي فقط ولا يظهر كخزينة.
+          if (summaryKey === 'goods') return false;
+          return !summaryKey || t.id === summaryCanonicalIds[summaryKey];
+        });
         const previousId = picker?.value || '';
         if (picker) picker.innerHTML = `<option value="">اختر الخزينة...</option>`;
         const targetSelect = document.getElementById('targetTreasurySelect');
@@ -4136,12 +4232,12 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         treasuriesList.forEach(t=>{
           const safeName=String(t.name||'خزينة').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           const isDefaultMain = !!(t.isDefault || t.isMain || t.defaultTreasury || /^(الخزينة الرئيسية الافتراضية|الخزينة الرئيسية|خزينة رئيسية|الخزينة الافتراضية)$/i.test(String(t.name||'').trim()));
-          totalBalance+=Number(t.balance)||0;
+          if(!t.isSummaryVault)totalBalance+=Number(t.balance)||0;
           if(tbody)tbody.insertAdjacentHTML('beforeend',`<tr><td>${safeName}</td><td>${Number(t.balance||0)}</td><td>${t.updatedAt?new Date(t.updatedAt).toLocaleDateString('en-US'):'---'}</td><td></td></tr>`);
           if(isDefaultMain)return;
           const opt=`<option value="${t.id}">${safeName} — ${Number(t.balance||0).toLocaleString('en-US')}</option>`;
           if(picker)picker.insertAdjacentHTML('beforeend',opt);
-          if(!t.isShiftTreasury)[targetSelect,qmTargetSelect,expSelect].forEach(sel=>{if(sel)sel.insertAdjacentHTML('beforeend',opt)});
+          if(!t.isShiftTreasury&&!t.isSummaryVault)[targetSelect,qmTargetSelect,expSelect].forEach(sel=>{if(sel)sel.insertAdjacentHTML('beforeend',opt)});
         });
         txSnap.forEach(doc=>{
           const d=doc.data()||{}, amount=Number(d.amount??d.expenseAmount??d.paidAmount??0)||0;
@@ -4241,6 +4337,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     async function editSelectedTreasury() {
       const id=document.getElementById('treasuryPicker')?.value,t=treasuriesList.find(x=>x.id===id);
       if(!t){alert('اختر الخزينة المراد تعديلها أولاً.');return;}
+      if(t.isSummaryVault){alert('هذه خزينة إجمالية للعرض فقط، ويتم تحديث رصيدها تلقائياً من الملخص المالي.');return;}
       if(t.isShiftTreasury){alert('خزينة الشيفت ثابتة ولا يمكن تغيير اسمها أو رصيدها يدويًا. يتم تصفيرها تلقائيًا عند تقفيل اليومية.');return;}
       const pin=prompt('أدخل كلمة المرور لتعديل الخزينة:');if(pin===null)return;if(pin!=='123'){alert('كلمة المرور غير صحيحة.');return;}
       const name=prompt('اكتب الاسم الجديد للخزينة:',String(t.name||''));if(name===null)return;
@@ -4253,6 +4350,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     async function deleteSelectedTreasury() {
       const id=document.getElementById('treasuryPicker')?.value,t=treasuriesList.find(x=>x.id===id);
       if(!t){alert('اختر الخزينة المراد حذفها أولاً.');return;}
+      if(t.isSummaryVault){alert('لا يمكن حذف خزائن إجماليات الملخص المالي لأنها مرتبطة بالحسابات ويتم تحديثها تلقائياً.');return;}
       if(t.isShiftTreasury){alert('خزينة الشيفت ثابتة ولا يمكن حذفها.');return;}
       const pin=prompt('أدخل كلمة المرور للحذف:');if(pin===null)return;if(pin!=='123'){alert('كلمة المرور غير صحيحة.');return;}
       if(Number(t.balance||0)!==0){alert('لا يمكن حذف خزينة بها رصيد. انقل أو صفّر الرصيد أولاً حفاظاً على الحسابات.');return;}
@@ -4263,6 +4361,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     function openSelectedTreasuryMovement() {
       const id=document.getElementById('treasuryPicker')?.value,t=treasuriesList.find(x=>x.id===id);
       if(!t){alert('اختر الخزينة أولاً.');return;}
+      if(t.isSummaryVault){alert('هذه خزينة إجمالية للعرض فقط ولا تقبل حركات إيداع أو صرف.');return;}
       document.getElementById('tmTreasuryName').value=t.name||'الخزينة';
       document.getElementById('tmDate').value=new Date().toISOString().slice(0,10);
       document.getElementById('tmAmount').value='';
@@ -5764,15 +5863,20 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
      const snap=await db.collection('treasury_transactions').get();
      snap.forEach(doc=>txRows.push({id:doc.id,...(doc.data()||{})}));
    }catch(e){console.warn('تعذر تحميل حركات الخزائن:',e);}
-   window.accountsProfitTreasuryTransactions=tx;window.accountsProfitTreasuryTransfers=transfers;
-   let deposits=0,withdrawals=0;
+   window.accountsProfitTreasuryTransactions=txRows;window.accountsProfitTreasuryTransfers=[];
+   let withdrawals=0,transferTotal=0;
    txRows.forEach(d=>{
-     const amount=n(d.amount??d.paidAmount??d.amountPaid??d.paymentAmount??d.expenseAmount??d.value);
+     const amount=Math.abs(n(d.amount??d.paidAmount??d.amountPaid??d.paymentAmount??d.expenseAmount??d.value));
      const direction=String(d.direction??d.type??d.transactionType??d.operation??'').toLowerCase();
-     if(/out|withdraw|صرف|سحب|مصروف|سداد|دفع|مرتجع|تالف/.test(direction)||n(d.expenseAmount)>0)withdrawals+=amount;
-     else deposits+=amount;
+     const method=String(d.method??d.paymentMethod??'').toLowerCase();
+     const splitTransfer=Math.abs(n(d.transferPaidAmount??d.paymentBreakdown?.transfer??d.transferAmount));
+     const outgoing=/out|withdraw|صرف|سحب|مصروف|سداد|دفع|مرتجع|تالف/.test(direction)||n(d.expenseAmount)>0;
+     if(!outgoing){if(splitTransfer>0)transferTotal+=splitTransfer;else if(/تحويل/.test(method))transferTotal+=amount;}
+     if(outgoing)withdrawals+=amount;
    });
-   set('apDepositsTotal',deposits);set('apWithdrawalsTotal',withdrawals);
+   set('apTotalTransfers',transferTotal);
+   set('apTreasuryPlusTransfers',currentTreasuryTotal+transferTotal);
+   set('apDepositsTotal',currentTreasuryTotal+transferTotal);set('apWithdrawalsTotal',withdrawals);
 
    let clientDebt=0;
    try{
@@ -6867,7 +6971,8 @@ function createClientSupplierHub(){
  window.closeSalesDaily=function(){document.getElementById('salesDailyModal').classList.remove('is-open');};
   window.salesDailyRows=[];
   window.salesDailyExpenses=[];
-  window.loadSalesDaily=async function(){const body=document.getElementById('salesDailyBody');body.innerHTML='<tr><td colspan="15" style="text-align:center;padding:24px">جاري تحميل يومية البيع والتحصيلات...</td></tr>';try{if(typeof db==='undefined')throw new Error('قاعدة البيانات غير متاحة');const [snap,expenseSnap,stockSnap,collectionSnap,advanceSnap,refundSnap,treasurySnap]=await Promise.all([db.collection('invoices_archive').get(),db.collection('expenses').get(),db.collection('inventory').get(),db.collection('client_collection_receipts').get(),db.collection('client_advance_payments').get(),db.collection('client_advance_refunds').get(),db.collection('treasuries').get()]);window.salesDailyRows=[];snap.forEach(doc=>{const d=doc.data()||{};window.salesDailyRows.push({id:doc.id,...d});});window.salesDailyTreasuries=[];treasurySnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyTreasuries.push({id:doc.id,...d});});window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyCollections.push({id:doc.id,...d,entryType:'collection'});});window.salesDailyAdvancePayments=[];advanceSnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyAdvancePayments.push({id:doc.id,...d});});window.salesDailyAdvanceRefunds=[];refundSnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyAdvanceRefunds.push({id:doc.id,...d});});window.salesDailyExpenses=[];expenseSnap.forEach(doc=>window.salesDailyExpenses.push({id:doc.id,...(doc.data()||{})}));const stockRows=[];stockSnap.forEach(doc=>stockRows.push({id:doc.id,...(doc.data()||{})}));window.accountsProfitCache=window.accountsProfitCache||{};window.accountsProfitCache.invoices=window.salesDailyRows.slice();window.accountsProfitCache.expenses=window.salesDailyExpenses.slice();window.accountsProfitCache.inventory=stockRows;renderSalesDaily();}catch(e){body.innerHTML='<tr><td colspan="15" style="text-align:center;color:#b91c1c">تعذر تحميل يومية البيع: '+salesDailyEsc(e.message)+'</td></tr>';}};
+  window.loadSalesDaily=async function(){const body=document.getElementById('salesDailyBody');body.innerHTML='<tr><td colspan="15" style="text-align:center;padding:24px">جاري تحميل يومية البيع والتحصيلات...</td></tr>';try{if(typeof db==='undefined')throw new Error('قاعدة البيانات غير متاحة');const [snap,expenseSnap,stockSnap,collectionSnap,advanceSnap,refundSnap,treasurySnap]=await Promise.all([db.collection('invoices_archive').get(),db.collection('expenses').get(),db.collection('inventory').get(),db.collection('client_collection_receipts').get(),db.collection('client_advance_payments').get(),db.collection('client_advance_refunds').get(),db.collection('treasuries').get()]);window.salesDailyRows=[];snap.forEach(doc=>{const d=doc.data()||{};window.salesDailyRows.push({id:doc.id,...d});});const dailyTreasuryRows=[];treasurySnap.forEach(doc=>{const d=doc.data()||{};dailyTreasuryRows.push({id:doc.id,...d});});window.salesDailyTreasuries=getUniqueCashTreasuries(dailyTreasuryRows); // خزائن نقدية فعلية فقط؛ استبعاد مال البضاعة والأرباح ومرآة التحويلات لمنع التكرار
+window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyCollections.push({id:doc.id,...d,entryType:'collection'});});window.salesDailyAdvancePayments=[];advanceSnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyAdvancePayments.push({id:doc.id,...d});});window.salesDailyAdvanceRefunds=[];refundSnap.forEach(doc=>{const d=doc.data()||{};window.salesDailyAdvanceRefunds.push({id:doc.id,...d});});window.salesDailyExpenses=[];expenseSnap.forEach(doc=>window.salesDailyExpenses.push({id:doc.id,...(doc.data()||{})}));const stockRows=[];stockSnap.forEach(doc=>stockRows.push({id:doc.id,...(doc.data()||{})}));window.accountsProfitCache=window.accountsProfitCache||{};window.accountsProfitCache.invoices=window.salesDailyRows.slice();window.accountsProfitCache.expenses=window.salesDailyExpenses.slice();window.accountsProfitCache.inventory=stockRows;renderSalesDaily();}catch(e){body.innerHTML='<tr><td colspan="15" style="text-align:center;color:#b91c1c">تعذر تحميل يومية البيع: '+salesDailyEsc(e.message)+'</td></tr>';}};
  window.salesDailyEsc=function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));};
   window.salesDailyLocalDate=function(value){const d=value instanceof Date?value:new Date(value);if(Number.isNaN(d.getTime()))return String(value||'').slice(0,10);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
  window.renderSalesDaily=function(){
@@ -6966,7 +7071,7 @@ function createClientSupplierHub(){
        const advance=advanceForInvoice(d);
        const grossSale=t+advance;
        const saleBeforeDiscount=grossSale+discount;
-       const p=Number(d.paidAmount??d.paymentAmount??0)||0;
+       const p=Number(d.paidAmount??d.paymentAmount??d.amountPaid??d.paid??d.amount??0)||0;
        const r=Math.max(0,Number(d.remainingAmount??Math.max(0,t-advance-p))||0);
        total+=t;salesBeforeDiscountTotal+=saleBeforeDiscount;discountTotal+=discount;paid+=p+advance;remaining+=r;advanceTotal+=advance;
        const profitData=window.accountsProfitCalculateInvoiceProfit?window.accountsProfitCalculateInvoiceProfit(d):{gross:0,partsProfit:0,servicesProfit:0};
@@ -7016,12 +7121,12 @@ function createClientSupplierHub(){
    rows.forEach(d=>{
      const day=parseDate(d),name=d.clientName||d.customerName||'—',ref=d.invoiceSerial||d.invoiceNumber||d.id||'—';
      const sale=salesDailyInvoiceTotal(d),adv=advanceForInvoice(d),discount=Math.max(0,Number(d.managerDiscount??d.discount??0)||0),grossSale=sale+adv;
-     const p=Number(d.paidAmount??d.paymentAmount??0)||0,r=Math.max(0,Number(d.remainingAmount??Math.max(0,sale-adv-p))||0);
+     const p=Number(d.paidAmount??d.paymentAmount??d.amountPaid??d.paid??d.amount??0)||0,r=Math.max(0,Number(d.remainingAmount??Math.max(0,sale-adv-p))||0);
      const pd=window.accountsProfitCalculateInvoiceProfit?window.accountsProfitCalculateInvoiceProfit(d):{gross:0,partsProfit:0,servicesProfit:0};
      // ربح قطع الغيار وإجمالي الربح بعد خصم العميل من ربح قطع الغيار فقط.
       const pp=Number(pd.partsProfit)||0,sp=Number(pd.servicesProfit)||0,g=Number(pd.gross)||0;
      const lp=(Array.isArray(d.requiredParts)?d.requiredParts:(Array.isArray(d.parts)?d.parts:[])).reduce((sum,it)=>sum+(Number(it.installationFee??it.laborFee??it.installationCost??0)||0),0);
-     const paymentMethod=String(d.method||d.paymentMethod||'');const splitTransfer=Number(d.transferPaidAmount??d.paymentBreakdown?.transfer??d.transferAmount??d.bankTransferAmount??d.transferPaid??d.paymentTransferAmount??d.cardAmount??0)||0;const splitCash=Number(d.cashPaidAmount??d.paymentBreakdown?.cash??0)||0;const hasSplitPayment=splitCash>0||splitTransfer>0;const transfer=hasSplitPayment?splitTransfer:(/تحويل|انستا|بطاقة|فيزا|ماستر/i.test(paymentMethod)?p:0);
+     const paymentMethod=String(d.method||d.paymentMethod||'');const splitTransfer=Number(d.transferPaidAmount??d.paymentBreakdown?.transfer??d.transferAmount??d.bankTransferAmount??d.transferPaid??d.paymentTransferAmount??0)||0;const splitCash=Number(d.cashPaidAmount??d.paymentBreakdown?.cash??0)||0;const hasSplitPayment=splitCash>0||splitTransfer>0;const transfer=hasSplitPayment?splitTransfer:(/تحويل/i.test(paymentMethod)?p:0);
      const desc=[d.carInfo||d.carPlate||'',d.repairDetails||'',d.notes||''].filter(Boolean).join(' — ')||'فاتورة بيع';
      const base={date:day,ref,name,description:desc};
      push('count',{...base,amount:1});push('sales',{...base,amount:sale,description:'إجمالي الفاتورة بعد الخصم'});push('discount',{...base,amount:discount,description:'خصم الفاتورة'});push('advance',{...base,amount:adv});
@@ -7030,16 +7135,31 @@ function createClientSupplierHub(){
      push('transfers',{...base,amount:transfer});push('cash',{...base,amount:Math.max(0,p-transfer)});
      push('partsProfit',{...base,amount:pp});push('labor',{...base,amount:lp});push('services',{...base,amount:sp});push('gross',{...base,amount:g,description:'إجمالي الربح بعد خصم العميل'});
    });
-   collectionRows.forEach(d=>{const amount=Number(d.paidAmount??d.amount)||0;const b={date:parseDate(d),ref:d.invoiceSerial||d.id||'—',name:d.clientName||'—',description:'تحصيل مديونية سابقة — '+(d.method||'')+' '+(d.treasuryName||'') ,amount};push('collections',b);push('paid',b);});
+   collectionRows.forEach(d=>{
+      const amount=Number(d.paidAmount??d.amount??d.paymentAmount??0)||0;
+      const b={date:parseDate(d),ref:d.invoiceSerial||d.id||'—',name:d.clientName||'—',description:'تحصيل مديونية سابقة — '+(d.method||d.paymentMethod||'')+' '+(d.treasuryName||''),amount};
+      push('collections',b);push('paid',b);
+      if(/تحويل/i.test(String(d.method||d.paymentMethod||'')))push('transfers',{...b,description:'تحصيل مديونية سابقة بطريقة تحويل'});
+    });
+    (window.salesDailyAdvancePayments||[]).filter(d=>{
+      const day=parseDate(d),method=String(d.method||d.paymentMethod||'');
+      return /تحويل/i.test(method)&&(!from||!day||day>=from)&&(!to||!day||day<=to);
+    }).forEach(d=>{
+      const amount=Number(d.amount??d.paidAmount??d.paymentAmount??0)||0;
+      push('transfers',{date:parseDate(d),ref:d.paymentId||d.id||d.docId||'—',name:d.clientName||d.customerName||'—',description:'دفعة مقدمة بطريقة تحويل',amount});
+    });
    salesDailyRefundRows.forEach(d=>{const amount=Number(d.amount)||0;const b={date:parseDate(d),ref:d.originalPaymentId||d.originalPaymentDocId||d.id||'—',name:d.clientName||'—',description:'استرداد مبلغ من الدفعة المقدمة — '+(d.method||'')+' '+(d.treasuryName||''),amount:-amount};push('advance',b);push('paid',b);});
    expenseRows.forEach(x=>push('expenses',{date:x.dateFormatted||x.date||x.createdAt||'—',ref:x.id||'—',name:x.category||x.expenseType||'مصروف',description:x.description||x.notes||x.name||'مصروفات الفترة',amount:Number(x.amount??x.value??x.expenseAmount)||0}));
    supplierRows.forEach(x=>push('supplier',{date:x.dateFormatted||x.date||x.createdAt||'—',ref:x.paymentNumber||x.id||'—',name:x.supplierName||x.name||x.traderName||'—',description:x.notes||x.method||'تسديد مورد',amount:Number(x.amount)||0}));
    const supplierTotal=supplierRows.reduce((a,x)=>a+(Number(x.amount)||0),0);
-   // مجموع أرصدة جميع الخزائن الحالية؛ التحويلات بين الخزائن منعكسة بالفعل في رصيد المصدر والوجهة ولا تُضاف مرة ثانية.
-   const treasuryRows=window.salesDailyTreasuries||[];
-   const treasuryGrandTotal=treasuryRows.reduce((sum,t)=>sum+(Number(t.balance)||0),0);
-   treasuryRows.forEach(t=>details.treasury.push({date:'الرصيد الحالي',ref:t.id,name:t.name||'خزينة',description:'الرصيد شامل حركات الإيداع والصرف والتحويلات بين الخزائن',amount:Number(t.balance)||0}));
+   // احتساب الإجمالي العام للخزائن شامل أرصدة الخزائن النقدية وإجمالي التحويلات.
+   // تُستبعد خزائن الملخص ومرآة التحويلات من الأرصدة الأساسية، ثم يضاف إجمالي التحويلات مرة واحدة كبند مستقل.
+   const treasuryRows=getUniqueCashTreasuries(window.salesDailyTreasuries||[]);
+   const cashTreasuryTotal=treasuryRows.reduce((sum,t)=>sum+(Number(t.balance)||0),0);
    const transferTotal=details.transfers.reduce((a,x)=>a+(Number(x.amount)||0),0);
+   const treasuryGrandTotal=cashTreasuryTotal+transferTotal;
+   treasuryRows.forEach(t=>details.treasury.push({date:'الرصيد الحالي',ref:t.id,name:t.name||'خزينة',description:'الرصيد الحالي للخزينة',amount:Number(t.balance)||0}));
+   if(transferTotal!==0) details.treasury.push({date:'إجمالي الفترة',ref:'TRANSFERS_TOTAL',name:'إجمالي التحويلات',description:'إجمالي التحويلات المضافة إلى الإجمالي العام للخزائن',amount:transferTotal});
    // في الدفع المختلط: يُسجل جزء التحويل في التحويلات فقط، ويُخصم من إجمالي النقدي.
    cashTotal=Math.max(0,cashTotal-transferTotal);
    details.cash=[{date:'إجمالي الفترة',ref:'—',name:'—',description:'إجمالي النقدي بعد فصل مبالغ التحويل',amount:cashTotal}];
@@ -7051,7 +7171,7 @@ function createClientSupplierHub(){
    document.getElementById('salesDailyCount').textContent=rows.length;
    document.getElementById('salesDailyTotal').textContent=total.toLocaleString('en-US')+' ';
    const discountEl=document.getElementById('salesDailyDiscountTotal');if(discountEl)discountEl.textContent=discountTotal.toLocaleString('en-US')+' ';
-   const goodsValue=details.goods.reduce((sum,item)=>sum+(Number(item.amount)||0),0);const goodsValueEl=document.getElementById('salesDailyGoodsValue');if(goodsValueEl)goodsValueEl.textContent=goodsValue.toLocaleString('en-US')+' ';
+   const goodsValue=details.goods.reduce((sum,item)=>sum+(Number(item.amount)||0),0);
    const advanceTotalEl=document.getElementById('salesDailyAdvanceTotal');if(advanceTotalEl)advanceTotalEl.textContent=advanceTotal.toLocaleString('en-US')+' ';
    // خصم تحصيلات المديونيات السابقة من إجمالي المتبقي، ثم احتساب إجمالي النقدي.
    const remainingEl=document.getElementById('salesDailyRemaining');if(remainingEl)remainingEl.textContent=adjustedRemaining.toLocaleString('en-US')+' ';
@@ -7193,22 +7313,21 @@ function createClientSupplierHub(){
    let u={};try{const p=JSON.parse(raw);if(p&&typeof p==='object')u=p;}catch(_){}
    const username=String(u.username||u.userName||u.fullName||u.name||raw||'المحاسب').trim();
    const shiftRef=db.collection('treasuries').doc('shift_cashbox');
-   const all=await db.collection('treasuries').get();
-   const isGeneralTreasury=d=>{
-     const x=d.data()||{};
-     const name=String(x.name||'').trim().replace(/\\s+/g,' ');
-     return !x.isShiftTreasury && (
-       d.id==='general_treasury' || x.isDefault===true || x.isMain===true || x.defaultTreasury===true ||
-       /^(الخزينة العامة|الخزينة العامة للمدير|الخزينة الرئيسية الافتراضية|الخزينة الرئيسية|خزينة رئيسية|الخزينة الافتراضية)$/i.test(name)
-     );
-   };
-   let general=all.docs.find(isGeneralTreasury);
-   if(!general){
-     const gr=db.collection('treasuries').doc('general_treasury');
-     await gr.set({name:'الخزينة العامة',balance:0,isDefault:true,isMain:true,createdAt:now,updatedAt:now},{merge:true});
-     general=await gr.get();
+   // لا تقرأ كل مستندات الخزائن عند كل تقفيل؛ ابحث عن الخزينة العامة باستعلام محدود.
+   const treasuriesRef=db.collection('treasuries');
+   let generalSnap=await treasuriesRef.where('isDefault','==',true).limit(1).get();
+   if(generalSnap.empty) generalSnap=await treasuriesRef.where('isMain','==',true).limit(1).get();
+   let generalDoc=!generalSnap.empty?generalSnap.docs[0]:null;
+   if(!generalDoc){
+     const fixedRef=treasuriesRef.doc('general_treasury');
+     const fixedSnap=await fixedRef.get();
+     if(fixedSnap.exists) generalDoc=fixedSnap;
+     else {
+       await fixedRef.set({name:'الخزينة العامة',balance:0,isDefault:true,isMain:true,createdAt:now,updatedAt:now},{merge:true});
+       generalDoc=await fixedRef.get();
+     }
    }
-   const generalRef=db.collection('treasuries').doc(general.id);
+   const generalRef=treasuriesRef.doc(generalDoc.id);
    const safeKey=String(transferKey||('shift_'+(shift?.id||Date.now()))).replace(/[^a-zA-Z0-9_-]/g,'_');
    const transferRef=db.collection('cash_shift_transfers').doc(safeKey);
    const movementRef=db.collection('treasury_transactions').doc('shift_transfer_'+safeKey);
@@ -7219,15 +7338,16 @@ function createClientSupplierHub(){
      const current=Number((shiftSnap.data()||{}).balance)||0;
      const generalBalance=Number((generalSnap.data()||{}).balance)||0;
      moved=current;
+     // لا تنشئ أي سجل ترحيل فارغ؛ هذا يمنع تكرار سجلات صفرية عند بدء الشيفت أو الخروج.
+     if(Math.abs(current)<0.000001)return;
      // تصفير خزينة الشيفت وإضافة الرصيد للخزينة العامة في نفس المعاملة الذرية.
      tx.set(shiftRef,{name:'خزينة الشيفت',isShiftTreasury:true,balance:0,updatedAt:now,lastTransferredAt:now,transferredBy:username},{merge:true});
      tx.set(generalRef,{name:(generalSnap.data()||{}).name||'الخزينة العامة',isDefault:true,isMain:true,balance:generalBalance+current,updatedAt:now,lastShiftTransferAt:now},{merge:true});
      tx.set(transferRef,{amount:current,reason,username,employeeName:u.fullName||u.name||username,shiftId:shift?.id||null,fromTreasuryId:'shift_cashbox',toTreasuryId:general.id,createdAt:now,status:'completed'},{merge:true});
      if(current!==0) tx.set(movementRef,{type:'ترحيل رصيد خزينة الشيفت',direction:'transfer',amount:current,fromTreasuryId:'shift_cashbox',toTreasuryId:general.id,createdAt:now,dateFormatted:new Date(now).toLocaleString('ar-EG'),cashier:username,employeeName:u.fullName||u.name||username,shiftId:shift?.id||null,notes:reason},{merge:true});
    });
-   const verify=await shiftRef.get();
-   const remaining=Number((verify.data()||{}).balance)||0;
-   if(Math.abs(remaining)>0.000001) throw new Error('لم يتم تصفير خزينة الشيفت. الرصيد المتبقي: '+remaining);
+   // نجاح runTransaction يعني أن تصفير خزينة الشيفت وترحيل الرصيد تمّا ذرياً؛
+   // لا نكرر قراءة المستند بعد المعاملة حتى لا نستهلك حصة Firestore بلا داعٍ.
    window.loadFinancialStats?.();
    if(typeof window.loadTreasuriesData==='function') await window.loadTreasuriesData();
    return moved;
@@ -7241,10 +7361,7 @@ function createClientSupplierHub(){
      if(!shift||shift.status!=='open') throw new Error('لا يمكن ترحيل الرصيد قبل بدء شيفت للموظف الحالي.');
      const key='manual_'+shift.id+'_'+Date.now();
      const amount=await transferShiftBalanceToGeneral('ترحيل يدوي من صفحة الكاشير',shift,key);
-     // أعد تحميل الرصيد من Firestore مباشرة بعد الترحيل حتى لا تظل الواجهة تعرض القيمة القديمة.
-     const shiftBalanceSnap=await db.collection('treasuries').doc('shift_cashbox').get();
-     const remainingShiftBalance=Number((shiftBalanceSnap.data()||{}).balance)||0;
-     if(Math.abs(remainingShiftBalance)>0.000001) throw new Error('تم تنفيذ طلب الترحيل لكن رصيد خزينة الشيفت ما زال '+remainingShiftBalance+'؛ لم يتم اعتبار العملية ناجحة.');
+     // الترحيل تم داخل معاملة Firestore ذرية؛ نحدّث الواجهة من دوال التحميل المعتادة.
      if(typeof loadTreasuriesData==='function') await loadTreasuriesData();
      if(typeof loadFinancialStats==='function') await loadFinancialStats();
      alert('تم ترحيل '+amount.toLocaleString('ar-EG')+' جنيه إلى الخزينة العامة. رصيد خزينة الشيفت الآن 0.00 جنيه.');
@@ -7252,6 +7369,7 @@ function createClientSupplierHub(){
    finally{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.oldText||'<i class="fa-solid fa-arrow-right-arrow-left"></i> ترحيل رصيد الشيفت للخزينة العامة';}}
  };
  window.startEmployeeShift=async function(){
+   if(String(window.nonCurrentRole||'').toLowerCase()!=='manager'){alert('بدء الشيفت متاح لحساب المدير فقط.');return;}
    const name=employeeShiftName(), key=employeeShiftStorageKey();
    const local=readActiveEmployeeShift();
    if(local&&local.status==='open'){alert('يوجد شيفت مفتوح بالفعل لهذا الموظف منذ '+new Date(local.startAt).toLocaleString('ar-EG'));return;}
@@ -7291,21 +7409,26 @@ function createClientSupplierHub(){
    const w=targetWindow||window.open('','_blank','width=1100,height=850');if(!w){alert('تم حفظ التقرير، لكن المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة وأعد طباعة التقرير من أرشيف الشيفتات.');return;}w.document.open();w.document.write(html);w.document.close();
  };
  window.closeDailyRoutine=async function(){
+   if(String(window.nonCurrentRole||'').toLowerCase()!=='manager'){alert('تقفيل اليومية متاح لحساب المدير فقط.');return;}
    const shift=readActiveEmployeeShift();
    if(!shift||shift.status!=='open'){alert('لا يوجد شيفت مفتوح لهذا الموظف. اضغط «بدء شيفت» أولاً.');return;}
+   try{
+     const balanceSnap=await db.collection('treasuries').doc('shift_cashbox').get();
+     const shiftBalance=Number((balanceSnap.data()||{}).balance)||0;
+     if(Math.abs(shiftBalance)<0.000001){alert('خزينة الشيفت فارغة؛ لن يتم إنشاء سجل تقفيل مكرر. استخدم زر «خروج» لتسجيل الخروج مباشرة.');return;}
+   }catch(e){alert('تعذر التحقق من رصيد خزينة الشيفت: '+e.message);return;}
    if(!confirm('تأكيد تقفيل يومية الموظف '+shift.employeeName+'؟ سيتم حفظ الشيفت في الأرشيف وفتح تقرير الطباعة.'))return;
    const reportWindow=window.open('','_blank','width=1100,height=850');
    try{
      const endAt=new Date().toISOString(), endMs=Date.now(), startMs=Number(shift.startTimestamp)||Date.parse(shift.startAt)||0;
-     const [txSnap,expSnap]=await Promise.all([db.collection('treasury_transactions').get(),db.collection('expenses').get()]);
-     const belongs=d=>{
-       const t=shiftRecordTime(d);if(!t||t<startMs||t>endMs)return false;
-       if(String(d.shiftId||'')===String(shift.id))return true;
-       const who=shiftRecordEmployee(d);
-       return !who||who.toLocaleLowerCase('ar')===String(shift.employeeName).toLocaleLowerCase('ar');
-     };
-     const transactions=[];txSnap.forEach(doc=>{const d={id:doc.id,...(doc.data()||{})};if(belongs(d))transactions.push(d);});
-     const expenses=[];expSnap.forEach(doc=>{const d={id:doc.id,...(doc.data()||{})};if(belongs(d))expenses.push(d);});
+     // اجلب حركات هذا الشيفت فقط بدلاً من قراءة كامل تاريخ الخزينة والمصروفات.
+     // هذا يقلل استهلاك قراءات Firestore بشكل كبير مع نمو قاعدة البيانات.
+     const [txSnap,expSnap]=await Promise.all([
+       db.collection('treasury_transactions').where('shiftId','==',String(shift.id)).get(),
+       db.collection('expenses').where('shiftId','==',String(shift.id)).get()
+     ]);
+     const transactions=txSnap.docs.map(doc=>({id:doc.id,...(doc.data()||{})}));
+     const expenses=expSnap.docs.map(doc=>({id:doc.id,...(doc.data()||{})}));
      const deposits=[],withdrawals=[];let drawerTotal=0;
      transactions.forEach(d=>{
        const direction=String(d.direction||d.type||'');
@@ -7319,10 +7442,7 @@ function createClientSupplierHub(){
      let closingNumber=1000;try{const counterRef=db.collection('daily_closing_counters').doc('main');await db.runTransaction(async tx=>{const snap=await tx.get(counterRef);const current=Number(snap.exists?snap.data().lastNumber:999)||999;closingNumber=Math.max(1000,current+1);tx.set(counterRef,{lastNumber:closingNumber,updatedAt:endAt},{merge:true});});}catch(counterErr){const localNum=Math.max(999,Number(localStorage.getItem('daily_closing_last_number')||999));closingNumber=localNum+1;localStorage.setItem('daily_closing_last_number',String(closingNumber));}
      // ترحيل الرصيد الفعلي المسجل في خزينة الشيفت للخزينة العامة قبل إغلاق اليومية.
      const transferredAtClose=await transferShiftBalanceToGeneral('ترحيل رصيد خزينة الشيفت عند تقفيل اليومية',shift,'daily_close_'+shift.id);
-     const shiftBalanceCheck=await db.collection('treasuries').doc('shift_cashbox').get();
-     if(Math.abs(Number((shiftBalanceCheck.data()||{}).balance)||0)>0.000001){
-       throw new Error('لا يمكن إكمال تقفيل اليومية أو تسجيل الخروج قبل أن تصبح خزينة الشيفت فارغة.');
-     }
+     // تم تصفير خزينة الشيفت داخل معاملة الترحيل الذرية أعلاه؛ لا حاجة لقراءة تحقق إضافية.
      const report={
        id:shift.id,closingNumber:Number(closingNumber),employeeName:shift.employeeName,startAt:shift.startAt,endAt,
        deposits,withdrawals,expenses,
@@ -7338,10 +7458,16 @@ function createClientSupplierHub(){
      window.loadFinancialStats?.();
      alert('تم تقفيل اليومية رقم '+closingNumber+' وحفظها. سيتم طباعة التقرير ثم العودة لتسجيل الدخول.');
      window.printEmployeeShiftReport(report,reportWindow);
-     const finalCashCheck=await db.collection('treasuries').doc('shift_cashbox').get();
-     if(Math.abs(Number((finalCashCheck.data()||{}).balance)||0)>0.000001) throw new Error('خزينة الشيفت ليست فارغة؛ تم إيقاف تسجيل الخروج.');
+     // لا نعيد قراءة مستند خزينة الشيفت؛ عملية التصفير تمت ذرياً قبل حفظ الأرشيف.
      setTimeout(()=>{try{localStorage.removeItem('currentUser');localStorage.removeItem('currentRolePage');sessionStorage.removeItem('non_admin_unlocked');window.location.href='login.html';}catch(_){window.location.href='login.html';}},1800);
-   }catch(e){alert('تعذر تقفيل اليومية: '+(e.message||e));}
+   }catch(e){
+     const msg=String(e?.message||e);
+     if(/quota|resource_exhausted|exceeded/i.test(msg)){
+       alert('تعذر تقفيل اليومية لأن Firebase رفض الطلب بسبب تجاوز الحصة (Quota exceeded). تم تقليل القراءات الزائدة في الكود، لكن تعديل الملف لا يعيد الحصة التي استُهلكت بالفعل؛ راجع Firebase Console ثم انتظر تجدد الحصة أو غيّر الخطة إذا لزم. لم يتم تأكيد تقفيل اليومية. تفاصيل الخطأ: '+msg);
+     }else{
+       alert('تعذر تقفيل اليومية: '+msg);
+     }
+   }
  };
 })();
 </script>
@@ -7745,7 +7871,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
 <div class="sales-daily-stats-row sales-daily-left-row-two"><div class="card-box sales-daily-profit-stat" data-sales-detail="partsProfit" onclick="salesDailyShowDetail('partsProfit')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('partsProfit')}" role="button" tabindex="0"><small>ربح قطع الغيار (حسب سعر شراء)</small><div id="salesDailyPartsProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="labor" onclick="salesDailyShowDetail('labor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('labor')}" role="button" tabindex="0"><small>مصنعية التركيب</small><div id="salesDailyInstallationLabor" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="services" onclick="salesDailyShowDetail('services')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('services')}" role="button" tabindex="0"><small>إجمالي الخدمات</small><div id="salesDailyServicesProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><!-- تم حذف كارت المعادلة حسب طلب الإدارة --></div><div class="sales-daily-stats-row sales-daily-left-row-three" id="salesDailyGrossRow"><div class="card-box sales-daily-profit-stat" data-sales-detail="gross" onclick="salesDailyShowDetail('gross')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('gross')}" role="button" tabindex="0"><small>إجمالي الربح شامل المصنعية والخدمات</small><div id="salesDailyGross" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div></section>
 <section class="sales-daily-side sales-daily-right"><h3>المبيعات والتحصيلات</h3>
 <div class="sales-daily-stats-row sales-daily-right-row-one"><div class="card-box sales-daily-total-stat" data-sales-detail="sales" onclick="salesDailyShowDetail('sales')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('sales')}" role="button" tabindex="0"><small>إجمالي الفواتير</small><div id="salesDailyTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="transfers" onclick="salesDailyShowDetail('transfers')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('transfers')}" role="button" tabindex="0"><small>إجمالي التحويلات</small><div id="salesDailyTransfersTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="cash" onclick="salesDailyShowDetail('cash')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('cash')}" role="button" tabindex="0"><small>إجمالي النقدي</small><div id="salesDailyCashTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="advance" onclick="salesDailyShowDetail('advance')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('advance')}" role="button" tabindex="0"><small>إجمالي المقدم</small><div id="salesDailyAdvanceTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-paid-stat" data-sales-detail="paid" onclick="salesDailyShowDetail('paid')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('paid')}" role="button" tabindex="0"><small>إجمالي المدفوع</small><div id="salesDailyPaid" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div>
-<div class="sales-daily-stats-row sales-daily-right-row-two"><div class="card-box sales-daily-derived" data-sales-detail="goodsAfterDue" onclick="salesDailyShowDetail('goodsAfterDue')" role="button" tabindex="0"><small>مال البضاعة بعد الأجل</small><div id="salesDailyGoodsAfterDue" style="font-size:18px;font-weight:900">0</div><em>سعر مال البضاعة − إجمالي الأجل</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="remaining" onclick="salesDailyShowDetail('remaining')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('remaining')}" role="button" tabindex="0"><small>إجمالي الأجل</small><div id="salesDailyRemaining" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="goods" onclick="salesDailyShowDetail('goods')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('goods')}" role="button" tabindex="0"><small>إجمالي سعر مال البضاعة</small><div id="salesDailyGoodsValue" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="count" onclick="salesDailyShowDetail('count')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('count')}" role="button" tabindex="0"><small>عدد الفواتير</small><div id="salesDailyCount" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="collections" onclick="salesDailyShowDetail('collections')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('collections')}" role="button" tabindex="0"><small>تحصيلات مديونيات سابقة</small><div id="salesDailyCollectionsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="supplier" onclick="salesDailyShowDetail('supplier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('supplier')}" role="button" tabindex="0"><small>دفع تسديد مورد</small><div id="salesDailySupplierPaymentsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div></section></div>
+<div class="sales-daily-stats-row sales-daily-right-row-two"><div class="card-box sales-daily-derived" data-sales-detail="goodsAfterDue" onclick="salesDailyShowDetail('goodsAfterDue')" role="button" tabindex="0"><small>مال البضاعة بعد الأجل</small><div id="salesDailyGoodsAfterDue" style="font-size:18px;font-weight:900">0</div><em>سعر مال البضاعة − إجمالي الأجل</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="remaining" onclick="salesDailyShowDetail('remaining')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('remaining')}" role="button" tabindex="0"><small>إجمالي الأجل</small><div id="salesDailyRemaining" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><!-- تم إخفاء كارت إجمالي سعر مال البضاعة حسب طلب الإدارة مع الإبقاء على الحسابات الداخلية اللازمة للمؤشرات الأخرى --><div class="card-box sales-daily-total-stat" data-sales-detail="count" onclick="salesDailyShowDetail('count')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('count')}" role="button" tabindex="0"><small>عدد الفواتير</small><div id="salesDailyCount" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="collections" onclick="salesDailyShowDetail('collections')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('collections')}" role="button" tabindex="0"><small>تحصيلات مديونيات سابقة</small><div id="salesDailyCollectionsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="supplier" onclick="salesDailyShowDetail('supplier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('supplier')}" role="button" tabindex="0"><small>دفع تسديد مورد</small><div id="salesDailySupplierPaymentsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div></section></div>
 </div>
 <div class="table-responsive"><table style="min-width:900px;width:100%"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>العميل</th><th>السيارة / اللوحة</th><th>البيان</th><th>إجمالي الفاتورة بعد الخصم</th><th>خصم الفاتورة</th><th>الدفعة المقدمة</th><th>ربح قطع الغيار</th><th>مصنعية التركيب</th><th>ربح الخدمات</th><th>إجمالي الربح شامل المصنعية</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody id="salesDailyBody"><tr><td colspan="14">جاري التحميل...</td></tr></tbody></table></div>
 </div>
@@ -7848,9 +7974,11 @@ function printClientLifeStatement(){const content=document.getElementById('clien
 <section style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px">
 <h3 style="margin:0 0 10px;font-size:16px">إجماليات الحسابات والخزائن والمخزون</h3>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px">
-<div class="card-box" style="margin:0;text-align:center"><b>إجمالي إيداعات الخزائن</b><div id="apDepositsTotal">0</div></div>
-<div class="card-box" style="margin:0;text-align:center"><b>إجمالي صرف الخزائن</b><div id="apWithdrawalsTotal">0</div></div>
+<div class="card-box" style="margin:0;text-align:center"><b>إجمالي إيداعات الخزائن (الرصيد الفعلي + التحويلات)</b><div id="apDepositsTotal">0</div></div>
+<div class="card-box" style="margin:0;text-align:center"><b>إجمالي التحويلات</b><div id="apTotalTransfers">0</div></div>
 <div class="card-box" style="margin:0;text-align:center"><b>رصيد حالي الخزائن</b><div id="apCurrentTreasuries">0</div></div>
+<div class="card-box" style="margin:0;text-align:center"><b>رصيد الخزائن + إجمالي التحويلات</b><div id="apTreasuryPlusTransfers">0</div></div>
+<div class="card-box" style="margin:0;text-align:center"><b>إجمالي صرف الخزائن</b><div id="apWithdrawalsTotal">0</div></div>
 <div class="card-box" style="margin:0;text-align:center"><b>إجمالي آجل العملاء</b><div id="apClientCredit">0</div></div>
 <div class="card-box" style="margin:0;text-align:center"><b>إجمالي مدين الموردين</b><div id="apSupplierDebit">0</div></div>
 <div class="card-box" style="margin:0;text-align:center"><b>صافي دائن ومدين</b><div id="apNetDebitCredit">0</div></div>
@@ -8365,18 +8493,20 @@ function printClientLifeStatement(){const content=document.getElementById('clien
    const hide=(sel)=>document.querySelectorAll(sel).forEach(el=>el.style.display='none');
    const show=(sel)=>document.querySelectorAll(sel).forEach(el=>el.style.display='');
      const pinBtn=$('changeManagerPinBtn');if(pinBtn)pinBtn.style.display=r==='manager'?'':'none';
+   const shiftControls=document.querySelectorAll('#startShiftBtn, .header-bar button[onclick="closeDailyRoutine()"]');
+   shiftControls.forEach(el=>el.style.display=r==='manager'?'':'none');
    if(r==='manager')return;
    const cashierTransferBtn=document.getElementById('cashierTransferShiftBtn');if(cashierTransferBtn)cashierTransferBtn.style.display=(r==='cashier'?'inline-flex':'none');
    if(r==='cashier'){
      ['treasury','workers','archive'].forEach(k=>hide('[data-quick="'+k+'"]'));
-     hide('[onclick="openSalesDaily()"],[onclick="openAccountsProfits()"],[onclick="openSummaryTransfers()"],#customizeQuickActionsBtn');
+     hide('[onclick="openSalesDaily()"],[onclick="openAccountsProfits()"],[onclick="openSummaryTransfers()"],#customizeQuickActionsBtn,#startShiftBtn,[onclick="closeDailyRoutine()"]');
      hide('[onclick="toggleManagerInvoiceEdit()"]');
      return;
    }
    // المشاهد: عرض وطباعة فقط.
    ['maintenance','treasury','expenses','workers','advance-payment','collections','suppliers'].forEach(k=>hide('[data-quick="'+k+'"]'));
    const hubSupplierButton=document.querySelector('#clientSupplierHubModal [data-hub-suppliers="1"]');if(hubSupplierButton)hubSupplierButton.style.display='none';
-   hide('[onclick="openSalesDaily()"],[onclick="openAccountsProfits()"],[onclick="openSummaryTransfers()"],#customizeQuickActionsBtn,#startShiftBtn');
+   hide('[onclick="openSalesDaily()"],[onclick="openAccountsProfits()"],[onclick="openSummaryTransfers()"],#customizeQuickActionsBtn,#startShiftBtn,[onclick="closeDailyRoutine()"]');
    document.querySelectorAll('button').forEach(b=>{
      const a=b.getAttribute('onclick')||'';
      const allow=/openArchiveModal|openClientAccountsModal|openClientSupplierHub|openClientLifeStatement|openServiceModal\\('invoicesServiceModal'\\)|openArchivedInvoice|print|close|logout|toggleDarkMode/.test(a);
@@ -9270,23 +9400,26 @@ body.archive-invoice-print #printableInvoiceArea{
  window.renderAccountsProfitSelectedDay=renderDay;
  async function updateTotals(){
    const cache=window.accountsProfitCache||{};
-   // تحميل الحركات والتحويلات من نفس مجموعات Firebase المستخدمة في إدارة الخزائن.
-   let tx=[], transfers=[];
+   let tx=[], treasuryTransfers=[];
    try{const snap=await db.collection('treasury_transactions').get();snap.forEach(d=>tx.push({id:d.id,...(d.data()||{})}));}catch(e){console.warn(e);}
-   try{const snap=await db.collection('treasury_transfers').get();snap.forEach(d=>transfers.push({id:d.id,...(d.data()||{})}));}catch(e){console.warn(e);}
-   window.accountsProfitTreasuryTransactions=tx;window.accountsProfitTreasuryTransfers=transfers;
-   let deposits=0,withdrawals=0;
+   try{const snap=await db.collection('treasury_transfers').get();snap.forEach(d=>treasuryTransfers.push({id:d.id,...(d.data()||{})}));}catch(e){console.warn(e);}
+   window.accountsProfitTreasuryTransactions=tx;window.accountsProfitTreasuryTransfers=treasuryTransfers;
+   let withdrawals=0,paymentTransfers=0;
    tx.forEach(d=>{
      const amount=Math.abs(n(d.amount??d.paidAmount??d.amountPaid??d.paymentAmount??d.expenseAmount??d.value));
      const dir=String(d.direction??d.type??d.transactionType??d.operation??'').toLowerCase();
-     if(/out|withdraw|صرف|سحب|مصروف|سداد|دفع|مرتجع|تالف/.test(dir)||n(d.expenseAmount)>0)withdrawals+=amount;
-     else deposits+=amount;
+     const method=String(d.method??d.paymentMethod??'').toLowerCase();
+     const splitTransfer=Math.abs(n(d.transferPaidAmount??d.paymentBreakdown?.transfer??d.transferAmount));
+     const outgoing=/out|withdraw|صرف|سحب|مصروف|سداد|دفع|مرتجع|تالف/.test(dir)||n(d.expenseAmount)>0;
+     if(!outgoing){if(splitTransfer>0)paymentTransfers+=splitTransfer;else if(/تحويل/.test(method))paymentTransfers+=amount;}
+     if(outgoing)withdrawals+=amount;
    });
-   // التحويل بين الخزن يضاف كصرف من المصدر وإيداع للوجهة، دون تغيير إجمالي الأرصدة.
-   transfers.forEach(d=>{const a=Math.abs(n(d.amount));deposits+=a;withdrawals+=a;});
-   if($('apDepositsTotal'))$('apDepositsTotal').textContent=fmt(deposits);
-   if($('apWithdrawalsTotal'))$('apWithdrawalsTotal').textContent=fmt(withdrawals);
    const trs=cache.treasuries||[], bal=trs.reduce((a,t)=>a+n(t.balance??t.currentBalance??t.current_balance??t.amount??t.balanceAmount),0);
+   const interTreasuryTotal=treasuryTransfers.reduce((a,d)=>a+Math.abs(n(d.amount)),0);
+   if($('apTotalTransfers'))$('apTotalTransfers').textContent=fmt(paymentTransfers);
+   if($('apTreasuryPlusTransfers'))$('apTreasuryPlusTransfers').textContent=fmt(bal+paymentTransfers);
+   if($('apDepositsTotal'))$('apDepositsTotal').textContent=fmt(bal+paymentTransfers);
+   if($('apWithdrawalsTotal'))$('apWithdrawalsTotal').textContent=fmt(withdrawals+interTreasuryTotal);
    if($('apCurrentTreasuries'))$('apCurrentTreasuries').textContent=fmt(bal);
    let clientDebt=0,supplierDebt=0;
    try{const snap=await db.collection('client_accounts').get();snap.forEach(doc=>{const d=doc.data()||{};clientDebt+=Math.max(0,n(d.remainingAmount??d.balance??(n(d.totalAmount??d.grandTotal??d.total??d.invoiceTotal)-n(d.paidAmount??d.amountPaid??d.paid??d.receivedAmount))));});}catch(e){console.warn(e);}
@@ -9297,7 +9430,7 @@ body.archive-invoice-print #printableInvoiceArea{
    const rows=inventory(), q=x=>n(x.quantity??x.qty??x.stock??x.balance??x.currentQty), buy=x=>n(x.buyPrice??x.purchasePrice??x.costPrice??x.averageCost??x.lastBuyPrice??x.unitCost);
    if($('apAllStockValue'))$('apAllStockValue').textContent=fmt(rows.reduce((a,x)=>a+q(x)*buy(x),0));
    renderTreasury();
-   if($('apStatus'))$('apStatus').textContent=`تم تحديث الحسابات: ${tx.length} حركة خزينة و${transfers.length} تحويل و${rows.length} صنف مخزون.`;
+   if($('apStatus'))$('apStatus').textContent=`تم تحديث الحسابات: ${tx.length} حركة خزينة و${treasuryTransfers.length} تحويل بين الخزائن و${rows.length} صنف مخزون.`;
  }
  const oldOpen=window.openAccountsProfits;
  window.openAccountsProfits=async function(){
@@ -9916,16 +10049,64 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
    let total=0;
    snap.forEach(doc=>{const d=doc.data()||{};total+=Number(d.amount??d.expenseAmount??0)||0;});
    if($('statExpensesTotal'))$('statExpensesTotal').textContent=money(total);
+   return total;
   }catch(e){
    console.warn('تعذر تحميل إجمالي المصروفات:',e);
    if($('statExpensesTotal'))$('statExpensesTotal').textContent='تعذر التحميل';
+   return 0;
   }
+ }
+ async function syncTransferTreasury(){
+  try{
+   const snap=await window.db.collection('treasury_transactions').get();let total=0;
+   snap.forEach(doc=>{const d=doc.data()||{},method=String(d.method||d.paymentMethod||'').toLowerCase(),direction=String(d.direction||'').toLowerCase(),type=String(d.type||'').toLowerCase();const outgoing=direction==='out'||/سداد مورد|مصروف|صرف|مرتجع|تالف/.test(type)||Number(d.expenseAmount)>0;if(outgoing)return;const cash=Number(d.cashPaidAmount??d.paymentBreakdown?.cash)||0,transfer=Number(d.transferPaidAmount??d.paymentBreakdown?.transfer)||0,paid=Number(d.paidAmount??d.paymentAmount??d.amountPaid??d.amount)||0;if(cash>0||transfer>0)total+=transfer;else if(/تحويل/.test(method))total+=paid;});
+   const ref=window.db.collection('treasuries').doc('transfer_treasury'),vault=await ref.get(),now=new Date().toISOString();
+   if(!vault.exists){await ref.set({name:'خزينة التحويلات',balance:total,isTransferTreasury:true,lastSyncedTransferTotal:total,createdAt:now,updatedAt:now});return;}
+   const d=vault.data()||{},last=Number(d.lastSyncedTransferTotal)||0,delta=total-last;
+   if(Math.abs(delta)>0.000001)await ref.set({name:d.name||'خزينة التحويلات',isTransferTreasury:true,balance:(Number(d.balance)||0)+delta,lastSyncedTransferTotal:total,updatedAt:now},{merge:true});
+   else if(d.lastSyncedTransferTotal===undefined)await ref.set({lastSyncedTransferTotal:total,isTransferTreasury:true},{merge:true});
+  }catch(e){console.warn('تعذر مزامنة خزينة التحويلات:',e);}
+ }
+ async function syncFinancialSummaryVaults(values={}){
+  try{
+   const parseMoney=v=>{const n=Number(String(v??0).replace(/[,،\sجنيه]/g,'').replace(/[٠-٩]/g,ch=>'٠١٢٣٤٥٦٧٨٩'.indexOf(ch)));return Number.isFinite(n)?n:0;};
+   const general=values.general!==undefined?Number(values.general)||0:parseMoney($('statTreasuryTotal')?.textContent);
+      const profit=values.profit!==undefined?Number(values.profit)||0:parseMoney($('statProfitTotal')?.textContent);
+   const rows=[
+    ['summary_general_total','إجمالي الخزينة العام',general,'general'],
+    ['summary_profit_total','إجمالي الأرباح',profit,'profit']
+   ];
+   const now=new Date().toISOString();
+   await Promise.all(rows.map(async([id,name,balance,key])=>{
+    const ref=window.db.collection('treasuries').doc(id),snap=await ref.get(),old=snap.exists?Number((snap.data()||{}).balance)||0:null;
+    if(old===null||Math.abs(old-balance)>0.000001)await ref.set({name,balance,isSummaryVault:true,summaryKey:key,isReadOnly:true,updatedAt:now,...(!snap.exists?{createdAt:now}:{})},{merge:true});
+   }));
+  }catch(e){console.warn('تعذر مزامنة خزائن إجماليات الملخص المالي:',e);}
+ }
+ async function refreshExtendedFinancialSummary(){
+  try{
+   const [invSnap,stockSnap,custodySnap,expenseSnap]=await Promise.all([window.db.collection('invoices_archive').get(),window.db.collection('inventory').get(),window.db.collection('cashier_custody').get(),window.db.collection('expenses').get()]);
+   let gross=0,custody=0,expenses=0;const stockRows=[];stockSnap.forEach(doc=>stockRows.push({id:doc.id,...(doc.data()||{})}));window.accountsProfitCache=window.accountsProfitCache||{};window.accountsProfitCache.inventory=stockRows;
+   invSnap.forEach(doc=>{const d=doc.data()||{};const x=window.accountsProfitCalculateInvoiceProfit?.(d);if(x)gross+=Number(x.gross)||0;});
+   const custodyRows=[];custodySnap.forEach(doc=>custodyRows.push(doc.data()||{}));
+   const byCashier={};custodyRows.forEach(d=>{const k=String(d.cashierUsername||'').toLowerCase();if(!k)return;byCashier[k]=(byCashier[k]||0)+(d.eventType==='handover'?1:-1)*(Number(d.amount)||0);});
+   custody=Object.values(byCashier).reduce((a,v)=>a+Math.max(0,v),0);
+   expenseSnap.forEach(doc=>{const d=doc.data()||{};expenses+=Math.abs(Number(d.amount??d.expenseAmount)||0);});
+   if($('statProfitTotal'))$('statProfitTotal').textContent=money(gross);
+   if($('statCustodyTotal'))$('statCustodyTotal').textContent=money(custody);
+   if($('statExpensesTotal'))$('statExpensesTotal').textContent=money(expenses);
+   if($('statNetProfitTotal'))$('statNetProfitTotal').textContent='صافي الربح: '+money(gross-expenses);
+   await syncFinancialSummaryVaults({profit:gross});
+  }catch(e){console.warn('تعذر تحديث الملخص المالي الإضافي:',e);}
  }
  const originalLoadStats=window.loadFinancialStats;
  if(typeof originalLoadStats==='function'){
   window.loadFinancialStats=async function(){
+   await syncTransferTreasury();
    const result=await originalLoadStats.apply(this,arguments);
    await refreshExpensesTotal();
+   await refreshExtendedFinancialSummary();
+   await syncFinancialSummaryVaults();
    return result;
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.loadFinancialStats(),{once:true});
@@ -10050,9 +10231,10 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
   // عند الكاشير فقط: ترك اختيار الخزينة فارغاً يوجّه الحركة تلقائياً إلى خزينة الشيفت.
   window.resolveCashierTreasuryId = function(selectId){
     const select=document.getElementById(selectId);
-    const selected=String(select?.value||'').trim();
-    if(selected) return selected;
-    if(String(window.nonCurrentRole||'').toLowerCase()!=='cashier') return '';
+    // جميع حركات الكاشير النقدية تُسجل على خزينة الشيفت حتى تُخصم المصروفات منها ويُرحّل المتبقي عند الخروج.
+    if(String(window.nonCurrentRole||'').toLowerCase()!=='cashier'){
+      return String(select?.value||'').trim();
+    }
     const shiftId='shift_cashbox';
     if(select){
       const option=Array.from(select.options||[]).find(o=>String(o.value)===shiftId);
@@ -10167,6 +10349,7 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
     const w=window.open('','_blank','width=1200,height=900');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
     w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الشيفت</title><style>body{font-family:Tahoma,Arial;padding:18px;color:#111}h2{text-align:center;color:#173753}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form-field{padding:7px;border:1px solid #ddd}.form-field label{display:block;font-weight:bold}input{width:95%;border:0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:10px;margin:7px 0}th,td{border:1px solid #777;padding:6px;text-align:right}th{background:#e8eef5}.financial-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stat-mini-card{border:1px solid #aaa;padding:8px;margin:4px}.stat-mini-card span,.stat-mini-card strong{display:block}@page{size:A4 landscape;margin:8mm}</style></head><body><h2>مركز أوتو نون لصيانة السيارات — تقرير الشيفت</h2>${content}<script>window.onload=()=>window.print()<\\/script>
 
+
 </body></html>`);
     w.document.close();
   };
@@ -10212,5 +10395,36 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
   const observer=new MutationObserver(()=>removeMaintenanceForTargetRoles());
   observer.observe(document.documentElement,{childList:true,subtree:true});
   setTimeout(installArchiveScroll,500); setTimeout(removeMaintenanceForTargetRoles,800);
+})();
+</script>
+
+<script id="autonon-cashier-custody-v1">
+(function(){
+ const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=v=>(Number(v)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const user=()=>window.nonGetCurrentUser?window.nonGetCurrentUser():(()=>{try{return JSON.parse(localStorage.getItem('currentUser')||'{}')}catch(_){return {name:localStorage.getItem('currentUser')||''}}})();
+ const role=()=>String(window.nonCurrentRole||localStorage.getItem('currentRole')||'').toLowerCase();
+ const identity=()=>{const u=user();return String(localStorage.getItem('currentUsername')||u.username||u.userName||u.email||u.fullName||u.name||localStorage.getItem('currentUser')||'').trim().toLowerCase()};
+ const displayName=()=>{const u=user();return String(u.fullName||u.name||u.username||u.userName||identity()).trim()};
+ const col=()=>db.collection('cashier_custody');
+ let cachedEvents=[];
+ async function loadEvents(){const snap=await col().get();cachedEvents=snap.docs.map(d=>({id:d.id,...(d.data()||{})}));return cachedEvents;}
+ function balanceFor(rows,key){return rows.filter(x=>String(x.cashierUsername||'').toLowerCase()===key).reduce((a,x)=>a+(x.eventType==='handover'?Number(x.amount)||0:-(Number(x.amount)||0)),0);}
+ function ensureModal(){if($('cashierCustodyModal'))return;const m=document.createElement('div');m.id='cashierCustodyModal';m.className='non-service-overlay no-print';m.style.cssText='display:none;position:fixed;inset:0;z-index:13000;background:#0f172acc;align-items:center;justify-content:center;padding:12px';m.innerHTML=`<div style="width:min(900px,98vw);max-height:94vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-main,#111);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0006"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">إدارة عُهدة الكاشير</h2><button class="btn-action btn-danger" onclick="closeCashierCustody()">إغلاق ✕</button></div><div id="custodyManagerArea" style="margin-top:14px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;align-items:end"><label>اختيار الكاشير<select id="custodyCashierSelect" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>الخزينة التي سيتم الخصم منها<select id="custodyHandoverTreasury" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>مبلغ العُهدة<input id="custodyHandoverAmount" type="number" min="0.01" step="0.01" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="المبلغ"></label><label style="grid-column:1/-1">بيان العُهدة<input id="custodyHandoverNote" type="text" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="مثال: عهدة تشغيل ومصروفات اليوم"></label></div><button class="btn-action btn-green" style="margin-top:9px" onclick="saveCashierCustodyHandover()">تسليم العُهدة وحفظ البيان</button><div id="custodyManagerStatus" style="margin:9px 0;color:#475569"></div></div><h3 style="margin:16px 0 8px">أرصدة العُهد الحالية وسجل الحركة</h3><div id="custodyManagerTable" style="overflow:auto">جاري التحميل...</div></div>`;document.body.appendChild(m);}
+ function ensureCashierBanner(){if($('cashierCustodyBanner'))return;const roleNow=role();if(roleNow!=='cashier')return;const h=document.querySelector('.header-bar')||document.querySelector('header');if(!h)return;const b=document.createElement('div');b.id='cashierCustodyBanner';b.className='no-print';b.style.cssText='margin:8px 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:9px;background:#fffbeb;color:#78350f;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700';b.innerHTML='<span id="custodyCashierSummary">جاري تحميل بيانات العُهدة...</span><button class="btn-action btn-orange" onclick="openCashierCustodyReturn()">إرجاع جزء من العُهدة للمدير</button>';h.insertAdjacentElement('afterend',b);}
+ async function renderManager(){const rows=await loadEvents();const grouped={};rows.forEach(x=>{const k=String(x.cashierUsername||'').toLowerCase();if(!k)return;const g=grouped[k]||(grouped[k]={name:x.cashierName||k,balance:0,events:[]});g.balance+=(x.eventType==='handover'?1:-1)*(Number(x.amount)||0);g.events.push(x);});const names=Object.keys(grouped);$('custodyManagerTable').innerHTML=names.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th>الكاشير</th><th>إجمالي التسليم</th><th>إجمالي الإرجاع</th><th>المتبقي بالعُهدة</th><th>آخر بيان</th></tr></thead><tbody>${names.map(k=>{const g=grouped[k],given=g.events.filter(x=>x.eventType==='handover').reduce((a,x)=>a+(Number(x.amount)||0),0),returned=g.events.filter(x=>x.eventType==='return').reduce((a,x)=>a+(Number(x.amount)||0),0),last=g.events.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))[0];return `<tr><td>${esc(g.name)}</td><td>${money(given)}</td><td>${money(returned)}</td><td><b>${money(g.balance)}</b></td><td>${esc(last?.note||'—')}</td></tr>`}).join('')}</tbody></table>`:'لا توجد عُهد مسجلة حتى الآن';const log=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,100);$('custodyManagerTable').innerHTML+=`<h4>آخر الحركات</h4><table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>الكاشير</th><th>الحركة</th><th>المبلغ</th><th>الخزينة</th><th>البيان</th><th>المسؤول</th><th>طباعة الإذن</th></tr></thead><tbody>${log.length?log.map(x=>`<tr><td>${esc(new Date(x.createdAt||Date.now()).toLocaleString('ar-EG'))}</td><td>${esc(x.cashierName||x.cashierUsername)}</td><td>${x.eventType==='handover'?'تسليم':'إرجاع للمدير'}</td><td>${money(x.amount)}</td><td>${esc(x.treasuryName||'—')}</td><td>${esc(x.note||'—')}</td><td>${esc(x.createdByName||'—')}</td><td>${x.eventType==='handover'?`<button class="btn-action btn-orange" onclick="printCashierCustodyHandover('${esc(x.id)}','A6')">طباعة A6</button> <button class="btn-action btn-green" onclick="printCashierCustodyHandover('${esc(x.id)}','A5')">طباعة A5</button>`:'—'}</td></tr>`).join(''):'<tr><td colspan="8">لا توجد حركات</td></tr>'}</tbody></table>`;}
+ async function populateCashiers(){const sel=$('custodyCashierSelect');const snap=await db.collection('users').get();const arr=[];snap.forEach(d=>{const x=d.data()||{},r=String(x.role||x.accountType||'').toLowerCase();if(['manager','admin','administrator','مدير','مدير النظام'].includes(r))return;const username=String(x.username||x.userName||x.email||d.id).trim();const name=String(x.fullName||x.name||x.username||x.userName||username);if(username)arr.push({username:username.toLowerCase(),name});});sel.innerHTML=arr.length?arr.map(x=>`<option value="${esc(x.username)}" data-name="${esc(x.name)}">${esc(x.name)} — ${esc(x.username)}</option>`).join(''):'<option value="">لم يتم العثور على حسابات كاشير في users</option>';}
+ async function populateCustodyTreasuries(){const sel=$('custodyHandoverTreasury');if(!sel)return;const snap=await db.collection('treasuries').get(),all=[];snap.forEach(d=>{const x=d.data()||{};if(x.isArchived)return;all.push({id:d.id,...x});});const canonical={general:'summary_general_total',goods:'summary_goods_total',profit:'summary_profit_total'};const classify=x=>{const n=String(x.name||'').replace(/[\u0640\s]/g,'');const k=String(x.summaryKey||'').toLowerCase();if(k==='general'||/إجماليالخزينةالعام|إجماليالخزينةالعامة/.test(n))return'general';if(k==='goods'||/إجماليمالالبضاعة|خزينةمالالبضاعة/.test(n))return'goods';if(k==='profit'||/إجماليالأرباح|خزينةالأرباح/.test(n))return'profit';return'';};const seen=new Set(),rows=all.filter(x=>{if(x.isShiftTreasury||x.id==='shift_cashbox')return false;const sk=classify(x);if(sk&&x.id!==canonical[sk])return false;const key=sk?'summary:'+sk:'name:'+String(x.name||'').replace(/[\u0640\s]/g,'').toLowerCase();if(seen.has(key))return false;seen.add(key);return true;});rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));sel.innerHTML=rows.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'خزينة')} — الرصيد ${money(x.balance||0)}</option>`).join('')||'<option value="">لا توجد خزائن متاحة</option>'; }
+ window.printCashierCustodyHandover=async function(eventId,paperSize='A6'){paperSize=String(paperSize).toUpperCase()==='A5'?'A5':'A6';const w=window.open('','_blank','width=800,height=900');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الإذن.');return;}try{const rows=await loadEvents(),x=rows.find(r=>r.id===eventId);if(!x||x.eventType!=='handover')throw new Error('إذن التسليم غير موجود.');const date=new Date(x.createdAt||Date.now()).toLocaleString('ar-EG');w.document.open();w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إذن تسليم عُهدة للكاشير</title><style>@page{size:${paperSize} portrait;margin:8mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial;padding:0;color:#111;font-size:${paperSize==='A5'?'12px':'10px'}}h2{text-align:center;margin:0 0 5px;font-size:${paperSize==='A5'?'18px':'15px'}}.sub{text-align:center;color:#555;margin-bottom:14px;font-size:${paperSize==='A5'?'12px':'10px'}}.box{border:1px solid #333;padding:${paperSize==='A5'?'12px':'8px'};border-radius:6px}table{width:100%;border-collapse:collapse}td{padding:${paperSize==='A5'?'8px':'5px'};border-bottom:1px solid #ddd}td:first-child{font-weight:bold;width:35%}.amount{text-align:center;font-size:${paperSize==='A5'?'20px':'16px'};font-weight:bold;margin:16px 0}.sign{display:flex;justify-content:space-between;gap:15px;margin-top:${paperSize==='A5'?'42px':'28px'}}.sign div{width:45%;border-top:1px solid #333;text-align:center;padding-top:7px;font-size:${paperSize==='A5'?'11px':'9px'}}@media screen{body{width:${paperSize==='A5'?'148mm':'105mm'};min-height:${paperSize==='A5'?'210mm':'148mm'};margin:15px auto;padding:8mm;box-shadow:0 0 8px #aaa}}</style></head><body><h2>مركز أونو نون (NON)</h2><div class="sub">إذن تسليم عُهدة للكاشير — مقاس ${paperSize}</div><div class="box"><table><tr><td>رقم الإذن</td><td>${esc(x.id)}</td></tr><tr><td>التاريخ</td><td>${esc(date)}</td></tr><tr><td>اسم الكاشير</td><td>${esc(x.cashierName||x.cashierUsername||'—')}</td></tr><tr><td>الخزينة مصدر العُهدة</td><td>${esc(x.treasuryName||'—')}</td></tr><tr><td>بيان العُهدة</td><td>${esc(x.note||'—')}</td></tr><tr><td>المسؤول عن التسليم</td><td>${esc(x.createdByName||x.createdBy||'—')}</td></tr></table><div class="amount">المبلغ المسلم: ${money(x.amount)} جنيه</div></div><div class="sign"><div>توقيع المسؤول عن التسليم</div><div>توقيع الكاشير بالاستلام</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}catch(e){w.close();alert('تعذر تجهيز إذن التسليم: '+e.message);}};
+ window.openCashierCustody=function(){if(role()!=='manager'){alert('تسليم العُهدة متاح للمدير فقط.');return;}ensureModal();$('cashierCustodyModal').style.display='flex';$('custodyManagerArea').style.display='';$('custodyManagerStatus').textContent='';(async()=>{try{await populateCashiers();await populateCustodyTreasuries();await renderManager();}catch(e){$('custodyManagerStatus').textContent='تعذر تحميل البيانات: '+e.message;}})();};
+ window.closeCashierCustody=function(){if($('cashierCustodyModal'))$('cashierCustodyModal').style.display='none';};
+ window.saveCashierCustodyHandover=async function(){if(role()!=='manager'){alert('غير مسموح.');return;}const sel=$('custodyCashierSelect'),treasuryId=$('custodyHandoverTreasury')?.value,amount=Number($('custodyHandoverAmount').value),note=$('custodyHandoverNote').value.trim();if(!sel.value||!treasuryId||!(amount>0)||!note){alert('اختر الكاشير والخزينة واكتب مبلغ العُهدة والبيان.');return;}const cashierName=sel.selectedOptions[0]?.dataset.name||sel.value,treasuryRef=db.collection('treasuries').doc(treasuryId),eventRef=col().doc(),txRef=db.collection('treasury_transactions').doc(),now=new Date().toISOString();try{await db.runTransaction(async tx=>{const snap=await tx.get(treasuryRef);if(!snap.exists)throw new Error('الخزينة المحددة غير موجودة.');const d=snap.data()||{},balance=Number(d.balance)||0;if(amount>balance+0.000001)throw new Error('رصيد الخزينة غير كافٍ. الرصيد الحالي: '+money(balance));tx.update(treasuryRef,{balance:balance-amount,updatedAt:now,lastCustodyHandoverAt:now});tx.set(eventRef,{eventType:'handover',amount,cashierUsername:sel.value,cashierName,note,treasuryId,treasuryName:d.name||'خزينة',createdAt:now,createdBy:identity(),createdByName:displayName(),managerUsername:identity(),status:'completed'});tx.set(txRef,{type:'تسليم عُهدة للكاشير',direction:'out',amount,treasuryId,treasuryName:d.name||'خزينة',cashier:sel.value,cashierName,notes:note,createdAt:now,createdBy:identity(),source:'cashier_custody',custodyEventId:eventRef.id});});$('custodyHandoverAmount').value='';$('custodyHandoverNote').value='';$('custodyManagerStatus').textContent='تم تسليم العُهدة وخصم '+money(amount)+' من '+(sel.selectedOptions[0]?.textContent||'الخزينة')+'.';await populateCustodyTreasuries();await renderManager();await window.loadFinancialStats?.();}catch(e){alert('تعذر تسليم العُهدة: '+e.message);}};
+ window.openCashierCustodyReturn=async function(){if(role()!=='cashier'){alert('إرجاع العُهدة متاح من حساب الكاشير.');return;}ensureModal();$('cashierCustodyModal').style.display='flex';$('custodyManagerArea').style.display='none';$('custodyManagerTable').innerHTML='<div style="display:grid;gap:9px"><div id="custodyReturnBalance" style="font-weight:800"></div><label>المبلغ المراد إرجاعه<input id="custodyReturnAmount" type="number" min="0.01" step="0.01" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></label><label>بيان الإرجاع<input id="custodyReturnNote" type="text" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="سبب أو توضيح الإرجاع"></label><button class="btn-action btn-green" onclick="saveCashierCustodyReturn()">تأكيد إرجاع المبلغ للمدير</button><div id="custodyReturnStatus"></div></div>';await updateCashierBanner();const rows=await loadEvents(),bal=balanceFor(rows,identity());$('custodyReturnBalance').textContent='رصيد العُهدة المتبقي: '+money(bal);};
+ window.saveCashierCustodyReturn=async function(){if(role()!=='cashier')return;const amount=Number($('custodyReturnAmount').value),note=$('custodyReturnNote').value.trim(),rows=await loadEvents(),bal=balanceFor(rows,identity());if(!(amount>0)||amount>bal+0.000001||!note){alert('اكتب مبلغًا صحيحًا لا يتجاوز المتبقي من العُهدة، مع بيان الإرجاع.');return;}try{const mine=rows.filter(x=>String(x.cashierUsername||'').toLowerCase()===identity()).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));const remainingByEvent=new Map();mine.filter(x=>x.eventType==='handover'&&x.treasuryId).forEach(x=>remainingByEvent.set(x.id||String(x.createdAt),Number(x.amount)||0));mine.filter(x=>x.eventType==='return'&&x.treasuryId).forEach(x=>{let left=Number(x.amount)||0;for(const h of mine.filter(z=>z.eventType==='handover'&&z.treasuryId===x.treasuryId)){const k=h.id||String(h.createdAt),v=remainingByEvent.get(k)||0,take=Math.min(v,left);remainingByEvent.set(k,v-take);left-=take;if(left<=0)break;}});let need=amount;const allocations=[];for(const h of mine.filter(x=>x.eventType==='handover'&&x.treasuryId)){const k=h.id||String(h.createdAt),available=remainingByEvent.get(k)||0;if(available<=0)continue;const take=Math.min(available,need);if(take>0){allocations.push({treasuryId:h.treasuryId,treasuryName:h.treasuryName||'خزينة',amount:take});remainingByEvent.set(k,available-take);need-=take;}if(need<=0.000001)break;}if(need>0.000001)throw new Error('لا يمكن تحديد الخزينة الأصلية لكامل هذا المبلغ. راجع المدير لتسوية العُهد القديمة.');const batch=db.batch(),now=new Date().toISOString(),byTreasury={};for(const a of allocations){const g=byTreasury[a.treasuryId]||(byTreasury[a.treasuryId]={amount:0,name:a.treasuryName});g.amount+=a.amount;}for(const [tid,g] of Object.entries(byTreasury)){const trRef=db.collection('treasuries').doc(tid),trSnap=await trRef.get();if(!trSnap.exists)throw new Error('الخزينة الأصلية '+g.name+' غير موجودة.');const current=Number((trSnap.data()||{}).balance)||0;batch.update(trRef,{balance:current+g.amount,updatedAt:now,lastCustodyReturnAt:now});}for(const a of allocations){const evRef=col().doc(),txRef=db.collection('treasury_transactions').doc();batch.set(evRef,{eventType:'return',amount:a.amount,cashierUsername:identity(),cashierName:displayName(),note,treasuryId:a.treasuryId,treasuryName:a.treasuryName,createdAt:now,createdBy:identity(),createdByName:displayName(),status:'completed'});batch.set(txRef,{type:'إرجاع عُهدة من الكاشير',direction:'in',amount:a.amount,treasuryId:a.treasuryId,treasuryName:a.treasuryName,cashier:identity(),cashierName:displayName(),notes:note,createdAt:now,createdBy:identity(),source:'cashier_custody',custodyReturn:true});}await batch.commit();$('custodyReturnStatus').textContent='تم إرجاع '+money(amount)+' إلى خزينة المدير الأصلية.';await updateCashierBanner();$('custodyReturnBalance').textContent='رصيد العُهدة المتبقي: '+money(bal-amount);$('custodyReturnAmount').value='';await window.loadFinancialStats?.();}catch(e){alert('تعذر تسجيل الإرجاع: '+e.message);}};
+ async function updateCashierBanner(){if(role()!=='cashier')return;ensureCashierBanner();try{const rows=await loadEvents(),bal=balanceFor(rows,identity()),mine=rows.filter(x=>String(x.cashierUsername||'').toLowerCase()===identity()).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))),last=mine[0];const el=$('custodyCashierSummary');if(el)el.textContent='عُهدتك الحالية: '+money(bal)+' جنيه'+(last?' — آخر بيان: '+last.note:' — لا توجد عُهدة مسجلة');const btn=$('cashierCustodyBanner')?.querySelector('button');if(btn)btn.disabled=bal<=0;}catch(e){const el=$('custodyCashierSummary');if(el)el.textContent='تعذر تحميل رصيد العُهدة: '+e.message;}}
+ function addManagerButton(){if(role()!=='manager'||!$('accountsProfitsModal')||$('openCustodyManagerBtn'))return;const target=$('accountsProfitsModal').querySelector('div[style*="padding:14px"]');if(!target)return;const b=document.createElement('button');b.id='openCustodyManagerBtn';b.className='btn-action btn-orange';b.style.cssText='margin:0 0 10px';b.innerHTML='<i class="fa-solid fa-hand-holding-dollar"></i> تسليم عُهدة للكاشير / متابعة العُهد';b.onclick=window.openCashierCustody;target.insertBefore(b,target.firstChild);}
+ document.addEventListener('DOMContentLoaded',()=>{ensureCashierBanner();updateCashierBanner();addManagerButton();});
+ const mo=new MutationObserver(()=>{addManagerButton();if(role()==='cashier'&&!$('cashierCustodyBanner')){ensureCashierBanner();updateCashierBanner();}});mo.observe(document.documentElement,{childList:true,subtree:true});
+ setTimeout(()=>{ensureCashierBanner();updateCashierBanner();addManagerButton();},1200);
 })();
 </script>
