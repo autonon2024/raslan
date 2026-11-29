@@ -275,6 +275,24 @@ body{background:radial-gradient(ellipse at 8% 0%,#ea580c18 0,transparent 38%),va
 </div>
 </div>
 </div>
+
+  <div id="customerWaitingBanner" style="background:rgba(245,158,11,.08);border:2px solid var(--btn-yellow);border-radius:12px;padding:12px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><b style="color:var(--btn-yellow);font-size:.95rem"><i class="fa-solid fa-clock"></i> قائمة انتظار العملاء والعملاء المعلقين</b>
+      <div style="font-size:.78rem;color:#64748b;margin-top:4px">عرض العملاء المعلقين وقطع الغيار المطلوبة مع إمكانية تعديل الأصناف أو حذفها</div></div>
+      <button type="button" class="btn-action btn-yellow" onclick="openCustomerWaitingList()"><i class="fa-solid fa-list"></i> فتح قائمة الانتظار <span id="waitingCustomersCount" style="background:#fff;color:#92400e;border-radius:20px;padding:1px 7px">0</span></button>
+    </div>
+  </div>
+  <div id="customerWaitingModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99999;padding:18px;overflow:auto">
+    <div style="max-width:1000px;margin:25px auto;background:var(--card-bg);color:var(--text-main);border:2px solid var(--btn-yellow);border-radius:14px;padding:16px;box-shadow:0 15px 50px #0005">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <h2 style="color:var(--btn-yellow);font-size:1.05rem"><i class="fa-solid fa-clipboard-list"></i> قائمة انتظار العملاء المعلقين</h2>
+        <button class="btn-action btn-danger" onclick="closeCustomerWaitingList()"><i class="fa-solid fa-xmark"></i> إغلاق</button>
+      </div>
+      <input id="waitingCustomersSearch" type="search" placeholder="ابحث باسم العميل أو رقم الهاتف أو السيارة أو الصنف المطلوب..." oninput="renderCustomerWaitingList()" style="width:100%;padding:11px;border:1px solid var(--border-color);border-radius:8px;background:var(--input-bg);color:var(--text-main);margin-bottom:12px">
+      <div id="customerWaitingListBody"></div>
+    </div>
+  </div>
 <div class="main-grid">
 <div>
 <div class="card-box">
@@ -1237,12 +1255,13 @@ async function selectCar(carId) {
       });
     }
 
-    function selectInventoryProduct(productName, availableQty, price = 0, installationFee = 0) {
+    async function selectInventoryProduct(productName, availableQty, price = 0, installationFee = 0) {
       if (currentRequiredParts.some(p => p.name === productName)) { alert("⚠️ مضاف مسبقاً."); return; }
       currentRequiredParts.push({ name: productName, availableQty: availableQty, price: price, installationFee: installationFee, quantityNeeded: 1 });
       document.getElementById('inventorySearchInput').value = '';
       document.getElementById('inventoryDropdownList').style.display = 'none';
       renderRequiredPartsList();
+      try { await saveWaitingPartsList(currentSelectedCarId, currentRequiredParts); } catch(err) { currentRequiredParts.pop(); renderRequiredPartsList(); alert("تعذر حفظ الصنف على السيرفر: " + (err.message || err)); }
     }
 
     function openRestockDropdown() {
@@ -1311,6 +1330,7 @@ async function selectCar(carId) {
         });
 
         currentRequiredParts.push(selectedRestockItem);
+        await saveWaitingPartsList(currentSelectedCarId, currentRequiredParts);
         renderRequiredPartsList();
         selectedRestockItem = null;
         document.getElementById('restockSearchInput').value = '';
@@ -1352,6 +1372,7 @@ async function selectCar(carId) {
           missingPartPending: true, showOnDisplay: true, installationUnlocked: true
         }, { merge: true });
         currentRequiredParts.push({ name: partName + ' (خارج المخزن)', availableQty: 0, price: 0, installationFee: 0, quantityNeeded: 1 });
+        await saveWaitingPartsList(currentSelectedCarId, currentRequiredParts);
         renderRequiredPartsList(); renderCarsList();
         input.value = '';
         alert("✅ تم إرسال طلب البضاعة خارج المخزن للمخزن بنجاح!");
@@ -2598,12 +2619,13 @@ async function viewDepartmentHistoryReport(historyId) {
       });
     }
 
-    function selectInventoryProduct(productName, availableQty, price = 0, installationFee = 0) {
+    async function selectInventoryProduct(productName, availableQty, price = 0, installationFee = 0) {
       if (currentRequiredParts.some(p => p.name === productName)) { alert("⚠️ مضاف مسبقاً."); return; }
       currentRequiredParts.push({ name: productName, availableQty: availableQty, price: price, installationFee: installationFee, quantityNeeded: 1 });
       document.getElementById('inventorySearchInput').value = '';
       document.getElementById('inventoryDropdownList').style.display = 'none';
       renderRequiredPartsList();
+      try { await saveWaitingPartsList(currentSelectedCarId, currentRequiredParts); } catch(err) { currentRequiredParts.pop(); renderRequiredPartsList(); alert("تعذر حفظ الصنف على السيرفر: " + (err.message || err)); }
     }
 
     function openRestockDropdown() {
@@ -2672,6 +2694,7 @@ async function viewDepartmentHistoryReport(historyId) {
         });
 
         currentRequiredParts.push(selectedRestockItem);
+        await saveWaitingPartsList(currentSelectedCarId, currentRequiredParts);
         renderRequiredPartsList();
         selectedRestockItem = null;
         document.getElementById('restockSearchInput').value = '';
@@ -2713,6 +2736,7 @@ async function viewDepartmentHistoryReport(historyId) {
           missingPartPending: true, showOnDisplay: true, installationUnlocked: true
         }, { merge: true });
         currentRequiredParts.push({ name: partName + ' (خارج المخزن)', availableQty: 0, price: 0, installationFee: 0, quantityNeeded: 1 });
+        await saveWaitingPartsList(currentSelectedCarId, currentRequiredParts);
         renderRequiredPartsList(); renderCarsList();
         input.value = '';
         alert("✅ تم إرسال طلب البضاعة خارج المخزن للمخزن بنجاح!");
@@ -3201,6 +3225,93 @@ async function showDepartmentPreviousData(){if(!currentSelectedCarId)return aler
 function restoreDepartmentSnapshot(d){Object.entries(d||{}).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v||'';});closeDepartmentModal();}
 function closeDepartmentModal(){document.getElementById('departmentDataModal').classList.remove('open');}
 document.addEventListener('DOMContentLoaded',()=>{const t=document.getElementById('departmentTechnicianName');if(t&&!t.value)t.value=loggedUser||'';['detailTechNotes','detailDiagnosisNotes','detailSubCategory','detailItemStatus','departmentTechnicianName'].forEach(id=>{const e=document.getElementById(id);if(e){e.addEventListener('input',scheduleDepartmentRealtimeLog);e.addEventListener('change',scheduleDepartmentRealtimeLog);}});});
+
+
+// ===== قائمة انتظار العملاء للقسم: قسم السمكرة والدهان =====
+function isCustomerWaitingCar(car) {
+  return !!car && car.status !== 'DONE' && car.status !== 'SENT_TO_TREASURY' &&
+    car.status !== 'RETURNED_TO_ENGINEER' && car.status !== 'COMPLETED' &&
+    (['PENDING_APPROVAL','SUSPENDED','WAITING_FOR_PARTS'].includes(car.status) ||
+     car.isSuspended === true || car.partsSentToInventory === true || car.missingPartPending === true);
+}
+function openCustomerWaitingList() {
+  const modal=document.getElementById('customerWaitingModal');
+  if(modal) modal.style.display='block';
+  const search=document.getElementById('waitingCustomersSearch');
+  if(search) search.value='';
+  renderCustomerWaitingList();
+}
+function closeCustomerWaitingList() { const modal=document.getElementById('customerWaitingModal'); if(modal) modal.style.display='none'; }
+function waitingEscape(value) { return String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function renderCustomerWaitingList() {
+  const body=document.getElementById('customerWaitingListBody'); if(!body) return;
+  const waiting=(allPaintingCars||[]).filter(isCustomerWaitingCar);
+  const count=document.getElementById('waitingCustomersCount'); if(count) count.textContent=waiting.length;
+  const term=(document.getElementById('waitingCustomersSearch')?.value||'').trim().toLocaleLowerCase();
+  const filtered=waiting.filter(car=>{
+    const parts=Array.isArray(car.requiredPartsList)?car.requiredPartsList:[];
+    return [car.name,car.clientName,car.phone,car.clientPhone,car.brand,car.model,car.plate,car.carPlate,car.suspendReason,...parts.map(p=>p.name)].join(' ').toLocaleLowerCase().includes(term);
+  });
+  if(!filtered.length) { body.innerHTML=`<div style="text-align:center;padding:25px;color:#64748b">${waiting.length?'لا توجد نتائج مطابقة للبحث.':'لا يوجد عملاء معلقون حالياً.'}</div>`; return; }
+  body.innerHTML=filtered.map(car=>{
+    const parts=Array.isArray(car.requiredPartsList)?car.requiredPartsList:[];
+    const status=car.status==='WAITING_FOR_PARTS'?'في انتظار قطع الغيار':(car.statusLabel||car.suspendReason||'معلق');
+    const partsHtml=parts.length?parts.map((part,i)=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--border-color)">
+        <div><b>${waitingEscape(part.name||'صنف بدون اسم')}</b><small style="display:block;color:#64748b">الكمية: ${waitingEscape(part.quantityNeeded||1)}</small></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn-action btn-blue" style="padding:5px 9px" onclick="editWaitingPart('${car.id}',${i})"><i class="fa-solid fa-pen"></i> تعديل</button>
+          <button class="btn-action btn-danger" style="padding:5px 9px" onclick="deleteWaitingPart('${car.id}',${i})"><i class="fa-solid fa-trash"></i> حذف</button>
+        </div>
+      </div>`).join(''):`<div style="padding:9px;color:#64748b">لا توجد أصناف مسجلة لهذا العميل حالياً.</div>`;
+    return `<section style="border:1px solid var(--border-color);border-right:4px solid var(--btn-yellow);border-radius:10px;margin-bottom:12px;padding:11px;background:var(--input-bg)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:.95rem">${waitingEscape(car.clientName||car.name||'عميل بدون اسم')}</b><span style="color:var(--btn-yellow);font-weight:bold">${waitingEscape(status)}</span></div>
+      <div style="font-size:.8rem;color:#64748b;margin:5px 0">الهاتف: ${waitingEscape(car.phone||car.clientPhone||'—')} | السيارة: ${waitingEscape([car.brand,car.model].filter(Boolean).join(' ')||car.carInfo||'—')} | اللوحة: ${waitingEscape(car.plate||car.carPlate||'—')}</div>
+      ${car.suspendReason?`<div style="font-size:.8rem;margin:5px 0">سبب التعليق: ${waitingEscape(car.suspendReason)}</div>`:''}
+      <div style="font-weight:bold;color:var(--primary-orange);margin-top:8px">البضاعة المطلوبة (${parts.length})</div>${partsHtml}
+      <div style="display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn-action btn-green" style="padding:6px 10px" onclick="resumeWaitingCustomer('${car.id}')"><i class="fa-solid fa-play"></i> استكمال البضاعة / العمل</button>
+        <button class="btn-action btn-yellow" style="padding:6px 10px" onclick="requestNewWaitingPart('${car.id}')"><i class="fa-solid fa-cart-plus"></i> طلب بضاعة جديدة</button>
+        <button class="btn-action btn-dark" style="padding:6px 10px" onclick="openWaitingCustomerDetails('${car.id}')"><i class="fa-solid fa-folder-open"></i> فتح ملف العميل</button>
+      </div>
+    </section>`;
+  }).join('');
+}
+async function saveWaitingPartsList(carId,parts) {
+  await db.collection('cars').doc(carId).set({requiredPartsList:parts,requiredPartsUpdatedAt:new Date().toISOString(),updatedAt:new Date().toISOString()},{merge:true});
+  const car=(allPaintingCars||[]).find(c=>c.id===carId); if(car) car.requiredPartsList=parts;
+  if(currentSelectedCarId===carId) { currentRequiredParts=parts; if(typeof renderRequiredPartsList==='function') renderRequiredPartsList(); }
+  renderCustomerWaitingList();
+}
+async function editWaitingPart(carId,index) {
+  const car=(allPaintingCars||[]).find(c=>c.id===carId),parts=Array.isArray(car?.requiredPartsList)?[...car.requiredPartsList]:[];
+  if(!car||!parts[index]) return;
+  const part={...parts[index]},newName=prompt('تعديل اسم الصنف:',part.name||'');
+  if(newName===null) return; if(!newName.trim()) return alert('اسم الصنف لا يمكن أن يكون فارغاً.');
+  const newQty=prompt('تعديل الكمية المطلوبة:',String(part.quantityNeeded||1)); if(newQty===null) return;
+  const qty=Number(newQty); if(!Number.isFinite(qty)||qty<=0) return alert('أدخل كمية صحيحة أكبر من صفر.');
+  part.name=newName.trim(); part.quantityNeeded=qty; parts[index]=part;
+  try { await saveWaitingPartsList(carId,parts); alert('تم حفظ تعديل الصنف على قاعدة البيانات.'); } catch(err) { alert('تعذر تعديل الصنف: '+(err.message||err)); }
+}
+async function deleteWaitingPart(carId,index) {
+  const car=(allPaintingCars||[]).find(c=>c.id===carId),parts=Array.isArray(car?.requiredPartsList)?[...car.requiredPartsList]:[];
+  if(!car||!parts[index]) return; if(!confirm('هل تريد حذف هذا الصنف من قائمة البضاعة المطلوبة؟')) return;
+  parts.splice(index,1); try { await saveWaitingPartsList(carId,parts); } catch(err) { alert('تعذر حذف الصنف: '+(err.message||err)); }
+}
+async function openWaitingCustomerDetails(carId) { closeCustomerWaitingList(); await selectCar(carId); }
+async function resumeWaitingCustomer(carId) {
+  closeCustomerWaitingList(); await selectCar(carId);
+  const car=(allPaintingCars||[]).find(c=>c.id===carId); if(!car) return alert('تعذر تحميل ملف العميل. حاول تحديث الصفحة.');
+  if(typeof handleApprovalOrResumeAction==='function') await handleApprovalOrResumeAction(); else alert('زر استكمال العمل غير متاح حالياً.');
+}
+async function requestNewWaitingPart(carId) {
+  closeCustomerWaitingList(); await selectCar(carId);
+  const searchSection=document.getElementById('searchInventorySection'),restockSection=document.getElementById('restockInventorySection');
+  if(searchSection) searchSection.style.display='grid'; if(restockSection) restockSection.style.display='block';
+  const target=restockSection||searchSection; if(target) target.scrollIntoView({behavior:'smooth',block:'center'});
+  const input=document.getElementById('restockSearchInput'); if(input) setTimeout(()=>input.focus(),250);
+  alert('اختر الصنف المطلوب من المخزن ثم أرسله إلى طلبات المخزن. ويمكنك استخدام خانة الصنف خارج المخزن إذا لم يكن مسجلاً.');
+}
 
 </script>
 
