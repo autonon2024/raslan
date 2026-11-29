@@ -1487,13 +1487,13 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <button class="btn-action btn-purple" onclick="openSalesDaily()"><i class="fa-solid fa-cash-register"></i> يومية البيع</button>
 <button class="btn-action btn-green" id="startShiftBtn" onclick="startEmployeeShift()"><i class="fa-solid fa-play"></i> بدء شيفت</button>
 <button class="btn-action btn-orange" id="cashierTransferShiftBtn" onclick="transferCashierShiftBalance()"><i class="fa-solid fa-arrow-right-arrow-left"></i> ترحيل رصيد الشيفت للخزينة العامة</button>
-<button class="btn-action btn-purple" onclick="closeDailyRoutine()"><i class="fa-solid fa-calendar-check"></i> تقفيل اليومية</button><button class="btn-action btn-blue" id="managerShiftArchiveBtn" onclick="openManagerShiftArchive()" style="display:none"><i class="fa-solid fa-box-archive"></i> أرشيف الشيفت</button>
+<button class="btn-action btn-purple" id="closeDailyRoutineBtn" onclick="closeDailyRoutine()"><i class="fa-solid fa-calendar-check"></i> تقفيل اليومية</button><button class="btn-action btn-blue" id="managerShiftArchiveBtn" onclick="openManagerShiftArchive()" style="display:none"><i class="fa-solid fa-box-archive"></i> أرشيف الشيفت</button>
 <button class="btn-action btn-purple" onclick="openAccountsProfits()"><i class="fa-solid fa-chart-line"></i> حسابات وأرباح</button>
 <button class="btn-action btn-purple" onclick="toggleDarkMode()"><i class="fa-solid fa-moon" id="darkModeIcon"></i></button>
 <span id="userBadge" style="font-weight:bold; color:var(--treasury-purple); background:rgba(147,51,234,0.1); padding:6px 12px; border-radius:8px;">
 <i class="fa-solid fa-cash-register"></i> المحاسب: جاري التحقق...
       </span>
-<button class="btn-action btn-danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+<button class="btn-action btn-orange" id="cashierTemporaryExitBtn" onclick="temporaryCashierExit()" style="display:none"><i class="fa-solid fa-pause"></i> خروج مؤقت</button><button class="btn-action btn-danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
 </div>
 </div>
 <div class="main-grid">
@@ -2508,89 +2508,36 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       document.getElementById('darkModeIcon').className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
     }
 
+    function clearHesabatLoginState(){
+      Object.keys(sessionStorage).filter(k => k.startsWith('nonManagerAuthenticated_') || k.startsWith('nonCashierAuthenticated_')).forEach(k => sessionStorage.removeItem(k));
+      Object.keys(localStorage).filter(k => k.startsWith('nonRememberedRole_')).forEach(k => localStorage.removeItem(k));
+      ['currentUser','currentRolePage','currentRole','currentPermissions','currentUserId','currentUsername','currentUserStatus','currentLandingPage','loginTimestamp'].forEach(k=>localStorage.removeItem(k));
+    }
     async function logout() {
-      if (!confirm('تأكيد الخروج؟ إذا كان في خزينة الشيفت رصيد سيتم ترحيله للخزينة العامة، وإذا كانت فارغة سيتم تسجيل الخروج مباشرة دون إنشاء سجل تقفيل.')) return;
-      const btn = document.querySelector('.header-bar button[onclick="logout()"]');
-      if (btn) { btn.disabled = true; btn.dataset.oldText = btn.innerHTML; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري تقفيل اليوم...'; }
+      if (!confirm('تأكيد تسجيل الخروج؟ سيتم تسجيل خروجك فقط مع الاحتفاظ بالشيفت مفتوحًا كما هو، ولن يتم تقفيل اليومية أو ترحيل رصيد الخزينة.')) return;
       try {
-        if (typeof db === 'undefined' || !db) throw new Error('اتصال قاعدة البيانات غير متاح؛ لم يتم تسجيل الخروج حتى لا يضيع رصيد الشيفت.');
-        const now = new Date().toISOString();
-        const rawUser = localStorage.getItem('currentUser') || 'المحاسب';
-        let userInfo = {};
-        try { const parsed = JSON.parse(rawUser); if (parsed && typeof parsed === 'object') userInfo = parsed; } catch (_) {}
-        const username = String(localStorage.getItem('currentUsername') || userInfo.username || userInfo.userName || rawUser).trim();
-        const activeShiftKey = Object.keys(localStorage).find(k => k.startsWith('activeEmployeeShift_') && (() => { try { const x=JSON.parse(localStorage.getItem(k)||'null'); return x && x.status==='open'; } catch (_) { return false; } })());
-        const shift = activeShiftKey ? JSON.parse(localStorage.getItem(activeShiftKey) || 'null') : null;
-        const shiftBoxRef = db.collection('treasuries').doc('shift_cashbox');
-        const currentShiftBox = await shiftBoxRef.get();
-        const currentShiftBalance = Number((currentShiftBox.data()||{}).balance)||0;
-        if (Math.abs(currentShiftBalance) < 0.000001) {
-          if (shift && shift.id) {
-            await db.collection('employee_shifts').doc(shift.id).set({status:'closed',closedAt:now,closedBy:username,cashTransferredToGeneral:true,cashTransferredAmount:0,closedWithoutCash:true},{merge:true});
-            if (activeShiftKey) localStorage.removeItem(activeShiftKey);
-          }
-          Object.keys(localStorage).filter(k => k.startsWith('nonRememberedRole_')).forEach(k => localStorage.removeItem(k));
-          Object.keys(sessionStorage).filter(k => k.startsWith('nonManagerAuthenticated_') || k.startsWith('nonCashierAuthenticated_')).forEach(k => sessionStorage.removeItem(k));
-          ['currentUser','currentRolePage','currentRole','currentPermissions','currentUserId','currentUsername','currentUserStatus','currentLandingPage','loginTimestamp'].forEach(k=>localStorage.removeItem(k));
-          alert('خزينة الشيفت فارغة؛ تم تسجيل الخروج مباشرة دون إنشاء سجل تقفيل أو تحويل مكرر.');
-          window.location.href='login.html';
-          return;
-        }
-        // ابحث عن الخزينة العامة باستعلامات محدودة بدل تحميل كل الخزائن عند كل خروج.
-        const treasuriesRef = db.collection('treasuries');
-        let generalSnap = await treasuriesRef.where('isDefault','==',true).limit(5).get();
-        let generalDoc = generalSnap.docs.find(d => !(d.data()||{}).isShiftTreasury) || null;
-        if (!generalDoc) {
-          generalSnap = await treasuriesRef.where('isMain','==',true).limit(5).get();
-          generalDoc = generalSnap.docs.find(d => !(d.data()||{}).isShiftTreasury) || null;
-        }
-        if (!generalDoc) {
-          const ref = treasuriesRef.doc('general_treasury');
-          generalDoc = await ref.get();
-          if (!generalDoc.exists) {
-            await ref.set({name:'الخزينة العامة',balance:0,isDefault:true,isMain:true,createdAt:now,updatedAt:now},{merge:true});
-            generalDoc = await ref.get();
-          }
-        }
-        const generalRef=db.collection('treasuries').doc(generalDoc.id);
-        const closeKey = String((shift && shift.id) || (username+'_'+Date.now())).replace(/[^a-zA-Z0-9_-]/g,'_');
-        const closeRef=db.collection('cash_shift_closings').doc(closeKey);
-        const movementRef=db.collection('treasury_transactions').doc('shift_close_'+closeKey);
-        let transferred=0;
-        await db.runTransaction(async tx => {
-          const [closeSnap,shiftSnap,generalSnap]=await Promise.all([tx.get(closeRef),tx.get(shiftBoxRef),tx.get(generalRef)]);
-          if (closeSnap.exists) { transferred=Number(closeSnap.data().transferredAmount)||0; return; }
-          const shiftBalance=Number((shiftSnap.data()||{}).balance)||0;
-          const generalBalance=Number((generalSnap.data()||{}).balance)||0;
-          transferred=shiftBalance;
-          tx.set(shiftBoxRef,{name:'خزينة الشيفت',isShiftTreasury:true,balance:0,updatedAt:now,lastClosedAt:now,closedBy:username},{merge:true});
-          tx.set(generalRef,{balance:generalBalance+shiftBalance,updatedAt:now,lastShiftTransferAt:now},{merge:true});
-          tx.set(closeRef,{username,employeeName:userInfo.fullName||userInfo.name||username,shiftId:shift?.id||null,closedAt:now,transferredAmount:shiftBalance,generalTreasuryId:generalDoc.id,status:'closed'},{merge:true});
-          tx.set(movementRef,{type:'ترحيل رصيد خزينة الشيفت عند الخروج',direction:'transfer',amount:shiftBalance,fromTreasuryId:'shift_cashbox',toTreasuryId:generalDoc.id,createdAt:now,dateFormatted:new Date(now).toLocaleString('ar-EG'),cashier:username,notes:'تقفيل تلقائي للشيفت عند تسجيل الخروج',shiftId:shift?.id||null},{merge:true});
-        });
-        // معاملة Firestore الذرية أعلاه تؤكد تصفير الخزينة؛ لا نكرر القراءة بعدها.
-        if (shift && shift.id) {
-          await db.collection('employee_shifts').doc(shift.id).set({status:'closed',closedAt:now,cashTransferredToGeneral:true,cashTransferredAmount:transferred,closedBy:username},{merge:true});
-          if (activeShiftKey) localStorage.removeItem(activeShiftKey);
-        }
-        // لا نحمّل الملخص المالي قبل الانتقال مباشرة إلى صفحة الدخول؛ لتقليل قراءات Firestore.
-        Object.keys(localStorage).filter(k => k.startsWith('nonRememberedRole_')).forEach(k => localStorage.removeItem(k));
-        Object.keys(sessionStorage).filter(k => k.startsWith('nonManagerAuthenticated_') || k.startsWith('nonCashierAuthenticated_')).forEach(k => sessionStorage.removeItem(k));
-        ['currentUser','currentRolePage','currentRole','currentPermissions','currentUserId','currentUsername','currentUserStatus','currentLandingPage','loginTimestamp'].forEach(k=>localStorage.removeItem(k));
-        alert('تم تقفيل اليوم وترحيل '+transferred.toLocaleString('ar-EG')+' إلى إجمالي الخزينة العام وتصفير خزينة الشيفت.');
-        window.location.href = 'login.html';
-      } catch (e) {
+        clearHesabatLoginState();
+        alert('تم تسجيل الخروج. الشيفت ما زال مفتوحًا ويمكن استكماله عند تسجيل الدخول مرة أخرى بنفس الحساب.');
+        window.location.href='login.html';
+      } catch(e) {
         console.error(e);
-        const errText=String(e?.message||e);
-        if (/quota|resource_exhausted|exceeded/i.test(errText)) {
-          alert('Firebase تجاوز الحصة المتاحة (Quota exceeded)، لذلك لم يكتمل تسجيل الخروج. تم تقليل القراءات غير الضرورية في هذا الإصدار، لكن إذا كانت حصة المشروع مستهلكة بالفعل فلن تعمل عمليات الكتابة حتى تتجدد الحصة أو يتم رفع الخطة. لا تكرر المحاولة عدة مرات الآن. تفاصيل الخطأ: '+errText);
-        } else {
-          alert('تعذر تقفيل اليوم أو ترحيل الرصيد: '+errText+'\\nلم يتم تسجيل الخروج. حاول مرة أخرى بعد التأكد من الاتصال.');
-        }
-        if (btn) { btn.disabled=false; btn.innerHTML=btn.dataset.oldText||'خروج'; }
+        alert('تعذر تسجيل الخروج: '+(e.message||e));
       }
     }
-
+    window.temporaryCashierExit = function(){
+      if(String(window.nonCurrentRole||'').toLowerCase()!=='cashier'){
+        alert('الخروج المؤقت متاح لحساب الكاشير فقط.');
+        return;
+      }
+      if(!confirm('سيتم تعليق جلسة الكاشير والعودة لشاشة الدخول. سيظل الشيفت مفتوحًا وستستكمل من نفس المكان عند تسجيل الدخول مرة أخرى. هل تريد المتابعة؟')) return;
+      try{
+        const identityKey=String(localStorage.getItem('currentUsername')||'cashier');
+        localStorage.setItem('nonTemporaryCashierExit_'+identityKey,JSON.stringify({at:new Date().toISOString(),resumeShift:true}));
+        clearHesabatLoginState();
+        alert('تم تعليق حساب الكاشير مؤقتًا. الشيفت محفوظ ومفتوح ولم يتم تقفيله.');
+        window.location.href='login.html';
+      }catch(e){alert('تعذر تعليق الحساب: '+(e.message||e));}
+    };
     const firebaseConfig = {
       apiKey: "AIzaSyBvMJ8LUHnKZE7I_JbkT6o0E8yZ5PnT_hk",
       authDomain: "autononraslan.firebaseapp.com",
@@ -7298,6 +7245,21 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
  }
  function employeeShiftStorageKey(){return 'activeEmployeeShift_'+encodeURIComponent(employeeShiftName());}
  function readActiveEmployeeShift(){try{return JSON.parse(localStorage.getItem(employeeShiftStorageKey())||'null');}catch(_){return null;}}
+ async function restoreActiveEmployeeShift(){
+   const existing=readActiveEmployeeShift();
+   if(existing&&existing.status==='open')return existing;
+   if(typeof db==='undefined'||!db)return null;
+   const name=employeeShiftName();
+   try{
+     const snap=await db.collection('employee_shifts').where('status','==','open').get();
+     const own=snap.docs.find(d=>String((d.data()||{}).employeeName||'').trim()===name);
+     if(!own)return null;
+     const restored={id:own.id,...(own.data()||{})};
+     localStorage.setItem(employeeShiftStorageKey(),JSON.stringify(restored));
+     return restored;
+   }catch(e){console.warn('تعذر استعادة الشيفت المفتوح:',e);return null;}
+ }
+ window.restoreActiveEmployeeShift=restoreActiveEmployeeShift;
  window.getActiveEmployeeShift=function(){return readActiveEmployeeShift();};
  window.getEmployeeShiftStamp=function(){const sh=readActiveEmployeeShift();return sh&&sh.status==='open'?{shiftId:sh.id,employeeName:sh.employeeName}: {shiftId:'',employeeName:employeeShiftName()};};
  const initialShift=readActiveEmployeeShift();if(initialShift&&initialShift.status==='open'){const shiftBtn=document.getElementById('startShiftBtn');if(shiftBtn)shiftBtn.style.display='none';}
@@ -7379,7 +7341,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
    finally{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.oldText||'<i class="fa-solid fa-arrow-right-arrow-left"></i> ترحيل رصيد الشيفت للخزينة العامة';}}
  };
  window.startEmployeeShift=async function(){
-   if(String(window.nonCurrentRole||'').toLowerCase()!=='manager'){alert('بدء الشيفت متاح لحساب المدير فقط.');return;}
+   if(!['manager','cashier'].includes(String(window.nonCurrentRole||'').toLowerCase())){alert('بدء الشيفت متاح للمدير والكاشير فقط.');return;}
    const name=employeeShiftName(), key=employeeShiftStorageKey();
    const local=readActiveEmployeeShift();
    if(local&&local.status==='open'){alert('يوجد شيفت مفتوح بالفعل لهذا الموظف منذ '+new Date(local.startAt).toLocaleString('ar-EG'));return;}
@@ -7419,14 +7381,9 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
    const w=targetWindow||window.open('','_blank','width=1100,height=850');if(!w){alert('تم حفظ التقرير، لكن المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة وأعد طباعة التقرير من أرشيف الشيفتات.');return;}w.document.open();w.document.write(html);w.document.close();
  };
  window.closeDailyRoutine=async function(){
-   if(String(window.nonCurrentRole||'').toLowerCase()!=='manager'){alert('تقفيل اليومية متاح لحساب المدير فقط.');return;}
-   const shift=readActiveEmployeeShift();
+   if(!['manager','cashier'].includes(String(window.nonCurrentRole||'').toLowerCase())){alert('تقفيل اليومية متاح للمدير والكاشير فقط.');return;}
+   const shift=await restoreActiveEmployeeShift();
    if(!shift||shift.status!=='open'){alert('لا يوجد شيفت مفتوح لهذا الموظف. اضغط «بدء شيفت» أولاً.');return;}
-   try{
-     const balanceSnap=await db.collection('treasuries').doc('shift_cashbox').get();
-     const shiftBalance=Number((balanceSnap.data()||{}).balance)||0;
-     if(Math.abs(shiftBalance)<0.000001){alert('خزينة الشيفت فارغة؛ لن يتم إنشاء سجل تقفيل مكرر. استخدم زر «خروج» لتسجيل الخروج مباشرة.');return;}
-   }catch(e){alert('تعذر التحقق من رصيد خزينة الشيفت: '+e.message);return;}
    if(!confirm('تأكيد تقفيل يومية الموظف '+shift.employeeName+'؟ سيتم حفظ الشيفت في الأرشيف وفتح تقرير الطباعة.'))return;
    const reportWindow=window.open('','_blank','width=1100,height=850');
    try{
@@ -7469,7 +7426,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
      alert('تم تقفيل اليومية رقم '+closingNumber+' وحفظها. سيتم طباعة التقرير ثم العودة لتسجيل الدخول.');
      window.printEmployeeShiftReport(report,reportWindow);
      // لا نعيد قراءة مستند خزينة الشيفت؛ عملية التصفير تمت ذرياً قبل حفظ الأرشيف.
-     setTimeout(()=>{try{localStorage.removeItem('currentUser');localStorage.removeItem('currentRolePage');sessionStorage.removeItem('non_admin_unlocked');window.location.href='login.html';}catch(_){window.location.href='login.html';}},1800);
+     setTimeout(()=>{try{clearHesabatLoginState();sessionStorage.removeItem('non_admin_unlocked');window.location.href='login.html';}catch(_){window.location.href='login.html';}},1800);
    }catch(e){
      const msg=String(e?.message||e);
      if(/quota|resource_exhausted|exceeded/i.test(msg)){
@@ -8503,13 +8460,22 @@ function printClientLifeStatement(){const content=document.getElementById('clien
    const hide=(sel)=>document.querySelectorAll(sel).forEach(el=>el.style.display='none');
    const show=(sel)=>document.querySelectorAll(sel).forEach(el=>el.style.display='');
      const pinBtn=$('changeManagerPinBtn');if(pinBtn)pinBtn.style.display=r==='manager'?'':'none';
-   const shiftControls=document.querySelectorAll('#startShiftBtn, .header-bar button[onclick="closeDailyRoutine()"]');
-   shiftControls.forEach(el=>el.style.display=r==='manager'?'':'none');
+   const startBtn=document.getElementById('startShiftBtn');
+   const closeBtn=document.getElementById('closeDailyRoutineBtn');
+   const tempExitBtn=document.getElementById('cashierTemporaryExitBtn');
+   if(startBtn)startBtn.style.display=(r==='manager'||r==='cashier')?'':'none';
+   if(closeBtn)closeBtn.style.display=(r==='manager'||r==='cashier')?'':'none';
+   if(tempExitBtn)tempExitBtn.style.display=(r==='cashier')?'':'none';
    if(r==='manager')return;
-   const cashierTransferBtn=document.getElementById('cashierTransferShiftBtn');if(cashierTransferBtn)cashierTransferBtn.style.display=(r==='cashier'?'inline-flex':'none');
+   const cashierTransferBtn=document.getElementById('cashierTransferShiftBtn');if(cashierTransferBtn)cashierTransferBtn.style.display='none';
    if(r==='cashier'){
+     // استعادة الشيفت المفتوح عند العودة بعد الخروج أو الخروج المؤقت.
+     window.restoreActiveEmployeeShift?.().then(sh=>{
+       const start=document.getElementById('startShiftBtn');
+       if(start)start.style.display=(sh&&sh.status==='open')?'none':'';
+     });
      ['treasury','workers','archive'].forEach(k=>hide('[data-quick="'+k+'"]'));
-     hide('[onclick="openSalesDaily()"],[onclick="openAccountsProfits()"],[onclick="openSummaryTransfers()"],#customizeQuickActionsBtn,#startShiftBtn,[onclick="closeDailyRoutine()"]');
+     hide('[onclick="openSalesDaily()"],[onclick="openAccountsProfits()"],[onclick="openSummaryTransfers()"],#customizeQuickActionsBtn');
      hide('[onclick="toggleManagerInvoiceEdit()"]');
      return;
    }
@@ -8632,6 +8598,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
      applyRoleUI();
      const badge=$('userBadge');
      if(badge)badge.innerHTML=chosen==='manager'?'<i class="fa-solid fa-user-tie"></i> المدير: '+safe(user.name||user.fullName||identity):'<i class="fa-solid fa-cash-register"></i> الكاشير: '+safe(user.name||user.fullName||identity);
+     if(chosen==='cashier')window.restoreActiveEmployeeShift?.().then(sh=>{const b=document.getElementById('startShiftBtn');if(b&&sh&&sh.status==='open')b.style.display='none';});
    };
    gate.querySelector('#nonEnterManager').addEventListener('click',()=>enter('manager'));
    gate.querySelector('#nonEnterCashier').addEventListener('click',()=>enter('cashier'));
