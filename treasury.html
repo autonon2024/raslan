@@ -248,7 +248,7 @@
 
     /* إظهار عمود المورد في جدول أصناف المخزن */
     #inventoryTable th:nth-child(6), #inventoryTable td:nth-child(6) { display:table-cell !important; }
-    #missingPartsRequestsTable th:nth-child(6), #missingPartsRequestsTable td:nth-child(6) { display:none !important; }
+    /* إظهار عمود المورد لاختيار جهة إرسال طلب النواقص */
 </style>
 
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -562,6 +562,8 @@
             <span><i class="fa-solid fa-cart-flatbed"></i> طلبات النواقص — أصناف غير موجودة بالمخزن</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn-action-sm btn-blue" type="button" onclick="loadDeptRequests()">تحديث النواقص</button>
+              <button class="btn-action-sm btn-gold" type="button" onclick="selectAllMissingRequests()">تحديد الكل</button>
+              <button class="btn-action-sm btn-success" type="button" onclick="sendSelectedShortagesBySuppliers()">إرسال البضاعة المحددة للمورد</button>
             </div>
           </div>
           <p style="margin:5px 0 10px;color:#92400e;font-size:.85rem;">لا تُضاف الأصناف إلى قائمة النواقص تلقائيًا. ابحث عن الصنف الموجود بالمخزن ثم اضغط «تحويل إلى النواقص» لإضافته يدويًا.</p>
@@ -573,8 +575,8 @@
           </div>
           <div style="overflow-x:auto;">
             <table id="missingPartsRequestsTable">
-              <thead><tr><th><input type="checkbox" onchange="toggleAllMissingRequests(this)"></th><th>الصنف المطلوب</th><th>الكمية</th><th>القسم</th><th>العميل / السيارة</th><th>الحالة</th><th>إجراء</th></tr></thead>
-              <tbody id="missingPartsRequestsTbody"><tr><td colspan="7" style="text-align:center;">جاري التحميل...</td></tr></tbody>
+              <thead><tr><th><input type="checkbox" onchange="toggleAllMissingRequests(this)" title="تحديد الكل"></th><th>الصنف المطلوب</th><th>الكمية</th><th>القسم</th><th>العميل / السيارة</th><th>المورد</th><th>الحالة</th><th>إجراء</th></tr></thead>
+              <tbody id="missingPartsRequestsTbody"><tr><td colspan="8" style="text-align:center;">جاري التحميل...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2034,18 +2036,18 @@
     function renderMissingPartRequests(requests) {
       const tbody = document.getElementById('missingPartsRequestsTbody');
       if (!tbody) return;
-      const suppliers = JSON.parse(localStorage.getItem('suppliers_list') || '[]');
-      if (!requests.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">لا توجد طلبات نواقص حالياً.</td></tr>'; return; }
+      const suppliers = JSON.parse(localStorage.getItem('suppliers_list') || '[]').filter(s => s && s.active !== false && s.archived !== true);
+      if (!requests.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;">لا توجد طلبات نواقص حالياً.</td></tr>'; return; }
       tbody.innerHTML = requests.sort((a,b) => String(b.createdAt || b.dateStr || '').localeCompare(String(a.createdAt || a.dateStr || ''))).map(req => {
-        const supplierOptions = '<option value="">اختر التاجر...</option>' + suppliers.map(s =>
-          `<option value="${escapeMissingHtml(s.id)}" ${s.id === req.supplierId ? 'selected' : ''}>${escapeMissingHtml(s.name)} — ${escapeMissingHtml(s.phone || 'بدون رقم')}</option>`).join('');
+        const supplierOptions = '<option value="">اختر المورد...</option>' + suppliers.map(s =>
+          `<option value="${escapeMissingHtml(s.id)}" ${String(s.id) === String(req.supplierId || '') ? 'selected' : ''}>${escapeMissingHtml(s.name)} — ${escapeMissingHtml(s.phone || 'بدون رقم')}</option>`).join('');
         const sent = req.supplierSent === true;
         return `<tr>
           <td><input type="checkbox" class="missing-request-check" value="${escapeMissingHtml(req.id)}"></td>
           <td><b>${escapeMissingHtml(req.itemName || 'صنف غير محدد')}</b></td><td>${Number(req.qty || 1)}</td>
           <td>${escapeMissingHtml(req.department || '—')}</td>
           <td>${escapeMissingHtml(req.clientName || '—')}<br><small>${escapeMissingHtml(req.carInfo || req.carType || '')} ${escapeMissingHtml(req.carPlate || '')}</small></td>
-          
+          <td><select class="missing-supplier-select" data-request-id="${escapeMissingHtml(req.id)}" onchange="assignMissingRequestSupplier(this)" style="max-width:190px;padding:6px;border:1px solid #dbe5f1;border-radius:7px">${supplierOptions}</select></td>
           <td><span class="alert-badge" style="${sent?'background:#dcfce7;color:#166534':'background:#fef3c7;color:#92400e'}">${sent?'تم تسجيل الطلب':'قيد المتابعة'}</span></td>
           <td><button type="button" class="btn-action-sm btn-danger" onclick="deleteMissingRequest('${escapeMissingHtml(req.id)}')">حذف</button></td></tr>`;
       }).join('');
@@ -2096,6 +2098,11 @@
     }
     function toggleAllMissingRequests(master) {
       document.querySelectorAll('.missing-request-check').forEach(ch => ch.checked = master.checked);
+    }
+    function selectAllMissingRequests() {
+      document.querySelectorAll('.missing-request-check').forEach(ch => ch.checked = true);
+      const master = document.querySelector('#missingPartsRequestsTable thead input[type="checkbox"]');
+      if (master) master.checked = true;
     }
     async function sendSelectedShortagesBySuppliers() {
       const ids = [...document.querySelectorAll('.missing-request-check:checked')].map(x => x.value);
