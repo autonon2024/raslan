@@ -3553,7 +3553,17 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         if (item.id) await db.collection('accounting_queue').doc(item.id).delete().catch(()=>{});
         alert(`✅ تم تسجيل التحصيل وإصدار الفاتورة رقم #${invoiceSerial}. رقم إذن استلام السيارة: ${carReceiptNo}. ${releasedLifts ? `تم تحرير الكوريك المرتبط بالسيارة (${releasedLifts}).` : 'لم يتم العثور على كوريك مرتبط بهذه السيارة لتحريره.'} السيارة عادت إلى التشخيص لحين التسليم. للطباعة استخدم زر معاينة الفاتورة.`);
         // لا تتم الطباعة تلقائياً عند التحصيل؛ تتم الطباعة من زر معاينة الفاتورة فقط.
-        if(clientPhone){let p=String(clientPhone).replace(/\D/g,'');if(p.startsWith('0'))p='2'+p;const msg=`مرحباً ${clientName}، تم تسجيل الدفع بمركز أوتو نون. رقم إذن استلام السيارة الخاص بك هو: ${carReceiptNo}. برجاء إبراز رقم الإذن عند استلام السيارة. رقم الفاتورة: ${invoiceSerial}.`;setTimeout(()=>window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`,'_blank'),500);}
+        if(clientPhone){
+          let p=String(clientPhone).replace(/\D/g,'');if(p.startsWith('0'))p='2'+p;
+          const invoicePartsTotal=Number(invoiceDataObject.partsOnlyTotal)||0;
+          const installationTotal=Number(invoiceDataObject.partsLaborTotal)||0;
+          const servicesTotal=Number(invoiceDataObject.servicesTotal??invoiceDataObject.quickServicesTotal)||0;
+          const advanceTotal=Number(invoiceDataObject.advancePayment)||0;
+          const discountTotal=Number(invoiceDataObject.managerDiscount)||0;
+          const partsWithInstallation=invoicePartsTotal+installationTotal;
+          const msg=`مرحباً ${clientName}،\nمركز أوتو نون لصيانة السيارات\nتم تسجيل تحصيل الفاتورة بنجاح.\nرقم الفاتورة: ${invoiceSerial}\nرقم إذن استلام السيارة: ${carReceiptNo}\n\nتفاصيل الحساب:\nإجمالي قطع الغيار: ${invoicePartsTotal.toLocaleString('ar-EG')} جنيه\nمصنعية تركيب قطع الغيار: ${installationTotal.toLocaleString('ar-EG')} جنيه\nإجمالي قطع الغيار شامل مصنعية التركيب: ${partsWithInstallation.toLocaleString('ar-EG')} جنيه\nالخدمات: ${servicesTotal.toLocaleString('ar-EG')} جنيه\nالخصم: ${discountTotal.toLocaleString('ar-EG')} جنيه\nالدفعة المقدمة: ${advanceTotal.toLocaleString('ar-EG')} جنيه\nإجمالي الفاتورة: ${finalTotal.toLocaleString('ar-EG')} جنيه\nالمدفوع عند التحصيل: ${paidAmount.toLocaleString('ar-EG')} جنيه\nالمتبقي: ${remainingAmount.toLocaleString('ar-EG')} جنيه\n\nبرجاء إبراز رقم إذن الاستلام عند استلام السيارة. شكراً لثقتكم بمركز أوتو نون.`;
+          setTimeout(()=>window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`,'_blank'),500);
+        }
       } catch (err) {
         console.error(err);
         alert("خطأ أثناء إتمام العملية: " + (err.message || err));
@@ -4034,6 +4044,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         const cashTreasuryRows = [];
         treasuriesSnap.forEach(doc => cashTreasuryRows.push({id:doc.id,...(doc.data()||{})}));
         getUniqueCashTreasuries(cashTreasuryRows).forEach(t => { treasuryBalanceTotal += toNum(t.balance ?? t.currentBalance ?? t.current_balance); });
+        // نفس إجمالي إدارة الخزن: مجموع الأرصدة الفعلية لكل الخزن مرة واحدة، مع استبعاد خزائن الإجماليات الافتراضية.
         transactionsSnap.forEach(doc => {
           const d = doc.data() || {};
           const paid = toNum(d.paidAmount ?? d.paymentAmount ?? d.amountPaid ?? d.amount);
@@ -4085,7 +4096,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         transfersTotal += adjustments.transfers;
         treasuryBalanceTotal += adjustments.treasury;
         deferredTotal += adjustments.deferred;
-        const unifiedCashTotal = treasuryBalanceTotal + adjustments.drawer;
+        const unifiedCashTotal = getUniqueCashTreasuries(cashTreasuryRows).reduce((sum,t)=>sum+toNum(t.balance ?? t.currentBalance ?? t.current_balance),0);
         // في واجهة الكاشير يجب عرض رصيد خزينة الشيفت وحدها، وليس مجموع كل الخزن؛
         // لأن الترحيل ينقل المبلغ للخزينة العامة ولا يُنقص إجمالي أموال المركز.
         let cashierShiftBalance = null;
@@ -7808,8 +7819,8 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
      // تصفير خزينة الشيفت وإضافة الرصيد للخزينة العامة في نفس المعاملة الذرية.
      tx.set(shiftRef,{name:'خزينة الشيفت',isShiftTreasury:true,balance:0,updatedAt:now,lastTransferredAt:now,transferredBy:username},{merge:true});
      tx.set(generalRef,{name:(generalSnap.data()||{}).name||'الخزينة العامة',isDefault:true,isMain:true,balance:generalBalance+current,updatedAt:now,lastShiftTransferAt:now},{merge:true});
-     tx.set(transferRef,{amount:current,reason,username,employeeName:u.fullName||u.name||username,shiftId:shift?.id||null,fromTreasuryId:'shift_cashbox',toTreasuryId:general.id,createdAt:now,status:'completed'},{merge:true});
-     if(current!==0) tx.set(movementRef,{type:'ترحيل رصيد خزينة الشيفت',direction:'transfer',amount:current,fromTreasuryId:'shift_cashbox',toTreasuryId:general.id,createdAt:now,dateFormatted:new Date(now).toLocaleString('ar-EG'),cashier:username,employeeName:u.fullName||u.name||username,shiftId:shift?.id||null,notes:reason},{merge:true});
+     tx.set(transferRef,{amount:current,reason,username,employeeName:u.fullName||u.name||username,shiftId:shift?.id||null,fromTreasuryId:'shift_cashbox',toTreasuryId:generalDoc.id,createdAt:now,status:'completed'},{merge:true});
+     if(current!==0) tx.set(movementRef,{type:'ترحيل رصيد خزينة الشيفت',direction:'transfer',amount:current,fromTreasuryId:'shift_cashbox',toTreasuryId:generalDoc.id,createdAt:now,dateFormatted:new Date(now).toLocaleString('ar-EG'),cashier:username,employeeName:u.fullName||u.name||username,shiftId:shift?.id||null,notes:reason},{merge:true});
    });
    // نجاح runTransaction يعني أن تصفير خزينة الشيفت وترحيل الرصيد تمّا ذرياً؛
    // لا نكرر قراءة المستند بعد المعاملة حتى لا نستهلك حصة Firestore بلا داعٍ.
