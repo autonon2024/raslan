@@ -39,7 +39,7 @@ body{margin:0;padding:16px;background:linear-gradient(180deg,#f3f7fc,#fff);color
  </div>
  <div id="npInvoicesPanel" class="np-panel" hidden>
   <h3>إنشاء فاتورة توريد جديدة</h3>
-  <div class="np-grid"><div><label>المورد</label><select id="npInvoiceParty"></select></div><div><label>بحث الصنف بالاسم أو الباركود</label><input id="npInvoiceItemSearch" list="npInvoiceItemOptions" placeholder="اكتب اسم الصنف أو الباركود"><datalist id="npInvoiceItemOptions"></datalist><select id="npInvoiceItem" style="display:none"></select><small class="np-note">تظهر الأصناف مرة واحدة فقط، ويمكن البحث بالاسم أو الباركود.</small></div><div><label>الكمية</label><input id="npInvoiceQty" type="number" min="0.001" step="0.001" value="1"></div><div><label>سعر شراء الوحدة من هذا المورد</label><input id="npInvoiceCost" type="number" min="0" step="0.01" placeholder="0.00"></div><div><label>رقم الفاتورة من المورد (اختياري)</label><input id="npInvoiceRef" placeholder="رقم الفاتورة"></div></div>
+  <div class="np-grid"><div><label>المورد</label><select id="npInvoiceParty"></select></div><div><label>بحث الصنف بالاسم أو الباركود</label><input id="npInvoiceItemSearch" list="npInvoiceItemOptions" placeholder="اكتب اسم الصنف أو الباركود"><datalist id="npInvoiceItemOptions"></datalist><select id="npInvoiceItem" style="display:none"></select><small class="np-note">تظهر الأصناف مرة واحدة فقط، ويمكن البحث بالاسم أو الباركود.</small><button type="button" id="npRegisterMissingItem" style="margin-top:8px;background:#0f766e">تسجيل صنف غير موجود في المخزن</button><small id="npMissingItemMode" class="np-note" style="display:block;margin-top:5px"></small></div><div><label>الكمية</label><input id="npInvoiceQty" type="number" min="0.001" step="0.001" value="1"></div><div><label>سعر شراء الوحدة من هذا المورد</label><input id="npInvoiceCost" type="number" min="0" step="0.01" placeholder="0.00"></div><div><label>رقم الفاتورة من المورد (اختياري)</label><input id="npInvoiceRef" placeholder="رقم الفاتورة"></div></div>
   <button type="button" id="npAddInvoiceLine" class="secondary">إضافة إلى قائمة التوريد</button>
   <div class="np-note">أضف أكثر من صنف إلى القائمة، ثم احفظ الفاتورة مرة واحدة. سيتم تحديث كميات المخزن وحفظ أسعار كل صنف.</div><button type="button" id="npSaveInvoice">حفظ الفاتورة وإضافة الكميات للمخزن وطباعة إذن التوريد</button>
   <div class="np-panel" id="npInvoiceReviewPanel" style="margin-top:14px;background:#fffaf5">
@@ -67,7 +67,7 @@ body{margin:0;padding:16px;background:linear-gradient(180deg,#f3f7fc,#fff);color
   </div>
  </div>
  <div id="npLotsPanel" class="np-panel" hidden><h3>واردات ومدفوعات</h3><div class="np-tabs"><button type="button" id="npLotsIncoming">واردات</button><button type="button" id="npLotsPayments" class="secondary">مدفوعات</button><button type="button" id="npLotsPrint">طباعة</button></div><div id="npLotsMode" class="np-note">عرض واردات الموردين</div><div class="np-tablewrap"><table><thead><tr><th>الصنف</th><th>المورد</th><th>رقم الفاتورة</th><th>الكمية الأصلية</th><th>المتبقي</th><th>سعر الوحدة</th><th>التاريخ</th></tr></thead><tbody id="npLotRows"></tbody></table></div></div>
- <div id="npInvoiceArchivePanel" class="np-panel" hidden><h3>أرشيف فواتير المورد</h3><div class="np-grid"><div><label>من تاريخ</label><input type="date" id="npArchiveFrom"></div><div><label>إلى تاريخ</label><input type="date" id="npArchiveTo"></div><div><label>رقم الفاتورة</label><input id="npArchiveNumber" placeholder="رقم الفاتورة"></div><div><label>اسم المورد</label><input id="npArchiveSupplier" placeholder="اسم المورد"></div></div><div class="np-tabs"><button type="button" id="npArchiveSearch">بحث</button><button type="button" id="npArchivePrintAll" class="secondary">طباعة الأرشيف كله</button></div><div class="np-tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>المورد</th><th>الأصناف</th><th>الإجمالي</th><th>طباعة</th></tr></thead><tbody id="npArchiveRows"></tbody></table></div></div>
+ <div id="npInvoiceArchivePanel" class="np-panel" hidden><h3>أرشيف فواتير المورد</h3><div class="np-grid"><div><label>من تاريخ</label><input type="date" id="npArchiveFrom"></div><div><label>إلى تاريخ</label><input type="date" id="npArchiveTo"></div><div><label>رقم الفاتورة</label><input id="npArchiveNumber" placeholder="رقم الفاتورة"></div><div><label>اسم المورد</label><input id="npArchiveSupplier" placeholder="اسم المورد"></div></div><div class="np-tabs"><button type="button" id="npArchiveSearch">بحث</button><button type="button" id="npArchivePrintAll" class="secondary">طباعة الأرشيف كله</button></div><div class="np-tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>المورد</th><th>الأصناف</th><th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody id="npArchiveRows"></tbody></table></div></div>
 <div id="npSupplierStatementPanel" class="np-panel" hidden><h3>كشف حساب المورد</h3><div class="np-grid"><div><label>المورد</label><select id="npStatementSupplier"></select></div><div><label>من تاريخ</label><input type="date" id="npStatementFrom"></div><div><label>إلى تاريخ</label><input type="date" id="npStatementTo"></div></div><div class="np-tabs"><button type="button" id="npStatementAll">كل التعاملات</button><button type="button" id="npStatementSales" class="secondary">المبيعات</button><button type="button" id="npStatementPayments" class="secondary">المسدد</button><button type="button" id="npStatementPrint" class="secondary">طباعة الكشف</button></div><div class="np-stat" id="npStatementSummary">اختر المورد</div><div class="np-tablewrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>رقم الفاتورة</th><th>مدين</th><th>مسدد</th><th>الرصيد</th></tr></thead><tbody id="npStatementRows"></tbody></table></div><div class="np-panel"><h4>تسجيل دفعة للمورد</h4><div class="np-grid"><div><label>المبلغ المسدد</label><input id="npSupplierPaymentAmount" type="number" min="0.01" step="0.01"></div><div><label>ملاحظات</label><input id="npSupplierPaymentNotes" placeholder="طريقة السداد أو ملاحظات"></div></div><button type="button" id="npSupplierPaymentSave">حفظ الدفعة</button></div></div>
 <div class="np-tabs" style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px">
   <button type="button" data-np-tab="portal-orders" class="secondary">طلبات الموردين</button>
@@ -304,7 +304,15 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
   }
   if(b.dataset.npLedger){/* يتم فتح كشف الحساب التفصيلي من المعالج أدناه */}
  });
- let npInvoiceDraftLines=[],editingDraftIndex=-1;
+ let npInvoiceDraftLines=[],editingDraftIndex=-1,registerMissingInvoiceItem=false;
+ $('npRegisterMissingItem').addEventListener('click',()=>{
+   const term=String($('npInvoiceItemSearch').value||'').trim();
+   if(!term){alert('اكتب اسم الصنف أو الباركود أولاً في خانة البحث.');$('npInvoiceItemSearch').focus();return;}
+   const existing=findInvoiceItem();
+   if(existing){registerMissingInvoiceItem=false;$('npMissingItemMode').textContent='الصنف موجود بالفعل في المخزن؛ اختره من البحث.';alert('هذا الصنف موجود بالفعل في المخزن. اختره من نتائج البحث بدلاً من تسجيل صنف جديد.');return;}
+   registerMissingInvoiceItem=true;$('npInvoiceItem').value='';
+   $('npMissingItemMode').textContent='وضع تسجيل صنف جديد مفعل: '+term+' — سيتم إنشاء الصنف بالمخزن عند حفظ فاتورة التوريد.';
+ });
  function renderNpInvoiceDraft(){
    const body=$('npInvoiceDraftRows');if(!body)return;
    body.innerHTML=npInvoiceDraftLines.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.code||'—')}</td><td>${esc(x.name||'')}</td><td>${Number(x.qty||0)}</td><td>${Number(x.price||0).toFixed(2)}</td><td>${Number(x.total||0).toFixed(2)}</td><td><button type="button" class="secondary" data-np-pending-edit="${i}">تعديل</button> <button type="button" class="danger" data-np-pending-delete="${i}">حذف</button></td></tr>`).join('')||'<tr><td colspan="7">لم تتم إضافة أصناف بعد</td></tr>';
@@ -313,13 +321,16 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
    $('npAddInvoiceLine').textContent=editingDraftIndex>=0?'حفظ تعديل الصنف':'إضافة إلى قائمة التوريد';
  }
  $('npAddInvoiceLine').addEventListener('click',()=>{
-   const partyId=$('npInvoiceParty').value,party=parties.find(p=>String(p.id)===String(partyId)),item=findInvoiceItem(),qty=Number($('npInvoiceQty').value),cost=Number($('npInvoiceCost').value);
-   if(!partyId||!party||!item||!(qty>0)||!Number.isFinite(qty)||!(cost>=0)||!Number.isFinite(cost)){alert('اختر المورد والصنف وأدخل كمية وسعر صحيحين.');return;}
+   const partyId=$('npInvoiceParty').value,party=parties.find(p=>String(p.id)===String(partyId)),item=findInvoiceItem(),term=String($('npInvoiceItemSearch').value||'').trim(),qty=Number($('npInvoiceQty').value),cost=Number($('npInvoiceCost').value);
+   if(!partyId||!party||(!item&&!registerMissingInvoiceItem)||!(qty>0)||!Number.isFinite(qty)||!(cost>=0)||!Number.isFinite(cost)){alert('اختر المورد والصنف أو فعّل تسجيل صنف غير موجود، وأدخل كمية وسعر شراء صحيحين.');return;}
    if(npInvoiceDraftLines.length&&npInvoiceDraftLines.some(x=>String(x.supplierId)!==String(partyId))){alert('لا يمكن إضافة أصناف من مورد مختلف في نفس الفاتورة.');return;}
-   const row={itemId:String(item.id),name:item.name||item.itemName||'',code:String(item.barcode||item.code||''),qty,price:cost,total:qty*cost,supplierId:String(partyId),supplierName:party.name,invoiceNo:$('npInvoiceRef').value.trim()};
+   const isNew=!item&&registerMissingInvoiceItem;
+   if(isNew&&inventory.some(x=>[x.name,x.itemName,x.barcode,x.code].some(v=>String(v||'').trim().toLocaleLowerCase('ar')===term.toLocaleLowerCase('ar')))){alert('تم العثور على الصنف في بيانات المخزن. ألغِ وضع التسجيل واختر الصنف الموجود.');return;}
+   const newId=isNew?db().collection(collections.inventory).doc().id:null;
+   const row={itemId:String(isNew?newId:item.id),name:isNew?term:(item.name||item.itemName||''),code:isNew?'':String(item.barcode||item.code||''),qty,price:cost,total:qty*cost,supplierId:String(partyId),supplierName:party.name,invoiceNo:$('npInvoiceRef').value.trim(),isNewItem:isNew};
    if(editingDraftIndex>=0){npInvoiceDraftLines[editingDraftIndex]=row;editingDraftIndex=-1;}
    else {const duplicate=npInvoiceDraftLines.find(x=>String(x.itemId)===String(item.id));if(duplicate){duplicate.qty+=qty;duplicate.price=cost;duplicate.total=duplicate.qty*cost;}else npInvoiceDraftLines.push(row);}
-   $('npInvoiceItemSearch').value='';$('npInvoiceItem').value='';$('npInvoiceQty').value='1';$('npInvoiceCost').value='';renderNpInvoiceDraft();
+   $('npInvoiceItemSearch').value='';$('npInvoiceItem').value='';$('npInvoiceQty').value='1';$('npInvoiceCost').value='';registerMissingInvoiceItem=false;$('npMissingItemMode').textContent='';renderNpInvoiceDraft();
  });
  $('npInvoiceDraftRows').addEventListener('click',e=>{
    const edit=e.target.closest('[data-np-pending-edit]'),del=e.target.closest('[data-np-pending-delete]');
@@ -355,26 +366,29 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
 
   try{
     // اقرأ كل الأصناف أولاً، ثم نفّذ التعديلات في Batch واحدة لتفادي أخطاء المعاملات المتزامنة.
-    const itemRefs=uniqueIds.map(id=>d.collection(collections.inventory).doc(id));
+    const existingIds=uniqueIds.filter(id=>!lines.some(x=>String(x.itemId)===id&&x.isNewItem));
+    const itemRefs=existingIds.map(id=>d.collection(collections.inventory).doc(id));
     const itemSnaps=await withTimeout(Promise.all(itemRefs.map(ref=>ref.get())),'قراءة أصناف المخزن');
     const itemData=new Map();
     itemSnaps.forEach((snap,i)=>{
-      if(!snap.exists)throw new Error('الصنف '+(lines.find(x=>String(x.itemId)===uniqueIds[i])?.name||uniqueIds[i])+' غير موجود في مجموعة inventory على السيرفر.');
-      itemData.set(uniqueIds[i],snap.data()||{});
+      if(!snap.exists)throw new Error('الصنف '+(lines.find(x=>String(x.itemId)===existingIds[i])?.name||existingIds[i])+' غير موجود في مجموعة inventory على السيرفر.');
+      itemData.set(existingIds[i],snap.data()||{});
     });
 
     const qtyById=new Map();
     lines.forEach(line=>qtyById.set(String(line.itemId),(qtyById.get(String(line.itemId))||0)+line.qty));
     const batch=d.batch();
     uniqueIds.forEach(id=>{
-      const cur=itemData.get(id)||{};
-      batch.update(d.collection(collections.inventory).doc(id),{
-        qty:Number(cur.qty??cur.quantity??0)+qtyById.get(id),
-        supplierId:String(party.id),
-        supplierName:party.name,
-        buyPrice:Number(lines.find(x=>String(x.itemId)===id)?.price??cur.buyPrice??0),
-        updatedAt:now
-      });
+      const cur=itemData.get(id)||{},line=lines.find(x=>String(x.itemId)===id);
+      if(line?.isNewItem){
+        batch.set(d.collection(collections.inventory).doc(id),{name:line.name,itemName:line.name,barcode:line.code||'',code:line.code||'',qty:qtyById.get(id),previousQty:0,buyPrice:Number(line.price),sellPrice:0,storeName:'مخزن المحل الرئيسي',category:'قطع غيار',supplierId:String(party.id),supplierName:party.name,createdAt:now,updatedAt:now,source:'supplier_purchase_invoice_new_item'});
+      }else{
+        batch.update(d.collection(collections.inventory).doc(id),{
+          qty:Number(cur.qty??cur.quantity??0)+qtyById.get(id),
+          supplierId:String(party.id),supplierName:party.name,
+          buyPrice:Number(line?.price??cur.buyPrice??0),updatedAt:now
+        });
+      }
     });
 
     const order={
@@ -415,7 +429,7 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
     const printedOrder={...order};
     npInvoiceDraftLines=[];editingDraftIndex=-1;
     $('npInvoiceQty').value='1';$('npInvoiceCost').value='';$('npInvoiceRef').value='';
-    $('npInvoiceItemSearch').value='';$('npInvoiceItem').value='';
+    $('npInvoiceItemSearch').value='';$('npInvoiceItem').value='';registerMissingInvoiceItem=false;$('npMissingItemMode').textContent='';
     renderNpInvoiceDraft();
 
     // فشل تحديث الشاشة أو منع نافذة الطباعة لا يُحوّل فاتورة محفوظة إلى رسالة فشل.
@@ -423,7 +437,7 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
     try{renderInvoices();if(typeof renderSupplierOrders==='function')renderSupplierOrders();if(typeof renderSupplierRecords==='function')renderSupplierRecords();}catch(uiError){console.warn('Invoice saved; UI refresh deferred:',uiError);}
     if(typeof loadInventoryData==='function'){try{await loadInventoryData();}catch(inventoryError){console.warn('Invoice saved; inventory refresh deferred:',inventoryError);}}
 
-    alert('تم حفظ الفاتورة وإضافة الكميات للمخزن وتسجيل حساب المورد بنجاح.');
+    alert('تم حفظ الفاتورة وإضافة الكميات للمخزن وتسجيل الأصناف الجديدة (إن وجدت) وتسجيل حساب المورد بنجاح.');
     printNpSupplierInvoice(printedOrder,party);
   }catch(e){
     console.error('Supplier invoice save failed:',e);
@@ -440,13 +454,72 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
  const nday=v=>{const d=new Date(v||Date.now());return isNaN(d)?'':d.toISOString().slice(0,10)};
  const invoiceRecords=()=>{const m=new Map();orders.filter(o=>o.portalOrder!==true).forEach(o=>m.set(String(o.id),o));return [...m.values()];};
  function printSupplierInvoice(o){const p=parties.find(x=>String(x.id)===String(o.supplierId))||{name:o.supplierName||'—'},ls=goodsLines(o),w=window.open('','_blank');if(!w)return alert('اسمح بالنوافذ المنبثقة للطباعة.');const trs=ls.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.code||'—')}</td><td>${esc(l.name||l.itemName||'')}</td><td>${Number(l.qty||l.quantity||0)}</td><td>${nfmt(l.price||l.unitPrice||l.unitCost)}</td><td>${nfmt(l.total??Number(l.qty||l.quantity||0)*Number(l.price||l.unitPrice||0))}</td></tr>`).join('');w.document.write(`<html dir="rtl"><meta charset="utf-8"><style>body{font-family:Tahoma;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #555;padding:8px;text-align:center}</style><h2>مركز أوتو نون - فاتورة توريد</h2><p>المورد: ${esc(p.name)}　 رقم الفاتورة: ${esc(o.orderNo||o.invoiceNo||o.id)}　 التاريخ: ${esc(nday(o.date||o.createdAt))}</p><table><tr><th>م</th><th>الكود</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${trs}</table><h3>الإجمالي: ${nfmt(o.total)} ج.م</h3><p>توقيع المورد: ....................　 أمين المخزن: ....................</p><script>window.onload=()=>window.print()<\/script></html>`);w.document.close();}
- function renderInvoiceArchive(){const from=$('npArchiveFrom')?.value||'',to=$('npArchiveTo')?.value||'',num=($('npArchiveNumber')?.value||'').trim().toLowerCase(),name=($('npArchiveSupplier')?.value||'').trim().toLowerCase();const rows=invoiceRecords().filter(o=>{const d=nday(o.date||o.createdAt),n=String(o.orderNo||o.invoiceNo||o.id).toLowerCase(),p=String(o.supplierName||'').toLowerCase();return(!from||d>=from)&&(!to||d<=to)&&(!num||n.includes(num))&&(!name||p.includes(name));}).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));window.__npArchiveRows=rows;$('npArchiveRows').innerHTML=rows.map(o=>`<tr><td>${esc(nday(o.date||o.createdAt))}</td><td>${esc(o.orderNo||o.invoiceNo||o.id)}</td><td>${esc(o.supplierName||'')}</td><td>${esc(goodsLines(o).map(l=>l.name||l.itemName||'').join('، '))}</td><td>${nfmt(o.total)}</td><td><button type="button" data-archive-print="${esc(o.id)}">طباعة الفاتورة</button></td></tr>`).join('')||'<tr><td colspan="6">لا توجد فواتير مطابقة</td></tr>';}
- $('npArchiveSearch')?.addEventListener('click',renderInvoiceArchive);['npArchiveFrom','npArchiveTo','npArchiveNumber','npArchiveSupplier'].forEach(id=>$(id)?.addEventListener('input',renderInvoiceArchive));$('npArchiveRows')?.addEventListener('click',e=>{const b=e.target.closest('[data-archive-print]');if(b){const o=invoiceRecords().find(x=>String(x.id)===b.dataset.archivePrint);if(o)printSupplierInvoice(o);}});
+ async function editSavedInvoiceLines(orderId){
+   const order=invoiceRecords().find(x=>String(x.id)===String(orderId));
+   if(!order)return alert('الفاتورة غير موجودة أو تم حذفها.');
+   const lines=goodsLines(order).map(x=>({...x}));
+   if(!lines.length)return alert('لا توجد أصناف داخل الفاتورة.');
+   const menu=lines.map((l,i)=>(i+1)+') '+(l.name||l.itemName||'صنف')+' — كمية '+Number(l.qty||l.quantity||0)+' — سعر '+nfmt(l.price||l.unitPrice||l.unitCost)).join('\n');
+   const pick=prompt('اختر رقم الصنف المطلوب تعديله أو حذفه:\n'+menu+'\n\nأدخل رقم الصنف:');
+   if(pick===null)return;
+   const idx=Number(pick)-1;if(!Number.isInteger(idx)||idx<0||idx>=lines.length)return alert('رقم الصنف غير صحيح.');
+   const line=lines[idx],oldQty=Number(line.qty??line.quantity??0),oldPrice=Number(line.price??line.unitPrice??line.unitCost??0);
+   const action=prompt('اكتب (تعديل) لتغيير الكمية أو السعر، أو (حذف) لحذف الصنف نهائيًا:','تعديل');
+   if(action===null)return;
+   let nextLine={...line};
+   if(action.trim()==='حذف'){
+     if(!confirm('تأكيد حذف الصنف «'+(line.name||line.itemName||'')+'» نهائيًا من الفاتورة والسيرفر؟ سيتم خصم كميته من المخزن وتحديث حساب المورد.'))return;
+     lines.splice(idx,1);
+   }else if(action.trim()==='تعديل'){
+     const q=prompt('الكمية الجديدة:',String(oldQty));if(q===null)return;
+     const p=prompt('سعر الوحدة الجديد:',String(oldPrice));if(p===null)return;
+     const qty=Number(q),price=Number(p);
+     if(!(qty>0)||!Number.isFinite(qty)||!(price>=0)||!Number.isFinite(price))return alert('الكمية أو السعر غير صحيح.');
+     nextLine={...line,qty,quantity:qty,price,unitPrice:price,total:qty*price};lines[idx]=nextLine;
+   }else return alert('الاختيار غير صحيح. اكتب تعديل أو حذف.');
+   const d=db();if(!d)return alert('Firebase غير متصل. لم يتم إجراء أي تعديل.');
+   const itemId=String(line.itemId||line.productId||''),delta=action.trim()==='حذف'?-oldQty:Number(nextLine.qty)-oldQty;
+   const now=new Date().toISOString(),batch=d.batch();
+   try{
+     if(itemId&&delta){
+       const ref=d.collection(collections.inventory).doc(itemId),snap=await withTimeout(ref.get(),'قراءة رصيد الصنف');
+       if(!snap.exists)throw new Error('الصنف المرتبط بالفاتورة غير موجود في المخزن.');
+       const cur=snap.data()||{},stock=Number(cur.qty??cur.quantity??0),newStock=stock+delta;
+       if(newStock<0)throw new Error('لا يمكن تقليل الكمية أو حذف الصنف؛ رصيد المخزن الحالي '+stock+' أقل من الكمية المطلوب خصمها '+Math.abs(delta)+'.');
+       batch.update(ref,{qty:newStock,updatedAt:now});
+       const lotSnap=await d.collection(collections.legacyLots).where('orderId','==',String(order.id)).where('itemId','==',itemId).get();
+       lotSnap.docs.forEach(doc=>{const lot=doc.data()||{};batch.update(doc.ref,{originalQty:Math.max(0,Number(lot.originalQty||0)+delta),remainingQty:Math.max(0,Number(lot.remainingQty||0)+delta),updatedAt:now});});
+     }
+     const total=lines.reduce((sum,l)=>sum+Number(l.total??Number(l.qty??l.quantity??0)*Number(l.price??l.unitPrice??l.unitCost??0)),0);
+     const orderRef=d.collection(collections.orders).doc(String(order.id));
+     if(!lines.length){
+       batch.delete(orderRef);
+       const lotSnap=await d.collection(collections.legacyLots).where('orderId','==',String(order.id)).get();
+       lotSnap.docs.forEach(doc=>batch.delete(doc.ref));
+       const ledSnap=await d.collection(collections.ledger).where('supplierId','==',String(order.supplierId)).where('orderNo','==',String(order.orderNo||order.id)).get();
+       ledSnap.docs.forEach(doc=>{if(/توريد|فاتورة/.test(String(doc.data()?.type||'')))batch.delete(doc.ref);});
+     }else{
+       const paid=Number(order.paid||0),update={...order,lines,total,remaining:Math.max(0,total-paid),updatedAt:now};
+       if(Object.prototype.hasOwnProperty.call(order,'grossTotal'))update.grossTotal=total;
+       batch.set(orderRef,update,{merge:true});
+       const ledSnap=await d.collection(collections.ledger).where('supplierId','==',String(order.supplierId)).where('orderNo','==',String(order.orderNo||order.id)).get();
+       ledSnap.docs.forEach(doc=>{if(/توريد|فاتورة/.test(String(doc.data()?.type||'')))batch.update(doc.ref,{value:total,amount:total,updatedAt:now});});
+     }
+     await withTimeout(batch.commit(),'تحديث صنف فاتورة المورد');
+     await refresh();
+     if(typeof loadInventoryData==='function')try{await loadInventoryData();}catch(_){}
+     renderInvoiceArchive();renderSupplierStatement();
+     alert(!lines.length?'تم حذف الصنف الأخير وحذف الفاتورة بالكامل من السيرفر وتحديث حساب المورد والمخزن.':'تم تحديث الفاتورة وحساب المورد والمخزن بنجاح.');
+   }catch(err){console.error('Edit supplier invoice line:',err);alert('تعذر تعديل الفاتورة: '+(err.message||err)+'\nلم يتم اعتماد التعديل.');}
+ }
+ function renderInvoiceArchive(){const from=$('npArchiveFrom')?.value||'',to=$('npArchiveTo')?.value||'',num=($('npArchiveNumber')?.value||'').trim().toLowerCase(),name=($('npArchiveSupplier')?.value||'').trim().toLowerCase();const rows=invoiceRecords().filter(o=>{const d=nday(o.date||o.createdAt),n=String(o.orderNo||o.invoiceNo||o.id).toLowerCase(),p=String(o.supplierName||'').toLowerCase();return(!from||d>=from)&&(!to||d<=to)&&(!num||n.includes(num))&&(!name||p.includes(name));}).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));window.__npArchiveRows=rows;$('npArchiveRows').innerHTML=rows.map(o=>`<tr><td>${esc(nday(o.date||o.createdAt))}</td><td>${esc(o.orderNo||o.invoiceNo||o.id)}</td><td>${esc(o.supplierName||'')}</td><td>${esc(goodsLines(o).map(l=>l.name||l.itemName||'').join('، '))}</td><td>${nfmt(o.total)}</td><td><button type="button" data-archive-print="${esc(o.id)}">طباعة الفاتورة</button> <button type="button" class="secondary" data-archive-edit="${esc(o.id)}">تعديل / حذف صنف</button></td></tr>`).join('')||'<tr><td colspan="6">لا توجد فواتير مطابقة</td></tr>';}
+ $('npArchiveSearch')?.addEventListener('click',renderInvoiceArchive);['npArchiveFrom','npArchiveTo','npArchiveNumber','npArchiveSupplier'].forEach(id=>$(id)?.addEventListener('input',renderInvoiceArchive));$('npArchiveRows')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.archivePrint){const o=invoiceRecords().find(x=>String(x.id)===b.dataset.archivePrint);if(o)printSupplierInvoice(o);}if(b.dataset.archiveEdit)editSavedInvoiceLines(b.dataset.archiveEdit);});
  $('npArchivePrintAll')?.addEventListener('click',()=>{const rows=window.__npArchiveRows||[];if(!rows.length)return alert('لا توجد فواتير لطباعة الأرشيف.');const w=window.open('','_blank');if(!w)return alert('اسمح بالنوافذ المنبثقة للطباعة.');const html=rows.map(o=>`<section style="page-break-after:always"><h2 style="text-align:center">مركز أوتو نون - فاتورة توريد</h2><p>المورد: ${esc(o.supplierName)}　 رقم الفاتورة: ${esc(o.orderNo||o.id)}　 التاريخ: ${esc(nday(o.date||o.createdAt))}</p><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${goodsLines(o).map(l=>`<tr><td>${esc(l.name||l.itemName)}</td><td>${Number(l.qty||l.quantity||0)}</td><td>${nfmt(l.price||l.unitPrice)}</td><td>${nfmt(l.total)}</td></tr>`).join('')}</table><h3>الإجمالي: ${nfmt(o.total)} ج.م</h3></section>`).join('');w.document.write(`<html dir="rtl"><meta charset="utf-8"><style>body{font-family:Tahoma;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:7px;text-align:center}</style>${html}<script>window.onload=()=>window.print()<\/script></html>`);w.document.close();});
  // كشف حساب المورد، ويجمع فواتير التوريد والسداد والمرتجعات والحركات المؤرشفة
  function fillStatementSuppliers(){const el=$('npStatementSupplier');if(!el)return;const old=el.value;el.innerHTML='<option value="">اختر المورد</option>'+parties.filter(p=>partyType(p)==='supplier').map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(old)el.value=old;}
  function statementRecords(){const id=$('npStatementSupplier')?.value;if(!id)return[];const from=$('npStatementFrom')?.value||'',to=$('npStatementTo')?.value||'';let a=[];invoiceRecords().filter(o=>String(o.supplierId)===String(id)).forEach(o=>a.push({id:o.id,date:o.date||o.createdAt,type:'فاتورة توريد',no:o.orderNo||o.id,debit:Number(o.total||0),credit:0}));[...ledger,...movementArchive].filter(x=>String(x.supplierId)===String(id)).forEach(x=>{const t=String(x.type||'حركة'),pay=/سداد|دفع|دفعة|payment/i.test(t),ret=/مرتجع/.test(t),sup=/توريد|فاتورة/.test(t);if(ret&&x.archiveKind!=='goods')return;if(sup&&invoiceRecords().some(o=>String(o.supplierId)===String(id)&&String(o.orderNo||o.id)===String(x.orderNo||'')))return;a.push({id:x.id,date:x.date||x.createdAt,type:t,no:x.orderNo||'',debit:sup?Number(x.value||x.amount||0):0,credit:(pay||ret)?Number(x.value||x.amount||0):0});});returns.filter(x=>String(x.supplierId)===String(id)&&/مرتجع/.test(String(x.type||''))).forEach(x=>{if(!a.some(y=>String(y.id)===String(x.id)))a.push({id:x.id,date:x.date||x.createdAt,type:x.type,no:x.orderNo||'',debit:0,credit:Number(x.value||0)});});return a.filter(x=>{const d=nday(x.date);return(!from||d>=from)&&(!to||d<=to);}).sort((x,y)=>String(x.date).localeCompare(String(y.date)));}
- function renderSupplierStatement(){const el=$('npStatementRows');if(!el)return;const all=statementRecords(),shown=all.filter(x=>statementMode==='all'||(statementMode==='sales'?x.debit>0:x.credit>0));let b=0;el.innerHTML=shown.map(x=>{b+=x.debit-x.credit;return `<tr><td>${esc(nday(x.date))}</td><td>${esc(x.type)}</td><td>${esc(x.no||'—')}</td><td>${nfmt(x.debit)}</td><td>${nfmt(x.credit)}</td><td>${nfmt(b)}</td></tr>`;}).join('')||'<tr><td colspan="6">لا توجد تعاملات</td></tr>';const d=all.reduce((n,x)=>n+x.debit,0),c=all.reduce((n,x)=>n+x.credit,0);$('npStatementSummary').textContent=`إجمالي التوريدات: ${nfmt(d)} ج.م | إجمالي المسدد والخصومات: ${nfmt(c)} ج.م | الرصيد: ${nfmt(d-c)} ج.م`;}
+ function renderSupplierStatement(){const el=$('npStatementRows');if(!el)return;const all=statementRecords(),shown=all.filter(x=>statementMode==='all'||(statementMode==='sales'?x.debit>0:x.credit>0));let b=0;el.innerHTML=shown.map(x=>{b+=x.debit-x.credit;return `<tr><td>${esc(nday(x.date))}</td><td>${esc(x.type)}${x.type==='فاتورة توريد'?`<br><button type="button" class="secondary" data-statement-edit-invoice="${esc(x.id)}">تعديل / حذف صنف</button>`:''}</td><td>${esc(x.no||'—')}</td><td>${nfmt(x.debit)}</td><td>${nfmt(x.credit)}</td><td>${nfmt(b)}</td></tr>`;}).join('')||'<tr><td colspan="6">لا توجد تعاملات</td></tr>';const d=all.reduce((n,x)=>n+x.debit,0),c=all.reduce((n,x)=>n+x.credit,0);$('npStatementSummary').textContent=`إجمالي التوريدات: ${nfmt(d)} ج.م | إجمالي المسدد والخصومات: ${nfmt(c)} ج.م | الرصيد: ${nfmt(d-c)} ج.م`;}
+ $('npStatementRows')?.addEventListener('click',e=>{const b=e.target.closest('[data-statement-edit-invoice]');if(b)editSavedInvoiceLines(b.dataset.statementEditInvoice);});
  $('npStatementSupplier')?.addEventListener('change',renderSupplierStatement);['npStatementFrom','npStatementTo'].forEach(id=>$(id)?.addEventListener('change',renderSupplierStatement));[['npStatementAll','all'],['npStatementSales','sales'],['npStatementPayments','payments']].forEach(([id,m])=>$(id)?.addEventListener('click',()=>{statementMode=m;renderSupplierStatement();}));
  $('npStatementPrint')?.addEventListener('click',()=>{const p=parties.find(x=>String(x.id)===String($('npStatementSupplier').value));if(!p)return alert('اختر المورد أولاً.');const a=statementRecords();let b=0;const rows=a.map(x=>{b+=x.debit-x.credit;return `<tr><td>${esc(nday(x.date))}</td><td>${esc(x.type)}</td><td>${esc(x.no)}</td><td>${nfmt(x.debit)}</td><td>${nfmt(x.credit)}</td><td>${nfmt(b)}</td></tr>`;}).join('');const w=window.open('','_blank');if(!w)return alert('اسمح بالنوافذ المنبثقة للطباعة.');w.document.write(`<html dir="rtl"><meta charset="utf-8"><style>body{font-family:Tahoma;padding:24px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:8px;text-align:center}</style><h2>كشف حساب المورد: ${esc(p.name)}</h2><table><tr><th>التاريخ</th><th>البيان</th><th>رقم الفاتورة</th><th>مدين</th><th>مسدد</th><th>الرصيد</th></tr>${rows}</table><script>window.onload=()=>window.print()<\/script></html>`);w.document.close();});
  $('npSupplierPaymentSave')?.addEventListener('click',async()=>{const id=$('npStatementSupplier').value,p=parties.find(x=>String(x.id)===String(id)),v=Number($('npSupplierPaymentAmount').value);if(!p||!(v>0))return alert('اختر المورد وأدخل مبلغًا صحيحًا.');const d=db();if(!d)return alert('Firebase غير متصل.');const ref=d.collection(collections.ledger).doc(),now=new Date().toISOString(),rec={id:ref.id,supplierId:String(id),supplierName:p.name,type:'سداد مورد',value:v,amount:v,date:now,notes:$('npSupplierPaymentNotes').value.trim(),createdAt:now};try{await ref.set(rec);ledger.push(rec);$('npSupplierPaymentAmount').value='';$('npSupplierPaymentNotes').value='';renderSupplierStatement();renderParties();alert('تم تسجيل الدفعة.');}catch(e){alert('تعذر تسجيل الدفعة: '+(e.message||e));}});
