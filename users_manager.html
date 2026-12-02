@@ -288,7 +288,7 @@
 
             <div class="form-group">
               <label>القسم / الملف المسموح له <span class="hint">يمكن اختيار أي ملف ظاهر بالصورة</span></label>
-              <select id="targetPage" class="control" required onchange="updateFilePreview()">
+              <select id="targetPage" class="control" required onchange="updateFilePreview(); updateAccountRoleOptions()">
                 <option value="">-- اختر الملف --</option>
               </select>
               <div id="filePreview" class="file-preview">اختر ملفًا لعرض اسمه ووظيفته.</div>
@@ -461,7 +461,7 @@
   }
 
   function roleLabel(role) {
-    return ({admin:"مدير النظام",manager:"مدير قسم",viewer:"مشاهدة فقط",user:"مستخدم / فني"})[role] || "مستخدم / فني";
+    return ({admin:"مدير النظام",manager:"مدير / مدير حسابات",cashier:"كاشير",viewer:"مشاهدة فقط",user:"مستخدم / فني"})[role] || "مستخدم / فني";
   }
 
   function fileInfo(file) {
@@ -530,9 +530,24 @@
     $("filePreview").innerHTML = `<b><i class="fa-solid ${info.icon}"></i> ${esc(info.label)}</b> — سيتم توجيه هذا المستخدم إلى <b>${esc(info.file)}</b>`;
   }
 
+  function updateAccountRoleOptions() {
+    const select=$("role"), current=select.value, isAccounts=String($("targetPage").value||"").toLowerCase()==="Hesabat.html";
+    if(isAccounts){
+      select.innerHTML='<option value="">-- حدد صلاحية الحساب --</option><option value="manager">مدير حسابات</option><option value="cashier">كاشير</option>';
+      select.value=["manager","cashier"].includes(current)?current:"";
+      select.required=true;
+      $("filePreview").innerHTML += '<br><b style="color:#fbbf24">يلزم تحديد نوع الصلاحية: مدير حسابات أو كاشير.</b>';
+    }else{
+      const valid=["user","manager","admin","viewer"];
+      if(!valid.includes(current))select.value="user";
+      select.innerHTML='<option value="user">مستخدم / فني</option><option value="manager">مدير قسم</option><option value="admin">مدير النظام</option><option value="viewer">مشاهدة فقط</option>';
+      select.required=false;
+    }
+  }
+
   function applyRoleDefaults(){
     const role=$("role").value;
-    const presets={admin:{view:true,add:true,edit:true,delete:true,print:true,manage:true},manager:{view:true,add:true,edit:true,delete:false,print:true,manage:true},viewer:{view:true,add:false,edit:false,delete:false,print:false,manage:false},user:{view:true,add:true,edit:false,delete:false,print:true,manage:false}};
+    const presets={admin:{view:true,add:true,edit:true,delete:true,print:true,manage:true},manager:{view:true,add:true,edit:true,delete:false,print:true,manage:true},cashier:{view:true,add:true,edit:false,delete:false,print:true,manage:false},viewer:{view:true,add:false,edit:false,delete:false,print:false,manage:false},user:{view:true,add:true,edit:false,delete:false,print:true,manage:false}};
     const p=presets[role]||presets.user;
     Object.entries({permView:"view",permAdd:"add",permEdit:"edit",permDelete:"delete",permPrint:"print",permManage:"manage"}).forEach(([id,key])=>$(id).checked=p[key]);
     const target=$("targetPage").value;
@@ -578,6 +593,7 @@
     $("filePreview").innerHTML = "اختر ملفًا لعرض اسمه ووظيفته.";
     $("shiftHours").value = 6;
     $("allowedPages").selectedIndex = -1;
+    updateAccountRoleOptions();
     ["permView","permAdd","permEdit","permDelete","permPrint","permManage"].forEach((id,i)=>$(id).checked=[true,true,false,false,true,false][i]);
   }
 
@@ -595,6 +611,7 @@
     const password = $("password").value.trim();
     const targetPage = $("targetPage").value;
     const role = $("role").value;
+    const isAccounts = String(targetPage).toLowerCase() === "Hesabat.html";
     const status = $("status").value;
     const shiftHours = Math.min(24,Math.max(1,Number($("shiftHours").value)||6));
     const allowedPages = Array.from($("allowedPages").selectedOptions).map(o=>o.value);
@@ -602,6 +619,11 @@
 
     if (!fullName || !username || !targetPage) {
       showToast("أكمل البيانات المطلوبة أولاً.", "err");
+      return;
+    }
+    if (isAccounts && !["manager","cashier"].includes(role)) {
+      showToast("يجب تحديد صلاحية حسابات: مدير أو كاشير.", "err");
+      $("role").focus();
       return;
     }
     if (!id && !password) {
@@ -713,6 +735,8 @@
     $("password").value = u.password || "";
     $("targetPage").value = u.targetPage || "";
     $("role").value = u.role || "user";
+    updateAccountRoleOptions();
+    $("role").value = u.role || "user";
     $("status").value = u.status || "active";
     $("shiftHours").value = Number(u.shiftHours||u.workShiftHours||6);
     const allowed=new Set(Array.isArray(u.allowedPages)?u.allowedPages:[u.targetPage].filter(Boolean));
@@ -724,6 +748,8 @@
     $("submitText").textContent = "حفظ التعديلات";
     $("cancelEdit").style.display = "inline-flex";
     updateFilePreview();
+    updateAccountRoleOptions();
+    $("role").value = u.role || "";
     window.scrollTo({top:0,behavior:"smooth"});
   }
 
