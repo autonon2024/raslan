@@ -139,7 +139,7 @@
 
     async function handleUserLogin(e) {
       e.preventDefault();
-      const uInput = document.getElementById('usernameInput').value.trim();
+      const uInput = document.getElementById('usernameInput').value.trim().toLowerCase();
       const pInput = document.getElementById('passwordInput').value.trim();
       const errBox = document.getElementById('errorMsg');
       const submitBtn = document.getElementById('submitBtn');
@@ -164,8 +164,21 @@
           setTimeout(() => reject(new Error('Timeout')), 6000)
         );
 
-        const fetchPromise = db.collection('users').where('username', '==', uInput).get();
-        const snapshot = await Promise.race([fetchPromise, timeoutPromise]);
+        let snapshot;
+        const fetchPromise = (async () => {
+          let result = await db.collection('users').where('username', '==', uInput).get();
+          if (result.empty) {
+            const originalInput = document.getElementById('usernameInput').value.trim();
+            if (originalInput && originalInput !== uInput) {
+              result = await db.collection('users').where('username', '==', originalInput).get();
+            }
+          }
+          if (result.empty) {
+            result = await db.collection('users').where('userName', '==', uInput).get();
+          }
+          return result;
+        })();
+        snapshot = await Promise.race([fetchPromise, timeoutPromise]);
 
         if (snapshot.empty) {
           showLoginError("اسم المستخدم أو كلمة المرور غير صحيحة!");
@@ -194,7 +207,7 @@
           return;
         }
 
-        const role = String(userData.role || "user").toLowerCase();
+        const role = String(userData.role || userData.accountType || userData.accountRole || "user").toLowerCase();
         const permissions = Array.isArray(userData.permissions)
           ? userData.permissions.filter(x => typeof x === "string" && x.trim())
           : [];
@@ -225,6 +238,20 @@
           showLoginError("لم يتم تحديد صفحة دخول مسموح بها لهذا الحساب. راجع مدير النظام.");
           resetButton();
           return;
+        }
+
+        // عند تسجيل الدخول إلى الحسابات (مدير أو كاشير)، يبدأ درج الشيفت من صفر.
+        // لا يتم تعديل رصيد الخزينة العامة هنا.
+        if ((role === "manager" || role === "cashier") &&
+            String(targetPage).toLowerCase() === "hesabat.html") {
+          await db.collection("treasuries").doc("shift_cashbox").set({
+            name: "خزينة الشيفت",
+            isShiftTreasury: true,
+            balance: 0,
+            updatedAt: new Date().toISOString(),
+            resetAtLogin: true,
+            resetBy: userData.username || uInput
+          }, { merge: true });
         }
 
         executeLoginSuccess(userData.fullName || userData.username, targetPage, {
