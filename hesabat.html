@@ -1671,12 +1671,14 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <table>
 <thead>
 <tr>
-<th>خدمة التركيب / المصنعية</th>
-<th>التكلفة / السعر</th>
+<th>الخدمة / الإصلاح الإضافي</th>
+<th>الكمية</th>
+<th>سعر الوحدة</th>
+<th>الإجمالي</th>
 </tr>
 </thead>
 <tbody id="servicesTableBody">
-<tr><td colspan="2" style="text-align:center; color:#64748b;">لا توجد خدمات تركيب مسجلة.</td></tr>
+<tr><td colspan="4" style="text-align:center; color:#64748b;">لا توجد خدمات تركيب مسجلة.</td></tr>
 </tbody>
 </table>
 </div>
@@ -1800,6 +1802,8 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 </div>
 <div class="no-print" style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
 <button class="btn-action btn-purple" onclick="previewInvoiceSize('A4')" type="button"><i class="fa-solid fa-eye"></i> معاينة الفاتورة</button>
+<button class="btn-action btn-blue" type="button" onclick="changeInvoicePricePassword()"><i class="fa-solid fa-key"></i> تغيير كلمة مرور تعديل الأسعار</button>
+<button class="btn-action btn-orange" type="button" onclick="enableInvoicePriceEditing()"><i class="fa-solid fa-pen-to-square"></i> تعديل أسعار الفاتورة</button>
 <button class="btn-action btn-green" id="collectInvoiceBtn" onclick="finalizePaymentAndPrint()" type="button"><i class="fa-solid fa-cash-register"></i> تحصيل الفاتورة</button>
 <button class="btn-action btn-blue" onclick="sendInvoiceWhatsApp()"><i class="fa-brands fa-whatsapp"></i> إرسال الفاتورة واتساب</button>
 <button class="btn-action btn-danger" id="returnToDepartmentBtn" onclick="openReturnCustomerReview('department')"><i class="fa-solid fa-arrow-rotate-left"></i> إرجاع للقسم</button>
@@ -2569,6 +2573,19 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 
     let accountingQueue = [];
     let currentSelectedQueueItem = null;
+    // مشاركة السيارة المحددة مع الإضافات والوظائف الموجودة في سكربتات الصفحة الأخرى.
+    // كان المتغير محلياً بينما بعض الأزرار تقرأ window.currentSelectedQueueItem،
+    // لذلك كانت تظهر رسالة اختيار السيارة رغم ظهور بياناتها في الفاتورة.
+    try {
+      Object.defineProperty(window, 'currentSelectedQueueItem', {
+        configurable: true,
+        enumerable: true,
+        get: () => currentSelectedQueueItem,
+        set: value => { currentSelectedQueueItem = value; }
+      });
+    } catch (e) {
+      window.currentSelectedQueueItem = currentSelectedQueueItem;
+    }
     let currentPartsOnlySum = 0;
     let currentPartsLaborSum = 0;
     let currentQuickServicesSum = 0;
@@ -2707,10 +2724,55 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       }
     }
 
+    // صلاحية مستقلة لتعديل أسعار الفاتورة: كلمة المرور الافتراضية 2626 ويمكن تغييرها من الزر.
+    window.invoicePriceEditAuthorized = false;
+    window.getInvoicePriceEditPassword = function(){ return localStorage.getItem('hesabatInvoicePriceEditPassword') || '2626'; };
+    window.enableInvoicePriceEditing = function(){
+      const entered = prompt('أدخل كلمة مرور صلاحية تعديل أسعار الفاتورة:');
+      if(entered === null) return false;
+      if(entered !== window.getInvoicePriceEditPassword()) { alert('كلمة المرور غير صحيحة.'); return false; }
+      window.invoicePriceEditAuthorized = true;
+      alert('تم تفعيل صلاحية تعديل الأسعار لهذه الجلسة. استخدم زر تعديل السعر بجوار البند.');
+      document.querySelectorAll('.invoice-price-edit-btn').forEach(b=>b.style.display='inline-flex');
+      return true;
+    };
+    window.changeInvoicePricePassword = function(){
+      const oldPass = prompt('أدخل كلمة المرور الحالية لتغييرها:'); if(oldPass === null) return;
+      if(oldPass !== window.getInvoicePriceEditPassword()){ alert('كلمة المرور الحالية غير صحيحة.'); return; }
+      const next = prompt('أدخل كلمة المرور الجديدة (4 أحرف/أرقام على الأقل):'); if(next === null) return;
+      if(String(next).length < 4){ alert('كلمة المرور يجب ألا تقل عن 4 أحرف أو أرقام.'); return; }
+      const confirmPass = prompt('أعد إدخال كلمة المرور الجديدة للتأكيد:');
+      if(confirmPass !== next){ alert('كلمتا المرور غير متطابقتين.'); return; }
+      localStorage.setItem('hesabatInvoicePriceEditPassword', next);
+      alert('تم تغيير كلمة مرور تعديل أسعار الفاتورة بنجاح.');
+    };
+    window.editInvoiceLinePrice = async function(kind,index){
+      if(!window.invoicePriceEditAuthorized && !window.enableInvoicePriceEditing()) return;
+      const item=window.currentSelectedQueueItem; if(!item){ alert('اختر سيارة من قائمة انتظار الحسابات أولاً.'); return; }
+      const isPart=kind==='part';
+      const source=isPart?(item.requiredParts||[]):(item.repairServices||item.installationServices||[]);
+      const line=source[index]; if(!line) return;
+      const current=Number(isPart?(line.salePrice??line.sellPrice??line.sellingPrice??line.price??line.unitPrice??0):(line.salePrice??line.price??line.unitPrice??line.servicePrice??0))||0;
+      const raw=prompt('أدخل سعر الوحدة الجديد للبند: '+(line.name||line.itemName||line.serviceName||'البند'),String(current));
+      if(raw===null)return;
+      const price=Number(String(raw).replace(/,/g,'')); if(!Number.isFinite(price)||price<0){alert('أدخل سعراً صحيحاً أكبر من أو يساوي صفراً.');return;}
+      if(isPart){ line.salePrice=price; line.price=price; line.unitPrice=price; }
+      else { line.salePrice=price; line.price=price; line.unitPrice=price; }
+      if(isPart){ item.requiredParts=source; } else { item.repairServices=source; item.installationServices=source; }
+      try{
+        if(item.id && window.db){ await window.db.collection('accounting_queue').doc(item.id).set(isPart?{requiredParts:source}:{repairServices:source,installationServices:source,servicesTotal:source.reduce((a,x)=>a+(Number(x.qty||x.quantity||1)||1)*(Number(x.salePrice??x.price??x.unitPrice??0)||0),0)},{merge:true}); }
+        const qIndex=accountingQueue.findIndex(x=>x.id===item.id); if(qIndex>=0) accountingQueue[qIndex]=item;
+        await selectQueueItem(item.id);
+        alert('تم تحديث سعر البند وإعادة حساب الفاتورة.');
+      }catch(e){ alert('تم تعديل السعر محلياً لكن تعذر حفظه على السيرفر: '+e.message); }
+    };
+
     async function selectQueueItem(queueId) {
       const item = accountingQueue.find(q => q.id === queueId);
       if (!item) return;
       currentSelectedQueueItem = item;
+      // تأكيد إتاحة العنصر المختار لجميع وظائف الفاتورة والإضافات.
+      try { window.currentSelectedQueueItem = item; } catch (_) {}
       renderQueueList();
 
       document.getElementById('clientName').value = item.clientName || '';
@@ -2754,13 +2816,13 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         partsTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">لا توجد قطع غيار مسجلة.</td></tr>`;
       } else {
         parts.filter(p => {
-          const price = parseFloat(p.price) || 0;
-          const qty = parseInt(p.quantityNeeded || p.qty) || 1;
+          const price = parseFloat(p.salePrice ?? p.sellPrice ?? p.sellingPrice ?? p.price ?? p.unitPrice ?? 0) || 0;
+          const qty = parseInt(p.quantityNeeded || p.qty || p.quantity) || 1;
           const labor = parseFloat(p.installationFee || p.laborFee || 0);
           return price * qty !== 0 || labor !== 0;
         }).forEach((p, index) => {
-          const price = parseFloat(p.price) || 0;
-          const qty = parseInt(p.quantityNeeded || p.qty) || 1;
+          const price = parseFloat(p.salePrice ?? p.sellPrice ?? p.sellingPrice ?? p.price ?? p.unitPrice ?? 0) || 0;
+          const qty = parseInt(p.quantityNeeded || p.qty || p.quantity) || 1;
           const installationFee = parseFloat(p.installationFee || p.laborFee || 0);
           
           const totalPartsOnly = price * qty;
@@ -2774,7 +2836,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
               <td>${index + 1}</td>
               <td>${p.name || 'قطعة'}</td>
               <td>${qty}</td>
-              <td>${price}</td>
+              <td>${price} <button type="button" class="invoice-price-edit-btn no-print" style="display:${window.invoicePriceEditAuthorized?'inline-flex':'none'}" onclick="editInvoiceLinePrice('part',${index})">تعديل</button></td>
               <td><b>${totalPartsOnly}</b></td>
               <td>${installationFee}</td>
               <td><b>${totalLabor}</b></td>
@@ -2807,23 +2869,23 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         });
       }
 
-      const services = item.installationServices || carDocData.installationServicesList || [];
+      // تقرير المهندس يرسل repairServices وبكل بند كمية وسعر وحدة وإجمالي.
+      const services = item.repairServices || item.installationServices || carDocData.repairServices || carDocData.installationServicesList || [];
+      item.repairServices = services;
       const servicesTbody = document.getElementById('servicesTableBody');
       servicesTbody.innerHTML = '';
       currentServicesSum = 0;
 
       if (services.length === 0) {
-        servicesTbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:#64748b;">لا توجد خدمات تركيب مسجلة.</td></tr>`;
+        servicesTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#64748b;">لا توجد خدمات أو إصلاحات إضافية مسجلة.</td></tr>`;
       } else {
-        services.filter(s => (parseFloat(s.price) || 0) !== 0).forEach(s => {
-          const sPrice = parseFloat(s.price) || 0;
-          currentServicesSum += sPrice;
-          servicesTbody.innerHTML += `
-            <tr>
-              <td>${s.name || 'خدمة إضافية'}</td>
-              <td><b>${sPrice}</b></td>
-            </tr>
-          `;
+        services.forEach((service,index) => {
+          const qty = Math.max(1,parseFloat(service.qty || service.quantity || 1) || 1);
+          const sPrice = parseFloat(service.salePrice ?? service.price ?? service.unitPrice ?? service.servicePrice ?? 0) || 0;
+          const lineTotal = qty * sPrice;
+          if(lineTotal===0) return;
+          currentServicesSum += lineTotal;
+          servicesTbody.innerHTML += `<tr><td>${service.name || service.serviceName || 'خدمة إضافية'}</td><td>${qty}</td><td>${sPrice} <button type="button" class="invoice-price-edit-btn no-print" style="display:${window.invoicePriceEditAuthorized?'inline-flex':'none'}" onclick="editInvoiceLinePrice('service',${index})">تعديل</button></td><td><b>${lineTotal}</b></td></tr>`;
         });
       }
 
@@ -3415,7 +3477,8 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           originalDepartment: currentOriginalDepartment || item.originalDepartment || '',
           requiredParts: JSON.parse(JSON.stringify(item.requiredParts || [])).map(p => ({ ...p, buyPrice: (p.buyPrice ?? p.purchasePrice ?? p.costPrice ?? window.accountsProfitFindBuyPrice?.(p) ?? null) })),
           quickServicesList: JSON.parse(JSON.stringify(item.quickServicesList || [])),
-          installationServices: JSON.parse(JSON.stringify(item.installationServices || [])),
+          installationServices: JSON.parse(JSON.stringify(item.repairServices || item.installationServices || [])),
+          repairServices: JSON.parse(JSON.stringify(item.repairServices || item.installationServices || [])),
           partsOnlyTotal: currentPartsOnlySum, partsLaborTotal: currentPartsLaborSum,
           partsTotal: currentPartsOnlySum + currentPartsLaborSum,
           quickServicesTotal: currentQuickServicesSum, servicesTotal: currentServicesSum,
@@ -5365,8 +5428,8 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       partsTbody.innerHTML = '';
       let partsOnly = 0, partsLabor = 0;
       const visibleParts = parts.filter(p => {
-        const price = parseFloat(p.price) || 0;
-        const qty = parseInt(p.quantityNeeded || p.qty) || 1;
+        const price = parseFloat(p.salePrice ?? p.sellPrice ?? p.sellingPrice ?? p.price ?? p.unitPrice ?? 0) || 0;
+        const qty = parseInt(p.quantityNeeded || p.qty || p.quantity) || 1;
         const labor = parseFloat(p.installationFee || p.laborFee || 0);
         return price * qty !== 0 || labor !== 0;
       });
@@ -5374,7 +5437,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         partsTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">لا توجد بنود قطع غيار بقيمة.</td></tr>`;
       } else {
         visibleParts.forEach((p,index) => {
-          const price=parseFloat(p.price)||0, qty=parseInt(p.quantityNeeded||p.qty)||1;
+          const price=parseFloat(p.salePrice??p.sellPrice??p.sellingPrice??p.price??p.unitPrice??0)||0, qty=parseInt(p.quantityNeeded||p.qty||p.quantity)||1;
           const labor=parseFloat(p.installationFee||p.laborFee||0), total=price*qty;
           partsOnly += total; partsLabor += labor;
           partsTbody.innerHTML += `<tr><td>${index+1}</td><td>${p.name||'قطعة'}</td><td>${qty}</td><td>${price}</td><td><b>${total}</b></td><td>${labor}</td><td><b>${labor}</b></td></tr>`;
@@ -5388,12 +5451,12 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       if(!visibleQs.length) qsBody.innerHTML=`<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد خدمات بقيمة.</td></tr>`;
       else visibleQs.forEach(q=>{const price=parseFloat(q.price)||0,qty=parseInt(q.qty)||1,total=price*qty;qsTotal+=total;qsBody.innerHTML+=`<tr><td>${q.name||'خدمة'}</td><td>${qty}</td><td>${price}</td><td><b>${total}</b></td></tr>`;});
 
-      const services=Array.isArray(inv.installationServices)?inv.installationServices:[];
+      const services=Array.isArray(inv.repairServices)?inv.repairServices:(Array.isArray(inv.installationServices)?inv.installationServices:[]);
       const sBody=document.getElementById('servicesTableBody'); sBody.innerHTML='';
-      const visibleS=services.filter(x=>(parseFloat(x.price)||0)!==0);
+      const visibleS=services.filter(x=>(parseFloat(x.salePrice??x.price??x.unitPrice??x.servicePrice)||0)*(parseFloat(x.qty||x.quantity||1)||1)!==0);
       let servicesTotal=0;
-      if(!visibleS.length) sBody.innerHTML=`<tr><td colspan="2" style="text-align:center;color:#64748b;">لا توجد خدمات تركيب بقيمة.</td></tr>`;
-      else visibleS.forEach(x=>{const v=parseFloat(x.price)||0;servicesTotal+=v;sBody.innerHTML+=`<tr><td>${x.name||'خدمة إضافية'}</td><td><b>${v}</b></td></tr>`;});
+      if(!visibleS.length) sBody.innerHTML=`<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد خدمات أو إصلاحات إضافية بقيمة.</td></tr>`;
+      else visibleS.forEach(x=>{const qty=parseFloat(x.qty||x.quantity||1)||1,v=parseFloat(x.salePrice??x.price??x.unitPrice??x.servicePrice)||0,total=qty*v;servicesTotal+=total;sBody.innerHTML+=`<tr><td>${x.name||x.serviceName||'خدمة إضافية'}</td><td>${qty}</td><td>${v}</td><td><b>${total}</b></td></tr>`;});
 
       document.getElementById('partsOnlyTotalSum').textContent = inv.partsOnlyTotal ?? partsOnly;
       document.getElementById('partsLaborTotalSum').textContent = inv.partsLaborTotal ?? partsLabor;
