@@ -284,6 +284,8 @@
       <div class="non-nav-menu non-inventory-menu" id="inventoryMegaMenu">
         <div class="inventory-menu-links">
           <button type="button" onclick="nonOpenInventorySection('secStoreManage')">إضافة أو تعديل مخزن جديد</button>
+          <button type="button" onclick="nonOpenInventorySection('secCategoryManage')">إضافة / إدارة قسم الصنف</button>
+          <button type="button" onclick="nonOpenInventorySection('secBrandManage')">إضافة / إدارة فرع المنتج / العلامة التجارية</button>
           <button type="button" onclick="nonOpenInventorySection('secInstallServices')">إدارة خدمات التركيب</button>
           <button type="button" onclick="nonOpenInventorySection('secItemSub')">تسجيل صنف جديد وباركود</button>
           <button type="button" onclick="nonOpenInventorySection('secMovementSub')">تسجيل حركة في المخزن</button>
@@ -346,6 +348,22 @@
                 <div class="form-field"><label>اسم المخزن الجديد:</label><input type="text" id="newStoreInputName" required placeholder="مثال: مخزن الفرع الثالث..."></div>
                 <button type="submit" class="btn-action-sm btn-primary" style="width:100%;">حفظ المخزن الجديد</button>
               </form>
+              <button type="button" class="btn-action-sm btn-blue" style="width:100%;margin-top:8px" onclick="openStoresManagementModal()"><i class="fa-solid fa-list"></i> عرض المخازن المسجلة وتعديلها</button>
+            </div>
+          </div>
+
+          <div class="collapsible-section" id="secCategoryManage">
+            <div class="collapsible-header"><span><i class="fa-solid fa-tags"></i> إضافة / إدارة قسم الصنف</span><button type="button" class="btn-action-sm btn-blue" onclick="addInventoryCategory()">+ إضافة قسم</button></div>
+            <div class="collapsible-body show" style="display:block">
+              <div class="form-field"><label>اسم القسم الجديد:</label><input id="newInventoryCategory" type="text" placeholder="اكتب اسم القسم"></div>
+              <div id="inventoryCategoriesList" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            </div>
+          </div>
+          <div class="collapsible-section" id="secBrandManage">
+            <div class="collapsible-header"><span><i class="fa-solid fa-copyright"></i> إضافة / إدارة فرع المنتج / العلامة التجارية</span><button type="button" class="btn-action-sm btn-blue" onclick="addInventoryBrand()">+ إضافة فرع</button></div>
+            <div class="collapsible-body show" style="display:block">
+              <div class="form-field"><label>اسم الفرع / العلامة التجارية:</label><input id="newInventoryBrand" type="text" placeholder="اكتب اسم الفرع أو العلامة التجارية"></div>
+              <div id="inventoryBrandsList" style="display:flex;gap:6px;flex-wrap:wrap"></div>
             </div>
           </div>
 
@@ -373,22 +391,13 @@
                 
                 <div class="form-field">
                   <label>قسم الصنف:</label>
-                  <div style="display:flex; gap:5px;">
-                    <select id="itemCategory" style="flex:1;" required>
-                      <option value="ميكانيكا">ميكانيكا</option>
-                      <option value="عفشة">عفشة</option>
-                      <option value="فلاتر وزيوت">فلاتر وزيوت</option>
-                      <option value="فرامل">فرامل</option>
-                      <option value="كهرباء">كهرباء</option>
-                      <option value="أخرى">أخرى</option>
-                    </select>
-                    <button type="button" class="btn-action-sm btn-blue" onclick="addNewCategoryPrompt()">+ قسم</button>
-                  </div>
+                  <input id="itemCategory" list="inventoryCategoriesOptions" required placeholder="ابحث أو اختر قسم الصنف">
+                  <datalist id="inventoryCategoriesOptions"></datalist>
                 </div>
 
                 <div class="form-field" id="itemKmValidityWrap" style="display:none;"><label>صلاحية المنتج / موعد التغيير (كيلومتر):</label><input type="number" id="itemKmValidity" min="1" step="1" placeholder="مثال: 5000"></div>
                 <div class="form-field"><label>اسم الصنف:</label><input type="text" id="itemName" required placeholder="مثال: تيل فرامل..." onblur="checkItemExistsAlert()"></div>
-                <div class="form-field"><label>فرع المنتج / العلامة التجارية:</label><input type="text" id="itemBrand" placeholder="اسم الفرع أو الماركة"></div>
+                <div class="form-field"><label>فرع المنتج / العلامة التجارية:</label><input type="text" id="itemBrand" list="inventoryBrandsOptions" placeholder="ابحث أو اختر الفرع"><datalist id="inventoryBrandsOptions"></datalist></div>
                 <div class="form-field"><label>بلد المنشأ:</label><input type="text" id="itemOrigin" placeholder="بلد المنشأ"></div>
                 <div class="form-field">
                   <label>الباركود:</label>
@@ -410,6 +419,7 @@
                   <input type="number" id="itemInstallationFee" placeholder="أدخل قيمة المصنعية إن وجدت..." step="any">
                 </div>
 
+                <button type="button" class="btn-action-sm btn-blue" style="width:100%;margin-bottom:6px;" onclick="generateRandomBarcode(true)">تسجيل صنف جديد (تفريغ الخانات + سيريال وباركود تلقائي)</button>
                 <button type="submit" class="btn-action-sm btn-primary" style="width:100%;">حفظ البضاعة</button>
               </form>
             </div>
@@ -834,9 +844,9 @@
           <option value="مخزن المحل الرئيسي">مخزن المحل الرئيسي</option>
         </select>
       </div>
-      <div class="form-field"><label>القسم:</label><input type="text" id="editItemCategory"></div>
+      <div class="form-field"><label>القسم:</label><select id="editItemCategory"><option value="">اختر القسم</option></select></div>
       <div class="form-field"><label>اسم الصنف:</label><input type="text" id="editItemName"></div>
-      <div class="form-field"><label>اسم الفرع / العلامة التجارية:</label><input type="text" id="editItemBrand"></div>
+      <div class="form-field"><label>اسم الفرع / العلامة التجارية:</label><select id="editItemBrand"><option value="">اختر الفرع / العلامة التجارية</option></select></div>
       <div class="form-field"><label>الكمية:</label><input type="number" id="editItemQty" min="0" step="1"></div>
       <div class="form-field"><label>تنبيه النقص عند:</label><input type="number" id="editItemMinQty" min="0" step="1"></div>
       <div class="form-field"><label>سعر الشراء:</label><input type="number" id="editItemBuy" step="any"></div>
@@ -876,6 +886,9 @@
     let cachedAccounts = [];
     let cachedReturns = [];
     let cachedStoresList = ["مخزن المحل الرئيسي"];
+    let cachedStoreRecords = [];
+    let cachedInventoryCategories = [];
+    let cachedInventoryBrands = [];
     let cachedServices = [];
     let cachedCarsList = [];
     let hasPrintedOrder = false;
@@ -904,7 +917,8 @@
 
     document.addEventListener("DOMContentLoaded", async () => {
       const categorySelect = document.getElementById('itemCategory');
-      loadSavedInventoryCategories();
+      await loadSavedInventoryCategories();
+      await loadInventoryBrands();
       if (categorySelect) categorySelect.addEventListener('change', toggleKmValidityField);
       toggleKmValidityField();
       loadSettingsFromStorage();
@@ -1485,9 +1499,8 @@
 
     async function loadStoresList() {
       let loadedStores = await getData("stores_list");
-      if(loadedStores && loadedStores.length > 0) {
-        cachedStoresList = loadedStores.map(s => s.name);
-      }
+      cachedStoreRecords = loadedStores || [];
+      if (loadedStores && loadedStores.length > 0) cachedStoresList = loadedStores.map(st => st.name);
       updateStoreSelects();
     }
 
@@ -1504,28 +1517,146 @@
       });
     }
 
-    function loadSavedInventoryCategories() {
-      let cats=[]; try { cats=JSON.parse(localStorage.getItem('inventory_categories')||'[]'); } catch (_) { cats=[]; }
-      ['itemCategory','editItemCategory'].forEach(id=>{
-        const sel=document.getElementById(id); if(!sel) return;
-        cats.forEach(entry=>{ const name=typeof entry==='string'?entry:entry.name; if(name && !Array.from(sel.options).some(o=>o.value===name)){ const op=document.createElement('option'); op.value=name; op.textContent=name; sel.appendChild(op); } });
-      });
+    function populateEditItemGroupOptions(currentCategory = '', currentBrand = '') {
+      const categorySelect = document.getElementById('editItemCategory');
+      const brandSelect = document.getElementById('editItemBrand');
+      const categoryNames = [...new Set((cachedInventoryCategories || []).map(x => typeof x === 'string' ? x : x.name).filter(Boolean))];
+      const brandNames = [...new Set((cachedInventoryBrands || []).map(x => typeof x === 'string' ? x : x.name).filter(Boolean))];
+      // لا نعيد إدراج الأقسام والفروع القديمة المحذوفة ضمن الاختيارات.
+      if (categorySelect) {
+        categorySelect.innerHTML = '<option value="">اختر القسم</option>' + categoryNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        categorySelect.value = currentCategory || '';
+      }
+      if (brandSelect) {
+        brandSelect.innerHTML = '<option value="">اختر الفرع / العلامة التجارية</option>' + brandNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        brandSelect.value = currentBrand || '';
+      }
     }
 
-    async function addNewCategoryPrompt() {
-      let cat = prompt('أدخل اسم القسم الجديد:');
-      if (cat === null) return;
-      cat=cat.trim(); if(!cat) return;
-      const cats=(()=>{try{return JSON.parse(localStorage.getItem('inventory_categories')||'[]')}catch(_){return []}})();
-      const existing=cats.find(x=>(typeof x==='string'?x:x.name)===cat);
-      if(!existing) cats.push({name:cat,requiresKm:confirm('هل يحتاج هذا القسم إلى تحديد صلاحية بالكيلومتر؟'),createdAt:new Date().toISOString()});
-      localStorage.setItem('inventory_categories',JSON.stringify(cats));
-      loadSavedInventoryCategories();
-      const itemSelect=document.getElementById('itemCategory'); if(itemSelect) itemSelect.value=cat;
-      const editSelect=document.getElementById('editItemCategory'); if(editSelect && Array.from(editSelect.options).some(o=>o.value===cat)) editSelect.value=cat;
-      toggleKmValidityField();
-      alert(existing?'القسم موجود بالفعل وتم اختياره.':'تم حفظ القسم الجديد وسيظل موجودًا بعد تحديث الصفحة.');
+    const LEGACY_DEFAULT_INVENTORY_CATEGORIES = ['ميكانيكا','عفشة','فلاتر وزيوت','فرامل','كهرباء','أخرى','عام'];
+    function isLegacyInventoryGroupName(name) {
+      const value=String(name||'').trim();
+      return LEGACY_DEFAULT_INVENTORY_CATEGORIES.includes(value);
     }
+
+    async function loadSavedInventoryCategories() {
+      const savedCategories = await getData("inventory_categories");
+      // استبعاد الأقسام القديمة/الافتراضية من الاختيارات والقائمة؛ لا نحذف بيانات الأصناف التاريخية.
+      cachedInventoryCategories = (savedCategories||[]).filter(x => {
+        const name=typeof x==='string'?x:x?.name;
+        return !!name && !isLegacyInventoryGroupName(name) && typeof x!=='string' && !!x.id;
+      });
+      populateEditItemGroupOptions('', document.getElementById('editItemBrand')?.value || '');
+      const names = [...new Set((cachedInventoryCategories||[]).map(x=>x.name).filter(Boolean))];
+      const list = document.getElementById('inventoryCategoriesOptions');
+      if (list) list.innerHTML = names.map(n=>`<option value="${escapeHtml(n)}"></option>`).join('');
+      const display = document.getElementById('inventoryCategoriesList');
+      if(display) display.innerHTML = names.map(n=>{
+        const rec=(cachedInventoryCategories||[]).find(x=>(typeof x==='string'?x:x.name)===n);
+        if(!rec || typeof rec==='string') return `<span class="btn-action-sm btn-blue">${escapeHtml(n)} <small>(افتراضي)</small></span>`;
+        const id=encodeURIComponent(rec.id||''); const encoded=encodeURIComponent(n);
+        return `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px;border:1px solid var(--border-color);border-radius:7px"><b>${escapeHtml(n)}</b><button type="button" class="btn-action-sm btn-primary" onclick="editInventoryGroup('inventory_categories','${id}','${encoded}')">تعديل</button><button type="button" class="btn-action-sm btn-danger" onclick="deleteInventoryGroup('inventory_categories','${id}')">حذف</button><button type="button" class="btn-action-sm btn-success" onclick="printInventoryGroupItems('category','${encoded}')"><i class="fa-solid fa-print"></i> طباعة الأصناف</button></div>`;
+      }).join('');
+    }
+
+    async function loadInventoryBrands() {
+      const savedBrands = await getData("inventory_brands");
+      // إخفاء سجلات الفروع القديمة غير المسجلة من شاشة الإدارة والاختيارات.
+      cachedInventoryBrands = (savedBrands||[]).filter(x => typeof x!=='string' && !!x?.name && !!x?.id);
+      populateEditItemGroupOptions('', '');
+      const names = [...new Set((cachedInventoryBrands||[]).map(x=>x.name).filter(Boolean))];
+      const list=document.getElementById('inventoryBrandsOptions');
+      if(list) list.innerHTML=names.map(n=>`<option value="${escapeHtml(n)}"></option>`).join('');
+      const display=document.getElementById('inventoryBrandsList');
+      if(display) display.innerHTML=names.map(n=>{
+        const rec=(cachedInventoryBrands||[]).find(x=>(typeof x==='string'?x:x.name)===n);
+        if(!rec || typeof rec==='string') return `<span class="btn-action-sm btn-blue">${escapeHtml(n)}</span>`;
+        const id=encodeURIComponent(rec.id||''); const encoded=encodeURIComponent(n);
+        return `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px;border:1px solid var(--border-color);border-radius:7px"><b>${escapeHtml(n)}</b><button type="button" class="btn-action-sm btn-primary" onclick="editInventoryGroup('inventory_brands','${id}','${encoded}')">تعديل</button><button type="button" class="btn-action-sm btn-danger" onclick="deleteInventoryGroup('inventory_brands','${id}')">حذف</button><button type="button" class="btn-action-sm btn-success" onclick="printInventoryGroupItems('brand','${encoded}')"><i class="fa-solid fa-print"></i> طباعة الأصناف</button></div>`;
+      }).join('');
+    }
+
+    async function editInventoryGroup(collection, encodedId, encodedName) {
+      const id=decodeURIComponent(encodedId), oldName=decodeURIComponent(encodedName);
+      const newName=prompt('اكتب الاسم الجديد:',oldName);
+      if(newName===null) return;
+      const clean=newName.trim(); if(!clean) return alert('الاسم لا يمكن أن يكون فارغاً.');
+      const rows=collection==='inventory_categories'?cachedInventoryCategories:cachedInventoryBrands;
+      const duplicate=(rows||[]).some(x=>String(x.id)!==id && (typeof x==='string'?x:x.name)===clean);
+      if(duplicate) return alert('هذا الاسم مسجل بالفعل.');
+      const rec=(rows||[]).find(x=>String(x.id)===id);
+      if(!rec) return alert('تعذر العثور على السجل.');
+      try {
+        const patch={name:clean};
+        if(String(id).startsWith('local_')) {
+          const data=JSON.parse(localStorage.getItem(collection)||'[]'); const row=data.find(x=>String(x.id)===id); if(row) row.name=clean; localStorage.setItem(collection,JSON.stringify(data));
+        } else await db.collection(collection).doc(id).update(patch);
+        // تحديث اسم القسم/العلامة في الأصناف المسجلة حتى تظل مرتبطة بالاسم الجديد.
+        const field=collection==='inventory_categories'?'category':'brand';
+        const inventory=await getData('inventory');
+        for(const item of inventory.filter(x=>String(x[field]||'')===oldName)) {
+          if(String(item.id).startsWith('local_')) { const data=JSON.parse(localStorage.getItem('inventory')||'[]'); const row=data.find(x=>String(x.id)===String(item.id)); if(row) row[field]=clean; localStorage.setItem('inventory',JSON.stringify(data)); }
+          else await db.collection('inventory').doc(item.id).update({[field]:clean});
+        }
+        if(collection==='inventory_categories') await loadSavedInventoryCategories(); else await loadInventoryBrands();
+        await loadInventoryData(); alert('تم تعديل الاسم وتحديث الأصناف المرتبطة به.');
+      } catch(err) { alert('تعذر تعديل السجل: '+(err.message||err)); }
+    }
+
+    async function deleteInventoryGroup(collection, encodedId) {
+      const id=decodeURIComponent(encodedId);
+      const rows=collection==='inventory_categories'?cachedInventoryCategories:cachedInventoryBrands;
+      const rec=(rows||[]).find(x=>String(x.id)===id);
+      if(!rec) return alert('تعذر العثور على السجل.');
+      const name=typeof rec==='string'?rec:rec.name;
+      const field=collection==='inventory_categories'?'category':'brand';
+      const used=(cachedInventory||[]).filter(x=>String(x[field]||'')===String(name));
+      if(used.length && !confirm(`هذا ${collection==='inventory_categories'?'القسم':'الفرع'} مرتبط بعدد ${used.length} صنف. سيتم حذف الاختيار من القائمة فقط ولن يتم حذف الأصناف. هل تريد المتابعة؟`)) return;
+      if(!used.length && !confirm('تأكيد حذف هذا السجل؟')) return;
+      if(!settingsConfig.enableDelete) return alert('تم تعطيل الحذف بواسطة الإدارة!');
+      if(!verifyAdminPassword()) return;
+      try {
+        if(String(id).startsWith('local_')) { const data=JSON.parse(localStorage.getItem(collection)||'[]').filter(x=>String(x.id)!==id); localStorage.setItem(collection,JSON.stringify(data)); }
+        else await db.collection(collection).doc(id).delete();
+        if(collection==='inventory_categories') await loadSavedInventoryCategories(); else await loadInventoryBrands();
+        alert('تم حذف السجل بنجاح.');
+      } catch(err) { alert('تعذر حذف السجل: '+(err.message||err)); }
+    }
+
+    function printInventoryGroupItems(type, encodedName, mode='both') {
+      const name=decodeURIComponent(encodedName);
+      const field=type==='category'?'category':'brand';
+      const list=(cachedInventory||[]).filter(x=>String(x[field]||'')===name);
+      const title=(type==='category'?'القسم: ':'الفرع / العلامة التجارية: ')+name;
+      let cols='<th>م</th><th>المخزن</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th>';
+      if(mode==='buy'||mode==='both') cols+='<th>سعر الشراء</th>';
+      if(mode==='sell'||mode==='both') cols+='<th>سعر البيع</th>';
+      const rows=list.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(x.storeName||'مخزن المحل الرئيسي')+'</td><td>'+escapeHtml(x.barcode||x.code||'—')+'</td><td>'+escapeHtml(x.name||x.itemName||'')+'</td><td>'+Number(x.qty||0)+'</td>'+(mode==='buy'||mode==='both'?'<td>'+Number(x.buyPrice||0).toFixed(2)+' ج.م</td>':'')+(mode==='sell'||mode==='both'?'<td>'+Number(x.sellPrice||0).toFixed(2)+' ج.م</td>':'')+'</tr>').join('');
+      const body='<div class="summary">'+escapeHtml(title)+' | عدد الأصناف: '+list.length+' | إجمالي الكمية: '+list.reduce((n,x)=>n+Number(x.qty||0),0)+'</div><table><thead><tr>'+cols+'</tr></thead><tbody>'+(rows||'<tr><td colspan="8">لا توجد أصناف مسجلة في هذا الاختيار.</td></tr>')+'</tbody></table>';
+      printHtmlReport('طباعة أصناف '+title,body);
+    }
+
+    async function addInventoryCategory() {
+      const input=document.getElementById('newInventoryCategory');
+      const name=(input?.value||'').trim(); if(!name) return alert('اكتب اسم القسم أولاً');
+      const exists=cachedInventoryCategories.some(x=>(typeof x==='string'?x:x.name)===name);
+      if(!exists) await addData('inventory_categories',{name,requiresKm:confirm('هل يحتاج هذا القسم إلى تحديد صلاحية بالكيلومتر؟'),createdAt:new Date().toISOString()});
+      await loadSavedInventoryCategories(); const field=document.getElementById('itemCategory'); if(field) field.value=name;
+      if(input) input.value=''; toggleKmValidityField();
+      alert(exists?'القسم مسجل بالفعل وتم اختياره.':'تم حفظ القسم على السيرفر بنجاح.');
+    }
+
+    async function addInventoryBrand() {
+      const input=document.getElementById('newInventoryBrand');
+      const name=(input?.value||'').trim(); if(!name) return alert('اكتب اسم الفرع أو العلامة التجارية أولاً');
+      const exists=cachedInventoryBrands.some(x=>(typeof x==='string'?x:x.name)===name);
+      if(!exists) await addData('inventory_brands',{name,createdAt:new Date().toISOString()});
+      await loadInventoryBrands(); const field=document.getElementById('itemBrand'); if(field) field.value=name;
+      if(input) input.value='';
+      alert(exists?'الفرع مسجل بالفعل وتم اختياره.':'تم حفظ الفرع على السيرفر بنجاح.');
+    }
+
+    async function addNewCategoryPrompt() { return addInventoryCategory(); }
 
     async function saveInstallationService(e) {
       e.preventDefault();
@@ -1597,12 +1728,39 @@
       let name = document.getElementById('newStoreInputName').value.trim();
       if(!name) return;
       if(cachedStoresList.includes(name)) { alert("المخزن مسجل بالفعل!"); return; }
-      await addData("stores_list", { name });
+      const storeId = await addData("stores_list", { name });
+      cachedStoreRecords.push({id:storeId,name});
       cachedStoresList.push(name);
       updateStoreSelects();
       alert("تمت إضافة المخزن الجديد بنجاح!");
       document.getElementById('newStoreInputName').value = '';
       loadInventoryData();
+    }
+
+    async function renameInventoryStore(encodedOldName) {
+      const oldName=decodeURIComponent(encodedOldName);
+      const input=document.getElementById('renameStore_'+encodedOldName);
+      const newName=(input?.value||'').trim();
+      if(!newName) return alert('اكتب اسم المخزن');
+      if(newName===oldName) return;
+      if(cachedStoresList.includes(newName)) return alert('اسم المخزن موجود بالفعل');
+      const record=cachedStoreRecords.find(x=>x.name===oldName);
+      if(!record?.id) return alert('تعذر تحديد سجل المخزن على السيرفر');
+      try {
+        if(String(record.id).startsWith('local_')) {
+          const rows=JSON.parse(localStorage.getItem('stores_list')||'[]');
+          const row=rows.find(x=>x.id===record.id); if(row) row.name=newName;
+          localStorage.setItem('stores_list',JSON.stringify(rows));
+        } else await db.collection('stores_list').doc(record.id).update({name:newName});
+        const inventory=await getData('inventory');
+        for(const item of inventory.filter(x=>(x.storeName||'مخزن المحل الرئيسي')===oldName)) {
+          if(String(item.id).startsWith('local_')) {
+            const rows=JSON.parse(localStorage.getItem('inventory')||'[]'); const row=rows.find(x=>x.id===item.id); if(row) row.storeName=newName; localStorage.setItem('inventory',JSON.stringify(rows));
+          } else await db.collection('inventory').doc(item.id).update({storeName:newName});
+        }
+        await loadStoresList(); await loadInventoryData(); openStoresManagementModal();
+        alert('تم تعديل اسم المخزن وتحديث الأصناف المرتبطة به.');
+      } catch(err) { alert('تعذر تعديل المخزن: '+(err.message||err)); }
     }
 
     function openStoresManagementModal() {
@@ -1617,7 +1775,8 @@
           <div style="background:var(--input-bg); padding:12px; border-radius:8px; margin-bottom:12px; border:1px solid var(--border-color);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
-                <strong style="color:var(--primary-orange);font-size:1.05rem;"><i class="fa-solid fa-warehouse"></i> ${st}</strong>
+                <strong style="color:var(--primary-orange);font-size:1.05rem;"><i class="fa-solid fa-warehouse"></i> ${escapeHtml(st)}</strong>
+                <div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap"><input id="renameStore_${encodeURIComponent(st)}" value="${escapeHtml(st)}" style="padding:6px;border:1px solid var(--border-color);border-radius:6px;max-width:220px"><button class="btn-action-sm btn-primary" onclick="renameInventoryStore('${encodeURIComponent(st)}')">حفظ تعديل الاسم</button></div>
                 <div style="font-size:0.85rem;color:#64748b;margin-top:2px;">عدد الأصناف: <strong>${storeItems.length}</strong> | إجمالي الكميات: <strong>${totalStoreQty} قطعة</strong> | إجمالي القيمة: <strong style="color:var(--btn-green);">${totalStoreValue.toFixed(2)} ج.م</strong></div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-action-sm btn-blue" onclick="viewStoreItems('${encodeURIComponent(st)}')">فتح أصناف المخزن</button><button class="btn-action-sm btn-success" onclick="printStoreItems('${encodeURIComponent(st)}')"><i class="fa-solid fa-print"></i> طباعة الأصناف</button></div>
@@ -1738,9 +1897,24 @@
 
     function toggleBox(id) { document.getElementById(id).classList.toggle('show'); }
     function toggleSub(id) { document.getElementById(id).classList.toggle('show'); }
-    function generateRandomBarcode() {
-      document.getElementById('itemBarcode').value = "NON-" + Math.floor(100000 + Math.random() * 900000);
+    function generateRandomBarcode(resetForm = false) {
+      const barcodeEl=document.getElementById('itemBarcode');
+      const serialEl=document.getElementById('itemSerialNumber');
+      if(resetForm) {
+        const form=document.querySelector('#secItemSub form');
+        if(form) form.reset();
+        const qty=document.getElementById('itemQty'); if(qty) qty.value='0';
+        const min=document.getElementById('itemMinQty'); if(min) min.value='2';
+      }
+      const token=()=>Date.now().toString().slice(-8)+Math.floor(100+Math.random()*900);
+      const serial='NON-SN-'+token();
+      if(serialEl) serialEl.value=serial;
+      if(barcodeEl) barcodeEl.value='NON-'+token();
+      const store=document.getElementById('itemStoreName');
+      if(store && !store.value && cachedStoresList.length) store.value=cachedStoresList[0];
     }
+
+    function escapeHtml(value) { return String(value??'').replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 
     async function getData(col) {
       if (useLocalFallback) return JSON.parse(localStorage.getItem(col) || '[]');
@@ -1898,7 +2072,7 @@
 
     window.addEventListener('storage', function(event) {
       if (event.key === 'dept_requests' && useLocalFallback) {
-        try { renderDeptRequestsFromList(JSON.parse(event.newValue || '[]')); } catch (_) {}
+        try { r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(JSON.parse(event.newValue || '[]')); } catch (_) {}
       }
     });
 
@@ -1923,7 +2097,7 @@
             requests.forEach(req => deptRequestsSeenIds.add(req.id));
             deptRequestsInitialSnapshot = true;
           }
-          renderDeptRequestsFromList(requests);
+          r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests);
         }, err => console.error('تعذر متابعة طلبات الأقسام لحظياً:', err));
       } catch (err) { console.error('تعذر تشغيل إشعارات طلبات الأقسام:', err); }
     }
@@ -1956,12 +2130,12 @@
 
     async function loadDeptRequests() {
       const requests = await getData("dept_requests");
-      renderDeptRequestsFromList(requests);
+      r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests);
     }
 
-    function renderDeptRequestsFromList(allRequests) {
+    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(allRequests) {
       let requests = Array.isArray(allRequests) ? allRequests.slice() : [];
-      renderMissingPartRequests(requests.filter(r => r.requestType === 'MISSING_PART'));
+      r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests.filter(r => r.requestType === 'MISSING_PART'));
       requests = requests.filter(r => r.requestType !== 'MISSING_PART');
       const tbody = document.getElementById('deptRequestsTbody');
       if(!tbody) return;
@@ -2022,7 +2196,7 @@
             <td style="font-weight:bold;">${totalQty} قطعة</td>
             <td><span class="alert-badge" style="background:#e0f2fe; color:#0369a1;">قيد الانتظار</span></td>
             <td>
-              <button class="btn-action-sm btn-success" onclick="previewUnifiedIssueOrder('${clientKey}')"><i class="fa-solid fa-eye"></i> معاينة وطباعة</button>
+              <button class="btn-action-sm btn-success" onclick="previewUnifiedIssueOrder('${clientKey}')"><i class="fa-solid fa-eye"></i> إرسال البضاعة إلى الفني</button>
             </td>
           </tr>
         `;
@@ -2033,7 +2207,7 @@
     function escapeMissingHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     }
-    function renderMissingPartRequests(requests) {
+    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests) {
       const tbody = document.getElementById('missingPartsRequestsTbody');
       if (!tbody) return;
       const suppliers = JSON.parse(localStorage.getItem('suppliers_list') || '[]').filter(s => s && s.active !== false && s.archived !== true);
@@ -2265,10 +2439,10 @@
       return n;
     }
 
-    let currentReminderFrequencyMonths = Number(localStorage.getItem('non_reminder_frequency_months') || 1);
-    function setReminderFrequency(months){currentReminderFrequencyMonths=months;localStorage.setItem('non_reminder_frequency_months',String(months));const label=document.getElementById('reminderFrequencyLabel');if(label)label.textContent='الفترة الحالية: '+(months===1?'كل شهر':months===6?'كل 6 شهور':'كل سنة');loadCustomerReminders();}
+    let cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8 = Number(localStorage.getItem('non_reminder_frequency_months') || 1);
+    function setReminderFrequency(months){cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=months;localStorage.setItem('non_reminder_frequency_months',String(months));const label=document.getElementById('reminderFrequencyLabel');if(label)label.textContent='الفترة الحالية: '+(months===1?'كل شهر':months===6?'كل 6 شهور':'كل سنة');loadCustomerReminders();}
     function reminderArchiveRead(){try{return JSON.parse(localStorage.getItem('non_customer_reminder_archive')||'[]')}catch(e){return []}}
-    function archiveCustomerReminder(order,item){const arr=reminderArchiveRead();const key=String(order.id||order.orderNo||order.dateStr)+'|'+String(item.id||item.itemId||item.itemName)+'|'+currentReminderFrequencyMonths;if(!arr.some(x=>x.key===key)){arr.unshift({key,clientName:order.clientName||'—',phone:order.clientPhone||'—',car:order.carType||'—',itemName:item.itemName||'—',frequency:currentReminderFrequencyMonths===1?'شهري':currentReminderFrequencyMonths===6?'كل 6 شهور':'سنوي',archivedAt:new Date().toLocaleString('ar-EG')});localStorage.setItem('non_customer_reminder_archive',JSON.stringify(arr));}showReminderArchive();}
+    function archiveCustomerReminder(order,item){const arr=reminderArchiveRead();const key=String(order.id||order.orderNo||order.dateStr)+'|'+String(item.id||item.itemId||item.itemName)+'|'+cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8;if(!arr.some(x=>x.key===key)){arr.unshift({key,clientName:order.clientName||'—',phone:order.clientPhone||'—',car:order.carType||'—',itemName:item.itemName||'—',frequency:cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8===1?'شهري':cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8===6?'كل 6 شهور':'سنوي',archivedAt:new Date().toLocaleString('ar-EG')});localStorage.setItem('non_customer_reminder_archive',JSON.stringify(arr));}showReminderArchive();}
     function showReminderArchive(){document.querySelectorAll('.non-nav-btn').forEach(b=>b.classList.remove('active'));['tableInventoryCard','tableAccountsCard','tableDeptRequestsCard','tableIssueOrdersCard','tableRemindersCard','tableReturnsCard','tableServicesCard'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});const c=document.getElementById('reminderArchiveCard');if(c)c.style.display='block';const tb=document.getElementById('reminderArchiveTbody');if(tb){const a=reminderArchiveRead();tb.innerHTML=a.map(x=>`<tr><td>${escapeHtmlSafe(x.clientName)}</td><td>${escapeHtmlSafe(x.phone)}</td><td>${escapeHtmlSafe(x.car)}</td><td>${escapeHtmlSafe(x.itemName)}</td><td>${escapeHtmlSafe(x.frequency)}</td><td>${escapeHtmlSafe(x.archivedAt)}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center">الأرشيف فارغ حتى الآن</td></tr>'};nonShowAtTop('reminderArchiveCard')}
     function escapeHtmlSafe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
@@ -2301,7 +2475,7 @@
       reminders.sort((a,b) => String(b.order.dateStr || '').localeCompare(String(a.order.dateStr || '')));
       reminders.forEach(({order,item}) => {
         const tr = document.createElement('tr');
-        const issueDate=new Date(order.dateStr || order.date || Date.now());const nextDate=new Date(issueDate);nextDate.setMonth(nextDate.getMonth()+currentReminderFrequencyMonths);const dueDateLabel=Number.isNaN(nextDate.getTime())?'غير محدد':nextDate.toLocaleDateString('ar-EG');
+        const issueDate=new Date(order.dateStr || order.date || Date.now());const nextDate=new Date(issueDate);nextDate.setMonth(nextDate.getMonth()+cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8);const dueDateLabel=Number.isNaN(nextDate.getTime())?'غير محدد':nextDate.toLocaleDateString('ar-EG');
         const values = [order.clientName || '---', order.clientPhone || '---', order.carType || '---',
           `${item.category}: ${item.itemName}`, String((order.dateStr || '').substring(0,10)),
           item.issueOdometer == null ? 'غير مسجل' : Number(item.issueOdometer).toLocaleString('en-US') + ' كم',
@@ -2459,12 +2633,7 @@
       }
     }
 
-    function printHtmlReport(title,body){let w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة للطباعة');return;}w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escSupplier(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:22px;color:#111}h1,h2{text-align:center;margin:6px 0 14px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #555;padding:8px;text-align:right}th{background:#eee}.summary{font-weight:bold;margin:14px 0;padding:10px;border:1px solid #aaa}footer{display:flex;justify-content:space-between;margin-top:45px}@media print{button{display:none}}</style></head><body><h1>مركز أوتو نون (NON)</h1><h2>${escSupplier(title)}</h2>${body}<footer><span>إعداد: ................</span><span>مراجعة: ................</span><span>اعتماد: ................</span></footer><script>window.onload=()=>window.print()<\/script>
-
-
-
-
-</body></html>`);w.document.close();}
+    function printHtmlReport(title,body){let w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة للطباعة');return;}w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escSupplier(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:22px;color:#111}h1,h2{text-align:center;margin:6px 0 14px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #555;padding:8px;text-align:right}th{background:#eee}.summary{font-weight:bold;margin:14px 0;padding:10px;border:1px solid #aaa}footer{display:flex;justify-content:space-between;margin-top:45px}@media print{button{display:none}}</style></head><body><h1>مركز أوتو نون (NON)</h1><h2>${escSupplier(title)}</h2>${body}<footer><span>إعداد: ................</span><span>مراجعة: ................</span><span>اعتماد: ................</span></footer><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
 function printProductsBySearch(){const list=getInventorySearchResults();const any=['searchInventoryInput','searchCompanyFilter','searchSupplierFilter','searchItemFilter','searchDepartmentFilter','searchDateFilter'].some(id=>(document.getElementById(id)?.value||'').trim());if(!any){alert('أدخل معيار بحث واحدًا على الأقل قبل الطباعة.');return;}if(!list.length){alert('لا توجد منتجات مطابقة لمعايير البحث.');return;}let body='<div class="summary">عدد النتائج: '+list.length+'</div><table><thead><tr><th>م</th><th>المخزن</th><th>القسم</th><th>الصنف</th><th>الفرع</th><th>المورد / التاجر</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>الصلاحية / التاريخ</th></tr></thead><tbody>'+list.map((x,i)=>`<tr><td>${i+1}</td><td>${escSupplier(x.storeName||'')}</td><td>${escSupplier(x.category||x.department||'')}</td><td>${escSupplier(x.name||'')}</td><td>${escSupplier(x.brand||x.companyName||'')}</td><td>${escSupplier(x.supplierName||'')}</td><td>${escSupplier(x.barcode||x.code||'')}</td><td>${Number(x.qty||0)}</td><td>${Number(x.buyPrice||0).toFixed(2)}</td><td>${Number(x.sellPrice||0).toFixed(2)}</td><td>${escSupplier(x.expiryDate||x.date||'')}</td></tr>`).join('')+'</tbody></table>';printHtmlReport('نتائج البحث في المخزن',body);}
 function viewStoreItems(storeName){storeName=decodeURIComponent(storeName);let list=(cachedInventory||[]).filter(i=>(i.storeName||'مخزن المحل الرئيسي')===storeName);let body='<div class="summary">المخزن: '+escSupplier(storeName)+' | عدد الأصناف: '+list.length+' | إجمالي الكمية: '+list.reduce((n,x)=>n+Number(x.qty||0),0)+'</div><table><thead><tr><th>م</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th></tr></thead><tbody>'+list.map((x,i)=>`<tr><td>${i+1}</td><td>${escSupplier(x.barcode||x.code||'—')}</td><td>${escSupplier(x.name||'')}</td><td>${Number(x.qty||0)}</td><td>${Number(x.buyPrice||0).toFixed(2)}</td><td>${Number(x.sellPrice||0).toFixed(2)}</td></tr>`).join('')+'</tbody></table>';document.getElementById('generalLogModalTitle').textContent='أصناف '+storeName;document.getElementById('generalLogTableContainer').innerHTML=body;let oldPrint=document.getElementById('storePrintActions');if(oldPrint)oldPrint.remove();let safeStore=String(storeName).replace(/\\/g,'\\\\').replace(/'/g,"\\'");let actions=document.createElement('div');actions.id='storePrintActions';actions.style.cssText='display:grid;gap:7px;margin-bottom:8px';actions.innerHTML='<button class="btn-action-sm btn-success" onclick="printStoreItems(\''+safeStore+'\',\'both\')">طباعة قائمة المخزن (بالأسعار)</button><button class="btn-action-sm btn-blue" onclick="printStoreItems(\''+safeStore+'\',\'buy\')">طباعة بسعر الشراء</button><button class="btn-action-sm btn-primary" onclick="printStoreItems(\''+safeStore+'\',\'sell\')">طباعة بسعر البيع</button><button class="btn-action-sm btn-gold" onclick="printStoreItems(\''+safeStore+'\',\'none\')">طباعة بدون أسعار</button>';let closeBtn=document.querySelector('#generalLogModal button[onclick*="generalLogModal"]');if(closeBtn)closeBtn.insertAdjacentElement('beforebegin',actions);document.getElementById('generalLogModal').style.display='flex';}
 function printStoreItems(storeName,mode='both'){storeName=decodeURIComponent(storeName);let list=(cachedInventory||[]).filter(i=>(i.storeName||'مخزن المحل الرئيسي')===storeName);let totalQty=list.reduce((n,x)=>n+Number(x.qty||0),0),buyTotal=list.reduce((n,x)=>n+Number(x.qty||0)*Number(x.buyPrice||0),0),sellTotal=list.reduce((n,x)=>n+Number(x.qty||0)*Number(x.sellPrice||0),0);let cols='<th>م</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th>';if(mode==='buy'||mode==='both')cols+='<th>سعر الشراء</th>';if(mode==='sell'||mode==='both')cols+='<th>سعر البيع</th>';let rows=list.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escSupplier(x.barcode||x.code||'—')+'</td><td>'+escSupplier(x.name||'')+'</td><td>'+Number(x.qty||0)+'</td>'+(mode==='buy'||mode==='both'?'<td>'+Number(x.buyPrice||0).toFixed(2)+' ج.م</td>':'')+(mode==='sell'||mode==='both'?'<td>'+Number(x.sellPrice||0).toFixed(2)+' ج.م</td>':'')+'</tr>').join('');let totals='<div class="summary">إجمالي الكمية: '+totalQty+' صنف/قطعة';if(mode==='buy'||mode==='both')totals+=' | إجمالي قيمة الشراء: '+buyTotal.toFixed(2)+' ج.م';if(mode==='sell'||mode==='both')totals+=' | إجمالي قيمة البيع: '+sellTotal.toFixed(2)+' ج.م';totals+='</div>';let body='<div class="summary">المخزن: '+escSupplier(storeName)+' | عدد الأصناف: '+list.length+'</div>'+totals+'<table><thead><tr>'+cols+'</tr></thead><tbody>'+rows+'</tbody></table>';let titles={both:'قائمة المخزن بالأسعار',buy:'قائمة المخزن بسعر الشراء',sell:'قائمة المخزن بسعر البيع',none:'قائمة المخزن بدون أسعار'};printHtmlReport((titles[mode]||titles.both)+': '+storeName,body);} 
@@ -2526,7 +2695,7 @@ function toggleKmValidityField() {
       }
 
       await addData("inventory", {
-        storeName, category, name, barcode, serialNumber: barcode, qty, previousQty: qty, soldQty: 0, buyPrice, sellPrice, installationFee, kmValidity, expiryDate, brand, origin, supplierId, supplierName, withdrawCount: 0
+        storeName, category, name, barcode, serialNumber: document.getElementById('itemSerialNumber')?.value || ('NON-SN-'+Date.now()), qty, previousQty: qty, soldQty: 0, buyPrice, sellPrice, installationFee, kmValidity, expiryDate, brand, origin, supplierId, supplierName, withdrawCount: 0
       });
 
       alert("تم حفظ الصنف بنجاح!");
@@ -2534,6 +2703,7 @@ function toggleKmValidityField() {
       
       // تفريغ حقول الإدخال والعودة التلقائية لحقل اسم الصنف لتسهيل إضافة صنف جديد
       document.getElementById('itemName').value = '';
+      generateRandomBarcode();
       document.getElementById('itemQty').value = '0';
       document.getElementById('itemMinQty').value = '2';
       document.getElementById('itemBuyPrice').value = '';
@@ -2632,6 +2802,7 @@ function toggleKmValidityField() {
       document.getElementById('editItemId').value = id;
       document.getElementById('editItemName').value = name;
       const existing = (cachedInventory || []).find(x => x.id === id) || {};
+      populateEditItemGroupOptions(category || '', existing.brand || '');
       document.getElementById('editItemBrand').value = existing.brand || '';
       document.getElementById('editItemQty').value = qty;
       document.getElementById('editItemMinQty').value = Number.isFinite(Number(existing.minQty)) ? Number(existing.minQty) : 2;
@@ -2853,7 +3024,7 @@ async function ensureSupplierServerData(){
   for(const [key,rows] of Object.entries(loaded)) localStorage.setItem(key,JSON.stringify(rows));
   __supplierServerReady=true;
 }
-function categoryNeedsKm(cat){const saved=supplierRead('inventory_categories');const c=saved.find(x=>x.name===cat);return c?!!c.requiresKm:['فلاتر وزيوت','فرامل'].includes(cat);}
+function categoryNeedsKm(cat){const c=(cachedInventoryCategories||[]).find(x=>(typeof x==='string'?x:x.name)===cat);return c?!!c.requiresKm:['فلاتر وزيوت','فرامل'].includes(cat);}
 function refreshSupplierSelects(){const a=supplierRead('suppliers_list').filter(x=>x.active!==false&&!x.archived);['itemSupplier','supplySupplier'].forEach(id=>{let el=document.getElementById(id);if(!el)return;let old=el.value;el.innerHTML=(id==='itemSupplier'?'<option value="">بدون تحديد</option>':'<option value="">اختر التاجر / المورد</option>')+a.map(x=>`<option value="${escSupplier(x.id)}">${escSupplier(x.code||'') } - ${escSupplier(x.name)}</option>`).join('');if(old)el.value=old;});}
 function escSupplier(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function normalizeSupplierName(v){return String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('ar');}
@@ -3136,6 +3307,13 @@ window.editInstallationService=async function(id){let d=await dbx.collection('in
 window.openDirectMaintenanceCatalog=function(){let p=$('directMaintenanceCatalogPanel');if(p)p.style.display=p.style.display==='none'?'block':'none';window.loadDirectMaintenanceCatalog();};window.loadDirectMaintenanceCatalog=async function(){let tb=$('directMaintenanceCatalogRows');if(!tb)return;try{let snap=await dbx.collection('inventory').get();let arr=snap.docs.map(d=>({id:d.id,...d.data()}));tb.innerHTML=arr.map(x=>`<tr><td>${esc(x.name||x.itemName||'')}</td><td>${Number(x.sellPrice??x.salePrice??x.price??0)} ج.م</td><td>${x.directMaintenance===true||/صيانة مباشرة/.test(String(x.category||x.type||''))?'<b style="color:#059669">مضاف للصيانة المباشرة</b>':'<span style="color:#64748b">غير مضاف</span>'} <button class="btn-action-sm btn-blue" onclick="editDirectMaintenanceStockItem('${x.id}')">إضافة / تعديل الصيانة</button></td></tr>`).join('')||'<tr><td colspan="3">لا توجد أصناف بالمخزن</td></tr>';}catch(e){tb.innerHTML='<tr><td colspan="3">تعذر تحميل الأصناف</td></tr>';}};
 window.editDirectMaintenanceStockItem=async function(id){let d=await dbx.collection('inventory').doc(id).get();if(!d.exists)return alert('الصنف غير موجود');let x=d.data()||{},name=prompt('اسم الصنف',x.name||x.itemName||'');if(name===null)return;let price=prompt('سعر الصيانة المباشرة',x.sellPrice??x.salePrice??x.price??0);if(price===null||!Number.isFinite(Number(price))||Number(price)<0)return alert('السعر غير صحيح');await dbx.collection('inventory').doc(id).set({name,directMaintenance:true},{merge:true});await dbx.collection('direct_maintenance_price_overrides').doc(id).set({price:Number(price),updatedAt:Date.now(),source:'treasury'},{merge:true});alert('تم حفظ سعر الصيانة الخاص دون تغيير سعر المخزن الأصلي.');loadDirectMaintenanceCatalog();};
 })();
+</script>
+<script id="disable-number-input-wheel">
+/* منع تغيير قيم خانات الأرقام بعجلة الماوس مع السماح بتمرير الصفحة */
+document.addEventListener('wheel', function (event) {
+  const target = event.target;
+  if (target && target.matches && target.matches('input[type="number"]')) target.blur();
+}, { capture: true, passive: true });
 </script>
 </body>
 </html>
