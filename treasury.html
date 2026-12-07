@@ -254,6 +254,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+<style id="warehouse-shift-professional-style">
+.warehouse-shift-panel{margin:0 0 14px;padding:16px 18px;border:1px solid #dbe4ef;border-radius:16px;background:linear-gradient(135deg,#fff 0%,#f3f7fc 100%);box-shadow:0 8px 24px rgba(15,35,65,.07);display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:14px;align-items:center}
+.warehouse-shift-heading{display:flex;align-items:center;gap:12px}.warehouse-shift-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#102944;color:#ff9b37;font-size:21px;box-shadow:0 5px 14px #10294422}.warehouse-shift-heading h2{font-size:1.08rem;color:#102944;margin:0 0 4px}.warehouse-shift-heading p{font-size:.82rem;color:#64748b;margin:0}.warehouse-shift-status{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:800;color:#64748b;margin-top:7px}.warehouse-shift-status.active{color:#047857}.warehouse-shift-status i{font-size:.65rem}.warehouse-shift-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.warehouse-shift-actions button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:0 3px 8px #00000012}.warehouse-shift-start{background:linear-gradient(135deg,#059669,#047857);color:white}.warehouse-shift-close{background:linear-gradient(135deg,#dc2626,#b91c1c);color:white}.warehouse-shift-print{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white}.warehouse-shift-actions button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}.warehouse-shift-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;color:#475569;font-size:.78rem}.warehouse-shift-meta b{color:#102944}.warehouse-shift-modal{position:fixed;inset:0;z-index:100500;background:rgba(8,20,36,.62);display:none;align-items:center;justify-content:center;padding:16px}.warehouse-shift-modal.show{display:flex}.warehouse-shift-dialog{width:min(460px,100%);background:#fff;color:#102944;border-radius:18px;padding:22px;box-shadow:0 25px 70px #0005}.warehouse-shift-dialog h3{margin:0 0 8px;font-size:1.1rem}.warehouse-shift-dialog p{color:#64748b;font-size:.88rem;margin:0 0 14px}.warehouse-shift-dialog input,.warehouse-shift-dialog textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 12px;text-align:right}.warehouse-shift-dialog .actions{display:flex;gap:8px;justify-content:flex-start}.warehouse-shift-dialog .actions button{border:0;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer}.warehouse-shift-cancel{background:#e2e8f0;color:#334155}.warehouse-shift-confirm{background:#059669;color:#fff}
+body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,#17263b);border-color:#334155}.dark-mode .warehouse-shift-heading h2,.dark-mode .warehouse-shift-meta b{color:#f8fafc}.dark-mode .warehouse-shift-heading p,.dark-mode .warehouse-shift-meta{color:#cbd5e1}
+@media(max-width:700px){.warehouse-shift-panel{grid-template-columns:1fr}.warehouse-shift-actions{justify-content:stretch}.warehouse-shift-actions button{flex:1;justify-content:center}}
+@media print{.warehouse-shift-panel,.warehouse-shift-modal{display:none!important}}
+</style>
+
 </head>
 <body>
 
@@ -329,6 +338,18 @@
       <div class="stat-value" id="statDamagedValue">0 ج.م</div>
     </div>
   </div>
+
+  <section class="warehouse-shift-panel no-print" id="warehouseShiftPanel" aria-label="إدارة شيفت المخزن">
+    <div>
+      <div class="warehouse-shift-heading"><div class="warehouse-shift-icon"><i class="fa-solid fa-clipboard-check"></i></div><div><h2>إدارة شيفت المخزن</h2><p>متابعة حركات المخزن خلال الوردية وتوثيق الاستلام والتسليم</p><div class="warehouse-shift-status" id="warehouseShiftStatus"><i class="fa-solid fa-circle"></i><span>لا يوجد شيفت مفتوح</span></div></div></div>
+      <div class="warehouse-shift-meta" id="warehouseShiftMeta"></div>
+    </div>
+    <div class="warehouse-shift-actions">
+      <button type="button" class="warehouse-shift-start" id="warehouseShiftStartBtn" onclick="openWarehouseShiftStart()"><i class="fa-solid fa-play"></i> بدء شيفت</button>
+      <button type="button" class="warehouse-shift-close" id="warehouseShiftCloseBtn" onclick="openWarehouseShiftClose()" disabled><i class="fa-solid fa-lock"></i> تقفيل شيفت</button>
+      <button type="button" class="warehouse-shift-print" id="warehouseShiftPrintBtn" onclick="printWarehouseShiftReport()" disabled><i class="fa-solid fa-print"></i> طباعة التقرير</button>
+    </div>
+  </section>
 
   <div class="main-layout">
     
@@ -2072,7 +2093,7 @@
 
     window.addEventListener('storage', function(event) {
       if (event.key === 'dept_requests' && useLocalFallback) {
-        try { r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(JSON.parse(event.newValue || '[]')); } catch (_) {}
+        try { renderDeptRequestsFromList(JSON.parse(event.newValue || '[]')); } catch (_) {}
       }
     });
 
@@ -2097,7 +2118,7 @@
             requests.forEach(req => deptRequestsSeenIds.add(req.id));
             deptRequestsInitialSnapshot = true;
           }
-          r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests);
+          renderDeptRequestsFromList(requests);
         }, err => console.error('تعذر متابعة طلبات الأقسام لحظياً:', err));
       } catch (err) { console.error('تعذر تشغيل إشعارات طلبات الأقسام:', err); }
     }
@@ -2130,12 +2151,12 @@
 
     async function loadDeptRequests() {
       const requests = await getData("dept_requests");
-      r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests);
+      renderDeptRequestsFromList(requests);
     }
 
-    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(allRequests) {
+    function renderDeptRequestsFromList(allRequests) {
       let requests = Array.isArray(allRequests) ? allRequests.slice() : [];
-      r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests.filter(r => r.requestType === 'MISSING_PART'));
+      renderMissingPartRequests(requests.filter(r => r.requestType === 'MISSING_PART'));
       requests = requests.filter(r => r.requestType !== 'MISSING_PART');
       const tbody = document.getElementById('deptRequestsTbody');
       if(!tbody) return;
@@ -2207,7 +2228,7 @@
     function escapeMissingHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     }
-    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(requests) {
+    function renderMissingPartRequests(requests) {
       const tbody = document.getElementById('missingPartsRequestsTbody');
       if (!tbody) return;
       const suppliers = JSON.parse(localStorage.getItem('suppliers_list') || '[]').filter(s => s && s.active !== false && s.archived !== true);
@@ -2439,10 +2460,10 @@
       return n;
     }
 
-    let cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8 = Number(localStorage.getItem('non_reminder_frequency_months') || 1);
-    function setReminderFrequency(months){cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=months;localStorage.setItem('non_reminder_frequency_months',String(months));const label=document.getElementById('reminderFrequencyLabel');if(label)label.textContent='الفترة الحالية: '+(months===1?'كل شهر':months===6?'كل 6 شهور':'كل سنة');loadCustomerReminders();}
+    let currentReminderFrequencyMonths = Number(localStorage.getItem('non_reminder_frequency_months') || 1);
+    function setReminderFrequency(months){currentReminderFrequencyMonths=months;localStorage.setItem('non_reminder_frequency_months',String(months));const label=document.getElementById('reminderFrequencyLabel');if(label)label.textContent='الفترة الحالية: '+(months===1?'كل شهر':months===6?'كل 6 شهور':'كل سنة');loadCustomerReminders();}
     function reminderArchiveRead(){try{return JSON.parse(localStorage.getItem('non_customer_reminder_archive')||'[]')}catch(e){return []}}
-    function archiveCustomerReminder(order,item){const arr=reminderArchiveRead();const key=String(order.id||order.orderNo||order.dateStr)+'|'+String(item.id||item.itemId||item.itemName)+'|'+cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8;if(!arr.some(x=>x.key===key)){arr.unshift({key,clientName:order.clientName||'—',phone:order.clientPhone||'—',car:order.carType||'—',itemName:item.itemName||'—',frequency:cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8===1?'شهري':cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8===6?'كل 6 شهور':'سنوي',archivedAt:new Date().toLocaleString('ar-EG')});localStorage.setItem('non_customer_reminder_archive',JSON.stringify(arr));}showReminderArchive();}
+    function archiveCustomerReminder(order,item){const arr=reminderArchiveRead();const key=String(order.id||order.orderNo||order.dateStr)+'|'+String(item.id||item.itemId||item.itemName)+'|'+currentReminderFrequencyMonths;if(!arr.some(x=>x.key===key)){arr.unshift({key,clientName:order.clientName||'—',phone:order.clientPhone||'—',car:order.carType||'—',itemName:item.itemName||'—',frequency:currentReminderFrequencyMonths===1?'شهري':currentReminderFrequencyMonths===6?'كل 6 شهور':'سنوي',archivedAt:new Date().toLocaleString('ar-EG')});localStorage.setItem('non_customer_reminder_archive',JSON.stringify(arr));}showReminderArchive();}
     function showReminderArchive(){document.querySelectorAll('.non-nav-btn').forEach(b=>b.classList.remove('active'));['tableInventoryCard','tableAccountsCard','tableDeptRequestsCard','tableIssueOrdersCard','tableRemindersCard','tableReturnsCard','tableServicesCard'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});const c=document.getElementById('reminderArchiveCard');if(c)c.style.display='block';const tb=document.getElementById('reminderArchiveTbody');if(tb){const a=reminderArchiveRead();tb.innerHTML=a.map(x=>`<tr><td>${escapeHtmlSafe(x.clientName)}</td><td>${escapeHtmlSafe(x.phone)}</td><td>${escapeHtmlSafe(x.car)}</td><td>${escapeHtmlSafe(x.itemName)}</td><td>${escapeHtmlSafe(x.frequency)}</td><td>${escapeHtmlSafe(x.archivedAt)}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center">الأرشيف فارغ حتى الآن</td></tr>'};nonShowAtTop('reminderArchiveCard')}
     function escapeHtmlSafe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
@@ -2475,7 +2496,7 @@
       reminders.sort((a,b) => String(b.order.dateStr || '').localeCompare(String(a.order.dateStr || '')));
       reminders.forEach(({order,item}) => {
         const tr = document.createElement('tr');
-        const issueDate=new Date(order.dateStr || order.date || Date.now());const nextDate=new Date(issueDate);nextDate.setMonth(nextDate.getMonth()+cur9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8);const dueDateLabel=Number.isNaN(nextDate.getTime())?'غير محدد':nextDate.toLocaleDateString('ar-EG');
+        const issueDate=new Date(order.dateStr || order.date || Date.now());const nextDate=new Date(issueDate);nextDate.setMonth(nextDate.getMonth()+currentReminderFrequencyMonths);const dueDateLabel=Number.isNaN(nextDate.getTime())?'غير محدد':nextDate.toLocaleDateString('ar-EG');
         const values = [order.clientName || '---', order.clientPhone || '---', order.carType || '---',
           `${item.category}: ${item.itemName}`, String((order.dateStr || '').substring(0,10)),
           item.issueOdometer == null ? 'غير مسجل' : Number(item.issueOdometer).toLocaleString('en-US') + ' كم',
@@ -3260,6 +3281,13 @@ window.addEventListener('load',()=>{refreshManualShortageOptions();});
 
 
 <style>body.supplier-portal-mode>*:not(#supplierPortalLogin){display:none!important}body.supplier-portal-mode{padding:0!important;background:#0b1f38!important}</style>
+<div class="warehouse-shift-modal" id="warehouseShiftModal" role="dialog" aria-modal="true" aria-labelledby="warehouseShiftModalTitle">
+  <div class="warehouse-shift-dialog"><h3 id="warehouseShiftModalTitle">بدء شيفت المخزن</h3><p id="warehouseShiftModalHint">سجّل اسم المسؤول وملاحظات بداية الشيفت.</p>
+    <label for="warehouseShiftEmployee">اسم المسؤول / أمين المخزن</label><input id="warehouseShiftEmployee" type="text" maxlength="100" placeholder="اكتب اسم المسؤول">
+    <label for="warehouseShiftNote">ملاحظات</label><textarea id="warehouseShiftNote" rows="3" maxlength="500" placeholder="ملاحظات اختيارية"></textarea>
+    <div class="actions"><button type="button" class="warehouse-shift-confirm" id="warehouseShiftModalConfirm" onclick="confirmWarehouseShiftAction()">تأكيد</button><button type="button" class="warehouse-shift-cancel" onclick="closeWarehouseShiftModal()">إلغاء</button></div>
+  </div>
+</div>
 <div id="supplierPortalLogin" style="display:none;position:fixed;inset:0;z-index:100000;background:#0b1f38f5;align-items:center;justify-content:center;padding:18px;direction:rtl;overflow:auto"><div id="supplierPortalLoginCard" style="width:min(430px,100%);background:#fff;border-radius:18px;padding:24px;box-shadow:0 20px 60px #0005;color:#102944"><h2 style="margin:0 0 8px;color:#f97316">بوابة الموردين والتجار</h2><p style="margin:0 0 16px;color:#64748b">تسجيل الدخول إلى حسابك لدى مركز أوتو نون</p><label style="display:block;margin:8px 0 5px;font-weight:700">اسم المستخدم</label><input id="supplierPortalUser" autocomplete="username" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><label style="display:block;margin:12px 0 5px;font-weight:700">كلمة المرور</label><input id="supplierPortalPass" type="password" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><button id="supplierPortalLoginBtn" style="width:100%;margin-top:16px;padding:12px;background:#f97316;color:white;border:0;border-radius:9px;font-weight:800;cursor:pointer">تسجيل الدخول</button><p id="supplierPortalMsg" role="status" style="margin-top:12px;color:#b91c1c;font-size:13px"></p></div><div id="supplierPortalDashboard" hidden style="width:min(1100px,100%);max-height:94vh;overflow:auto;background:#f8fafc;border-radius:18px;padding:20px;color:#102944;box-shadow:0 20px 60px #0005"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0;color:#f97316">صفحة المورد</h2><p id="supplierPortalWelcome" style="margin:6px 0;color:#475569"></p></div><button id="supplierPortalLogout" style="background:#b91c1c">تسجيل الخروج</button></div><div id="supplierPortalSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0"></div><h3>فواتير التوريد الخاصة بك</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;background:white"><thead><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>الأصناف</th><th>الإجمالي</th><th>المتبقي</th></tr></thead><tbody id="supplierPortalInvoices"></tbody></table></div><h3 style="margin-top:20px">طلبات قطع الغيار المرسلة إليك</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;background:white"><thead><tr><th>التاريخ</th><th>رقم الطلب</th><th>الصنف</th><th>الكمية</th><th>الحالة</th><th>ردك</th></tr></thead><tbody id="supplierPortalOrders"></tbody></table></div><h3 style="margin-top:20px">الإشعارات</h3><div id="supplierPortalNotifications" style="display:grid;gap:8px"></div><p id="supplierPortalDashMsg" style="color:#64748b"></p></div></div>
 <script>
 (()=>{if(!new URLSearchParams(location.search).has('supplierLogin'))return;document.body.classList.add('supplier-portal-mode');const overlay=document.getElementById('supplierPortalLogin'),msg=document.getElementById('supplierPortalMsg');overlay.style.display='flex';let signedSupplier=null;
@@ -3285,27 +3313,51 @@ window.addEventListener('load',()=>{refreshManualShortageOptions();});
 <script id="direct-maintenance-treasury-extension">
 (function(){const dbx=window.db||firebase.firestore();const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.addDirectMaintenanceService=async function(){
-  const name=prompt('اكتب اسم خدمة الصيانة المباشرة:');
-  if(name===null)return;
-  if(!name.trim())return alert('اكتب اسم الخدمة أولاً.');
-  const priceText=prompt('اكتب سعر خدمة الصيانة المباشرة:','0');
-  if(priceText===null)return;
-  const price=Number(priceText);
-  if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح.');
-  const notes=prompt('ملاحظات الخدمة (اختياري):','')||'';
-  try{
-    await dbx.collection('installation_services').add({
-      serviceName:name.trim(),servicePrice:price,notes,
-      directMaintenance:true,serviceType:'direct_maintenance',
-      createdAt:Date.now(),dateStr:new Date().toISOString()
-    });
-    if(typeof loadInstallationServices==='function')await loadInstallationServices();
-    alert('تمت إضافة خدمة الصيانة المباشرة بنجاح، وأصبحت محفوظة ضمن خدمات التركيب والصيانة.');
-  }catch(e){alert('تعذر حفظ خدمة الصيانة المباشرة: '+(e.message||e));}
+  const data=await window.showAppInputModal({title:'إضافة خدمة صيانة مباشرة',submitText:'حفظ الخدمة',fields:[
+    {key:'name',label:'اسم الخدمة',required:true,placeholder:'اكتب اسم الخدمة'},
+    {key:'price',label:'السعر (ج.م)',type:'number',step:'0.01',min:0,value:'0',required:true},
+    {key:'notes',label:'ملاحظات (اختياري)',type:'textarea',placeholder:'اكتب ملاحظات الخدمة'}
+  ]});if(!data)return;const name=String(data.name||'').trim(),price=Number(data.price);if(!name)return alert('اكتب اسم الخدمة أولاً.');if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح.');
+  try{await dbx.collection('installation_services').add({serviceName:name,servicePrice:price,notes:data.notes||'',directMaintenance:true,serviceType:'direct_maintenance',createdAt:Date.now(),dateStr:new Date().toISOString()});if(typeof loadInstallationServices==='function')await loadInstallationServices();alert('تمت إضافة خدمة الصيانة المباشرة بنجاح، وأصبحت محفوظة ضمن خدمات التركيب والصيانة.');}catch(e){alert('تعذر حفظ خدمة الصيانة المباشرة: '+(e.message||e));}
 };
-window.editInstallationService=async function(id){let d=await dbx.collection('installation_services').doc(id).get();if(!d.exists)return alert('الخدمة غير موجودة');let item=d.data()||{},name=prompt('اسم الخدمة / الصيانة',item.serviceName||item.name||'');if(name===null)return;let price=prompt('السعر',item.servicePrice??item.price??0);if(price===null||!Number.isFinite(Number(price))||Number(price)<0)return alert('السعر غير صحيح');let notes=prompt('ملاحظات',item.notes||'')??item.notes??'';try{await dbx.collection('installation_services').doc(id).set({...item,serviceName:name,servicePrice:Number(price),notes,updatedAt:Date.now()},{merge:true});if(typeof loadInstallationServices==='function')await loadInstallationServices();alert('تم تعديل الخدمة والصيانة');}catch(e){alert('تعذر التعديل: '+e.message)}};
+window.editInstallationService=async function(id){
+  let d=await dbx.collection('installation_services').doc(id).get();if(!d.exists)return alert('الخدمة غير موجودة');const item=d.data()||{};
+  const data=await window.showAppInputModal({title:'تعديل خدمة / صيانة',submitText:'حفظ التعديل',fields:[
+    {key:'name',label:'اسم الخدمة / الصيانة',value:item.serviceName||item.name||'',required:true},
+    {key:'price',label:'السعر (ج.م)',type:'number',step:'0.01',min:0,value:item.servicePrice??item.price??0,required:true},
+    {key:'notes',label:'ملاحظات',type:'textarea',value:item.notes||''}
+  ]});if(!data)return;const name=String(data.name||'').trim(),price=Number(data.price);if(!name)return alert('اسم الخدمة مطلوب');if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح');
+  try{await dbx.collection('installation_services').doc(id).set({...item,serviceName:name,servicePrice:price,notes:data.notes||'',updatedAt:Date.now()},{merge:true});if(typeof loadInstallationServices==='function')await loadInstallationServices();alert('تم تعديل الخدمة والصيانة');}catch(e){alert('تعذر التعديل: '+e.message)}
+};
 window.openDirectMaintenanceCatalog=function(){let p=$('directMaintenanceCatalogPanel');if(p)p.style.display=p.style.display==='none'?'block':'none';window.loadDirectMaintenanceCatalog();};window.loadDirectMaintenanceCatalog=async function(){let tb=$('directMaintenanceCatalogRows');if(!tb)return;try{let snap=await dbx.collection('inventory').get();let arr=snap.docs.map(d=>({id:d.id,...d.data()}));tb.innerHTML=arr.map(x=>`<tr><td>${esc(x.name||x.itemName||'')}</td><td>${Number(x.sellPrice??x.salePrice??x.price??0)} ج.م</td><td>${x.directMaintenance===true||/صيانة مباشرة/.test(String(x.category||x.type||''))?'<b style="color:#059669">مضاف للصيانة المباشرة</b>':'<span style="color:#64748b">غير مضاف</span>'} <button class="btn-action-sm btn-blue" onclick="editDirectMaintenanceStockItem('${x.id}')">إضافة / تعديل الصيانة</button></td></tr>`).join('')||'<tr><td colspan="3">لا توجد أصناف بالمخزن</td></tr>';}catch(e){tb.innerHTML='<tr><td colspan="3">تعذر تحميل الأصناف</td></tr>';}};
-window.editDirectMaintenanceStockItem=async function(id){let d=await dbx.collection('inventory').doc(id).get();if(!d.exists)return alert('الصنف غير موجود');let x=d.data()||{},name=prompt('اسم الصنف',x.name||x.itemName||'');if(name===null)return;let price=prompt('سعر الصيانة المباشرة',x.sellPrice??x.salePrice??x.price??0);if(price===null||!Number.isFinite(Number(price))||Number(price)<0)return alert('السعر غير صحيح');await dbx.collection('inventory').doc(id).set({name,directMaintenance:true},{merge:true});await dbx.collection('direct_maintenance_price_overrides').doc(id).set({price:Number(price),updatedAt:Date.now(),source:'treasury'},{merge:true});alert('تم حفظ سعر الصيانة الخاص دون تغيير سعر المخزن الأصلي.');loadDirectMaintenanceCatalog();};
+window.editDirectMaintenanceStockItem=async function(id){let d=await dbx.collection('inventory').doc(id).get();if(!d.exists)return alert('الصنف غير موجود');let x=d.data()||{};const data=await window.showAppInputModal({title:'إضافة / تعديل سعر الصيانة',submitText:'حفظ التعديل',fields:[{key:'name',label:'اسم الصنف',value:x.name||x.itemName||'',required:true},{key:'price',label:'سعر الصيانة المباشرة (ج.م)',type:'number',step:'0.01',min:0,value:x.sellPrice??x.salePrice??x.price??0,required:true}]});if(!data)return;const name=String(data.name||'').trim(),price=Number(data.price);if(!name)return alert('اسم الصنف مطلوب');if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح');try{await dbx.collection('inventory').doc(id).set({name,directMaintenance:true},{merge:true});await dbx.collection('direct_maintenance_price_overrides').doc(id).set({price,updatedAt:Date.now(),source:'treasury'},{merge:true});alert('تم حفظ سعر الصيانة الخاص دون تغيير سعر المخزن الأصلي.');loadDirectMaintenanceCatalog();}catch(e){alert('تعذر حفظ التعديل: '+(e.message||e));}};
+})();
+</script>
+<script id="warehouse-shift-management">
+(()=>{
+  let activeWarehouseShift=null, lastClosedWarehouseShift=null, shiftAction='start';
+  const $=id=>document.getElementById(id);
+  const who=()=>localStorage.getItem('loggedUser')||localStorage.getItem('username')||localStorage.getItem('user')||'أمين المخزن';
+  const stamp=()=>new Date().toISOString();
+  const money=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const dateText=v=>v?new Date(v).toLocaleString('ar-EG'):'—';
+  async function saveShiftRecord(shift){
+    if(typeof useLocalFallback!=='undefined'&&useLocalFallback){let a=JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');if(shift.id){let i=a.findIndex(x=>x.id===shift.id);if(i>=0)a[i]=shift;else a.push(shift);}else{shift.id='local_shift_'+Date.now();a.push(shift);}localStorage.setItem('warehouse_shifts',JSON.stringify(a));return shift.id;}
+    if(typeof db!=='undefined'&&db){if(shift.id){let copy={...shift};delete copy.id;await db.collection('warehouse_shifts').doc(shift.id).set(copy,{merge:true});return shift.id;}let copy={...shift};delete copy.id;let ref=await db.collection('warehouse_shifts').add(copy);shift.id=ref.id;return ref.id;}
+    let a=JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');if(!shift.id)shift.id='local_shift_'+Date.now();a.push(shift);localStorage.setItem('warehouse_shifts',JSON.stringify(a));return shift.id;
+  }
+  async function loadShiftRecords(){try{return typeof getData==='function'?await getData('warehouse_shifts'):JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');}catch(e){return JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');}}
+  async function getOpenShift(){let all=await loadShiftRecords();return all.filter(x=>x.status==='open').sort((a,b)=>String(b.startAt).localeCompare(String(a.startAt)))[0]||null;}
+  async function snapshotInventory(){let items=typeof getData==='function'?await getData('inventory'):[];return {itemCount:items.length,totalQty:items.reduce((n,x)=>n+Number(x.qty||0),0),buyValue:items.reduce((n,x)=>n+Number(x.qty||0)*Number(x.buyPrice||0),0),sellValue:items.reduce((n,x)=>n+Number(x.qty||0)*Number(x.sellPrice||0),0)};}
+  function renderShift(){let status=$('warehouseShiftStatus'),meta=$('warehouseShiftMeta'),start=$('warehouseShiftStartBtn'),close=$('warehouseShiftCloseBtn'),print=$('warehouseShiftPrintBtn');if(!status)return;if(activeWarehouseShift){status.className='warehouse-shift-status active';status.innerHTML='<i class="fa-solid fa-circle"></i><span>الشيفت مفتوح الآن</span>';meta.innerHTML='<span>المسؤول: <b>'+escapeHtml(activeWarehouseShift.employee||'—')+'</b></span><span>بداية الشيفت: <b>'+dateText(activeWarehouseShift.startAt)+'</b></span>';start.disabled=true;close.disabled=false;print.disabled=false;}else{status.className='warehouse-shift-status';status.innerHTML='<i class="fa-solid fa-circle"></i><span>لا يوجد شيفت مفتوح</span>';meta.innerHTML=lastClosedWarehouseShift?'<span>آخر شيفت: <b>'+dateText(lastClosedWarehouseShift.startAt)+'</b></span><span>تم التقفيل: <b>'+dateText(lastClosedWarehouseShift.endAt)+'</b></span>':'';start.disabled=false;close.disabled=true;print.disabled=!lastClosedWarehouseShift;}}
+  window.refreshWarehouseShift=async function(){let all=await loadShiftRecords();activeWarehouseShift=all.filter(x=>x.status==='open').sort((a,b)=>String(b.startAt).localeCompare(String(a.startAt)))[0]||null;lastClosedWarehouseShift=all.filter(x=>x.status==='closed').sort((a,b)=>String(b.endAt).localeCompare(String(a.endAt)))[0]||null;renderShift();};
+  window.openWarehouseShiftStart=function(){if(activeWarehouseShift)return alert('يوجد شيفت مفتوح بالفعل.');shiftAction='start';$('warehouseShiftModalTitle').textContent='بدء شيفت المخزن';$('warehouseShiftModalHint').textContent='سجّل اسم المسؤول وملاحظات بداية الشيفت.';$('warehouseShiftEmployee').value=who();$('warehouseShiftNote').value='';$('warehouseShiftModalConfirm').textContent='بدء الشيفت';$('warehouseShiftModal').classList.add('show');};
+  window.openWarehouseShiftClose=function(){if(!activeWarehouseShift)return alert('لا يوجد شيفت مفتوح لتقفيله.');shiftAction='close';$('warehouseShiftModalTitle').textContent='تقفيل شيفت المخزن';$('warehouseShiftModalHint').textContent='أدخل اسم مستلم الشيفت وأي ملاحظات قبل حفظ التقرير.';$('warehouseShiftEmployee').value=who();$('warehouseShiftNote').value='';$('warehouseShiftModalConfirm').textContent='تأكيد التقفيل';$('warehouseShiftModal').classList.add('show');};
+  window.closeWarehouseShiftModal=function(){$('warehouseShiftModal')?.classList.remove('show');};
+  window.confirmWarehouseShiftAction=async function(){let employee=$('warehouseShiftEmployee').value.trim(),note=$('warehouseShiftNote').value.trim();if(!employee){alert('اكتب اسم المسؤول أولاً.');$('warehouseShiftEmployee').focus();return;}try{if(shiftAction==='start'){let existing=await getOpenShift();if(existing){activeWarehouseShift=existing;renderShift();closeWarehouseShiftModal();alert('يوجد شيفت مفتوح بالفعل بواسطة '+(existing.employee||'مسؤول آخر')+'.');return;}let opening=await snapshotInventory();let shift={status:'open',employee,startAt:stamp(),startNote:note,openingSnapshot:opening,createdBy:who(),createdAt:stamp()};shift.id=await saveShiftRecord(shift);activeWarehouseShift=shift;lastClosedWarehouseShift=null;closeWarehouseShiftModal();renderShift();alert('تم بدء شيفت المخزن وحفظ رصيد البداية.');}else{let shift=activeWarehouseShift;if(!shift)return;let closing=await snapshotInventory();shift.status='closed';shift.endAt=stamp();shift.closedBy=employee;shift.endNote=note;shift.closingSnapshot=closing;shift.updatedAt=stamp();await saveShiftRecord(shift);activeWarehouseShift=null;lastClosedWarehouseShift=shift;closeWarehouseShiftModal();renderShift();alert('تم تقفيل الشيفت وحفظ بياناته. يمكنك الآن طباعة التقرير.');}}catch(e){console.error(e);alert('تعذر حفظ الشيفت: '+(e.message||e));}};
+  window.printWarehouseShiftReport=async function(){let shift=activeWarehouseShift||lastClosedWarehouseShift;if(!shift){alert('لا يوجد شيفت لعرض تقريره.');return;}let end=shift.endAt||stamp(),start=shift.startAt,from=new Date(start).getTime(),to=new Date(end).getTime();let movements=typeof getData==='function'?await getData('inventory_movements'):[];let issues=typeof getData==='function'?await getData('issue_orders'):[];let inRange=d=>{let t=new Date(d||0).getTime();return Number.isFinite(t)&&t>=from&&t<=to;};movements=movements.filter(x=>inRange(x.date||x.dateStr));issues=issues.filter(x=>inRange(x.date||x.dateStr));let add=movements.filter(x=>x.type==='إضافة').reduce((n,x)=>n+Number(x.qty||x.quantity||0),0),out=movements.filter(x=>x.type==='صرف').reduce((n,x)=>n+Number(x.qty||x.quantity||0),0),damaged=movements.filter(x=>x.type==='تالف').reduce((n,x)=>n+Number(x.qty||x.quantity||0),0),ordersTotal=issues.reduce((n,x)=>n+Number(x.total||0),0);let open=shift.openingSnapshot||{},close=shift.closingSnapshot||{};let rows=movements.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+dateText(x.date||x.dateStr)+'</td><td>'+escapeHtml(x.type||'حركة')+'</td><td>'+escapeHtml(x.itemName||x.name||'—')+'</td><td>'+Number(x.qty||x.quantity||0)+'</td><td>'+escapeHtml(x.notes||x.reason||'—')+'</td></tr>').join('');let issueRows=issues.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(x.orderNo||x.id||'—')+'</td><td>'+escapeHtml(x.clientName||'—')+'</td><td>'+escapeHtml(x.department||'—')+'</td><td>'+money(x.total)+' ج.م</td></tr>').join('');let body='<div class="summary">حالة الشيفت: '+(shift.status==='closed'?'مقفل':'مفتوح')+' | المسؤول: '+escapeHtml(shift.employee||'—')+' | بداية الشيفت: '+dateText(start)+' | نهاية الشيفت: '+(shift.endAt?dateText(shift.endAt):'حتى وقت الطباعة')+'</div><div class="summary">رصيد البداية: '+Number(open.totalQty||0)+' قطعة | رصيد النهاية: '+Number(close.totalQty??open.totalQty??0)+' قطعة | عدد أصناف البداية: '+Number(open.itemCount||0)+' | عدد أصناف النهاية: '+Number(close.itemCount??open.itemCount??0)+'</div><div class="summary">إضافات: '+add+' قطعة | صرف: '+out+' قطعة | تالف: '+damaged+' قطعة | أذونات صرف: '+issues.length+' | إجمالي قيمة الأذونات: '+money(ordersTotal)+' ج.م</div><h3>حركات المخزن خلال الشيفت</h3><table><thead><tr><th>م</th><th>التاريخ</th><th>النوع</th><th>الصنف</th><th>الكمية</th><th>ملاحظات</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">لا توجد حركات مسجلة خلال الشيفت</td></tr>')+'</tbody></table><h3 style="margin-top:22px">أذونات الصرف خلال الشيفت</h3><table><thead><tr><th>م</th><th>رقم الإذن</th><th>العميل</th><th>القسم</th><th>الإجمالي</th></tr></thead><tbody>'+(issueRows||'<tr><td colspan="5">لا توجد أذونات صرف خلال الشيفت</td></tr>')+'</tbody></table><div class="summary">ملاحظات بداية الشيفت: '+escapeHtml(shift.startNote||'—')+'<br>ملاحظات التقفيل: '+escapeHtml(shift.endNote||'—')+'<br>تم إعداد التقرير بواسطة: '+escapeHtml(who())+'</div>';if(typeof printHtmlReport==='function')printHtmlReport('تقرير شيفت المخزن',body);else alert('وظيفة الطباعة غير متاحة حالياً.');};
+  document.addEventListener('DOMContentLoaded',()=>window.refreshWarehouseShift());
+  if(document.readyState!=='loading')window.refreshWarehouseShift();
 })();
 </script>
 <script id="disable-number-input-wheel">
@@ -3315,5 +3367,23 @@ document.addEventListener('wheel', function (event) {
   if (target && target.matches && target.matches('input[type="number"]')) target.blur();
 }, { capture: true, passive: true });
 </script>
+<style id="non-native-input-modal-style">
+#appInputModal{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(3px);direction:rtl;font-family:inherit}
+#appInputModal.open{display:flex}#appInputModal .aim-card{width:min(520px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 24px 70px #0005;color:#172033;animation:aimIn .18s ease-out}
+#appInputModal .aim-head{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;background:linear-gradient(110deg,#173b91,#244bb0);color:#fff;border-radius:18px 18px 0 0;font-size:19px;font-weight:800}
+#appInputModal .aim-close{border:0;background:transparent;color:#fff;font-size:26px;cursor:pointer;line-height:1}#appInputModal .aim-body{padding:22px}#appInputModal .aim-field{display:block;margin:0 0 15px;font-weight:700;color:#263449}#appInputModal .aim-field span{display:block;margin-bottom:7px}#appInputModal input,#appInputModal textarea,#appInputModal select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:12px 13px;font:inherit;font-size:16px;color:#111827;background:#fff;outline:none;transition:.15s}#appInputModal input:focus,#appInputModal textarea:focus,#appInputModal select:focus{border-color:#3157dc;box-shadow:0 0 0 3px #3157dc20}#appInputModal textarea{min-height:82px;resize:vertical}#appInputModal .aim-actions{display:flex;gap:12px;justify-content:flex-start;margin-top:20px}#appInputModal .aim-actions button{border:0;border-radius:11px;padding:11px 23px;font:inherit;font-weight:800;cursor:pointer}#appInputModal .aim-cancel{background:#fee2e2;color:#b91c1c}#appInputModal .aim-save{background:#059669;color:#fff;min-width:145px}#appInputModal .aim-hint{font-size:12px;color:#64748b;margin-top:5px}@keyframes aimIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+</style>
+<div id="appInputModal" aria-hidden="true"><div class="aim-card" role="dialog" aria-modal="true" aria-labelledby="aimTitle"><div class="aim-head"><span id="aimTitle">إدخال البيانات</span><button type="button" class="aim-close" id="aimClose" aria-label="إغلاق">×</button></div><form id="aimForm"><div class="aim-body" id="aimFields"></div><div class="aim-actions"><button type="button" class="aim-cancel" id="aimCancel">إلغاء</button><button type="submit" class="aim-save" id="aimSubmit">حفظ التعديل</button></div></form></div></div>
+<script id="non-native-input-modal">
+(function(){
+ const overlay=document.getElementById('appInputModal'),form=document.getElementById('aimForm'),fieldsBox=document.getElementById('aimFields');let finish=null;
+ function close(value){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');if(finish){const done=finish;finish=null;done(value);}}
+ window.showAppInputModal=function(options={}){return new Promise(resolve=>{finish=resolve;document.getElementById('aimTitle').textContent=options.title||'إدخال البيانات';document.getElementById('aimSubmit').textContent=options.submitText||'حفظ التعديل';fieldsBox.innerHTML=(options.fields||[]).map((f,i)=>{const id='aimField'+i,tag=f.type==='textarea'?'textarea':f.type==='select'?'select':'input';let attrs=tag==='input'?`type="${f.type||'text'}"`:' ';let value=String(f.value??'');let control=tag==='select'?(f.options||[]).map(o=>`<option value="${String(o.value).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${String(o.value)===value?'selected':''}>${String(o.label).replace(/</g,'&lt;')}</option>`).join(''):`${tag==='textarea'?value.replace(/</g,'&lt;'):`value="${value.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"`}`;return `<label class="aim-field" for="${id}"><span>${f.label||''}</span><${tag} id="${id}" ${attrs} ${f.required?'required':''} ${f.step?`step="${f.step}"`:''} ${f.min!==undefined?`min="${f.min}"`:''} ${f.placeholder?`placeholder="${f.placeholder}"`:''}>${control}</${tag}>${f.hint?`<div class="aim-hint">${f.hint}</div>`:''}</label>`;}).join('');overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');const first=fieldsBox.querySelector('input,textarea,select');if(first)setTimeout(()=>{first.focus();if(first.select)first.select();},30);});};
+ form.addEventListener('submit',e=>{e.preventDefault();const out={};(form.querySelectorAll('[id^="aimField"]')).forEach((el,i)=>out[(window.__aimFields||[])[i]?.key||el.id]=el.value);close(out);});
+ const original=window.showAppInputModal;const wrapped=opts=>{window.__aimFields=opts.fields||[];return original(opts)};window.showAppInputModal=wrapped;
+ document.getElementById('aimClose').onclick=()=>close(null);document.getElementById('aimCancel').onclick=()=>close(null);overlay.addEventListener('mousedown',e=>{if(e.target===overlay)close(null)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))close(null)});
+})();
+</script>
+
 </body>
 </html>
