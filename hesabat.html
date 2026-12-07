@@ -2101,11 +2101,11 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
 <h3 style="color:var(--btn-blue);"><i class="fa-solid fa-list-timeline"></i> سجل وحركة التحويلات المالية بين الخزن</h3>
 <div style="display:flex; gap:8px;">
-<button class="btn-action btn-green" onclick="printElement('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8')" style="padding:4px 10px;"><i class="fa-solid fa-print"></i> طباعة السجل</button>
+<button class="btn-action btn-green" onclick="printElement('treasuryMovementsPrintArea')" style="padding:4px 10px;"><i class="fa-solid fa-print"></i> طباعة السجل</button>
 <button class="btn-action btn-danger" onclick="document.getElementById('treasuryMovementsModal').style.display='none'" style="padding:4px 10px;"><i class="fa-solid fa-xmark"></i> إغلاق</button>
 </div>
 </div>
-<div id="tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8" style="overflow-y:auto; flex:1;">
+<div id="treasuryMovementsPrintArea" style="overflow-y:auto; flex:1;">
 <table>
 <thead>
 <tr>
@@ -2259,9 +2259,9 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 </div>
 <div class="treasury-movement-actions">
 <button class="tm-save" onclick="saveTreasuryManualMovement()" type="button"><i class="fa-solid fa-plus"></i> إضافة</button>
-<button class="tm-print" onclick="printElement('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8')" type="button"><i class="fa-solid fa-print"></i> طباعة</button>
+<button class="tm-print" onclick="printElement('treasuryStatementPrintArea')" type="button"><i class="fa-solid fa-print"></i> طباعة</button>
 <button class="btn-action btn-purple" onclick="openTransferModal(document.getElementById('tmTreasurySelect')?.value || document.getElementById('treasuryPicker')?.value || '')" type="button"><i class="fa-solid fa-right-left"></i> تحويل رصيد بين الخزن</button>
-<button id="withdr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8" class="btn-action" style="display:none;background:#b45309;color:#fff" onclick="withdrawFromTransferTreasury()" type="button"><i class="fa-solid fa-money-bill-transfer"></i> سحب من خزينة التحويلات</button>
+<button id="withdrawTransferTreasuryMovementBtn" class="btn-action" style="display:none;background:#b45309;color:#fff" onclick="withdrawFromTransferTreasury()" type="button"><i class="fa-solid fa-money-bill-transfer"></i> سحب من خزينة التحويلات</button>
 <button class="tm-close" onclick="document.getElementById('treasuryStatementModal').style.display='none'" type="button"><i class="fa-solid fa-xmark"></i> إغلاق</button>
 </div>
 </div>
@@ -2277,7 +2277,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <div><label for="tmToDate">إلى تاريخ</label><input id="tmToDate" onchange="filterTreasuryStatementRows()" type="date"/></div>
 </div>
 <div class="treasury-movement-heading" id="treasuryStatementTitle">حركات الخزينة</div>
-<div class="treasury-movement-table-wrap" id="tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8">
+<div class="treasury-movement-table-wrap" id="treasuryStatementPrintArea">
 <table>
 <thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>المبلغ</th><th>رقم الفاتورة / التفاصيل</th></tr></thead>
 <tbody id="treasuryStatementTableBody"><tr><td colspan="4">جاري تحميل الحركات...</td></tr></tbody>
@@ -2404,7 +2404,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <button class="btn-action btn-green" onclick="saveDiagnosisAdvancePayment()" type="button"><i class="fa-solid fa-check"></i> حفظ الدفعة المقدمة ومعاينة الإيصال</button>
 <button class="btn-action btn-blue" onclick="loadDiagnosisCarsForAdvance()" type="button"><i class="fa-solid fa-rotate"></i> تحديث أسماء العملاء</button>
 <button class="btn-action btn-green" id="advancePaymentWhatsAppBtn" onclick="sendAdvancePaymentWhatsApp()" style="display:none;background:#16a34a" type="button"><i class="fa-brands fa-whatsapp"></i> إرسال إيصال واتساب</button>
-<button class="btn-action btn-orange" id="advancePaymentPrintOtherBtn" onclick="pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('A4')" style="display:none" type="button"><i class="fa-solid fa-eye"></i> معاينة الإيصال</button>
+<button class="btn-action btn-orange" id="advancePaymentPrintOtherBtn" onclick="previewLastAdvancePaymentReceipt('A4')" style="display:none" type="button"><i class="fa-solid fa-eye"></i> معاينة الإيصال</button>
 <button class="btn-action btn-purple" id="advancePaymentArchiveBtn" onclick="openAdvancePaymentsArchive()" type="button"><i class="fa-solid fa-clock-rotate-left"></i> سجل الدفعات المدفوعة</button>
 </div>
 <div id="advancePaymentStatus" role="status" style="margin-top:10px;font-size:.82rem;color:#64748b"></div>
@@ -2727,44 +2727,24 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     // صلاحية مستقلة لتعديل أسعار الفاتورة: كلمة المرور الافتراضية 2626 ويمكن تغييرها من الزر.
     window.invoicePriceEditAuthorized = false;
     window.getInvoicePriceEditPassword = function(){ return localStorage.getItem('hesabatInvoicePriceEditPassword') || '2626'; };
-    window.enableInvoicePriceEditing = function(){
-      const entered = prompt('أدخل كلمة مرور صلاحية تعديل أسعار الفاتورة:');
-      if(entered === null) return false;
-      if(entered !== window.getInvoicePriceEditPassword()) { alert('كلمة المرور غير صحيحة.'); return false; }
-      window.invoicePriceEditAuthorized = true;
-      alert('تم تفعيل صلاحية تعديل الأسعار لهذه الجلسة. استخدم زر تعديل السعر بجوار البند.');
-      document.querySelectorAll('.invoice-price-edit-btn').forEach(b=>b.style.display='inline-flex');
-      return true;
+    window.enableInvoicePriceEditing = async function(){
+      const result=await window.showAppInputModal({title:'صلاحية تعديل أسعار الفاتورة',submitText:'تأكيد كلمة المرور',fields:[{key:'password',label:'كلمة مرور تعديل الأسعار',type:'password',required:true}]});
+      if(!result)return false;if(result.password!==window.getInvoicePriceEditPassword()){alert('كلمة المرور غير صحيحة.');return false;}
+      window.invoicePriceEditAuthorized=true;document.querySelectorAll('.invoice-price-edit-btn').forEach(b=>b.style.display='inline-flex');return true;
     };
-    window.changeInvoicePricePassword = function(){
-      const oldPass = prompt('أدخل كلمة المرور الحالية لتغييرها:'); if(oldPass === null) return;
-      if(oldPass !== window.getInvoicePriceEditPassword()){ alert('كلمة المرور الحالية غير صحيحة.'); return; }
-      const next = prompt('أدخل كلمة المرور الجديدة (4 أحرف/أرقام على الأقل):'); if(next === null) return;
-      if(String(next).length < 4){ alert('كلمة المرور يجب ألا تقل عن 4 أحرف أو أرقام.'); return; }
-      const confirmPass = prompt('أعد إدخال كلمة المرور الجديدة للتأكيد:');
-      if(confirmPass !== next){ alert('كلمتا المرور غير متطابقتين.'); return; }
-      localStorage.setItem('hesabatInvoicePriceEditPassword', next);
-      alert('تم تغيير كلمة مرور تعديل أسعار الفاتورة بنجاح.');
+    window.changeInvoicePricePassword = async function(){
+      const old=await window.showAppInputModal({title:'تغيير كلمة مرور تعديل الأسعار',submitText:'متابعة',fields:[{key:'oldPass',label:'كلمة المرور الحالية',type:'password',required:true}]});if(!old)return;if(old.oldPass!==window.getInvoicePriceEditPassword())return alert('كلمة المرور الحالية غير صحيحة.');
+      const next=await window.showAppInputModal({title:'كلمة المرور الجديدة',submitText:'التالي',fields:[{key:'next',label:'كلمة المرور الجديدة (4 أحرف/أرقام على الأقل)',type:'password',required:true}]});if(!next)return;if(String(next.next).length<4)return alert('كلمة المرور يجب ألا تقل عن 4 أحرف أو أرقام.');
+      const confirmPass=await window.showAppInputModal({title:'تأكيد كلمة المرور',submitText:'حفظ كلمة المرور',fields:[{key:'confirmPass',label:'أعد إدخال كلمة المرور الجديدة',type:'password',required:true}]});if(!confirmPass)return;if(confirmPass.confirmPass!==next.next)return alert('كلمتا المرور غير متطابقتين.');localStorage.setItem('hesabatInvoicePriceEditPassword',next.next);alert('تم تغيير كلمة مرور تعديل أسعار الفاتورة بنجاح.');
     };
     window.editInvoiceLinePrice = async function(kind,index){
-      if(!window.invoicePriceEditAuthorized && !window.enableInvoicePriceEditing()) return;
-      const item=window.currentSelectedQueueItem; if(!item){ alert('اختر سيارة من قائمة انتظار الحسابات أولاً.'); return; }
-      const isPart=kind==='part';
-      const source=isPart?(item.requiredParts||[]):(item.repairServices||item.installationServices||[]);
-      const line=source[index]; if(!line) return;
+      if(!window.invoicePriceEditAuthorized && !(await window.enableInvoicePriceEditing())) return;
+      const item=window.currentSelectedQueueItem;if(!item){alert('اختر سيارة من قائمة انتظار الحسابات أولاً.');return;}const isPart=kind==='part';const source=isPart?(item.requiredParts||[]):(item.repairServices||item.installationServices||[]);const line=source[index];if(!line)return;
       const current=Number(isPart?(line.salePrice??line.sellPrice??line.sellingPrice??line.price??line.unitPrice??0):(line.salePrice??line.price??line.unitPrice??line.servicePrice??0))||0;
-      const raw=prompt('أدخل سعر الوحدة الجديد للبند: '+(line.name||line.itemName||line.serviceName||'البند'),String(current));
-      if(raw===null)return;
-      const price=Number(String(raw).replace(/,/g,'')); if(!Number.isFinite(price)||price<0){alert('أدخل سعراً صحيحاً أكبر من أو يساوي صفراً.');return;}
-      if(isPart){ line.salePrice=price; line.price=price; line.unitPrice=price; }
-      else { line.salePrice=price; line.price=price; line.unitPrice=price; }
-      if(isPart){ item.requiredParts=source; } else { item.repairServices=source; item.installationServices=source; }
-      try{
-        if(item.id && window.db){ await window.db.collection('accounting_queue').doc(item.id).set(isPart?{requiredParts:source}:{repairServices:source,installationServices:source,servicesTotal:source.reduce((a,x)=>a+(Number(x.qty||x.quantity||1)||1)*(Number(x.salePrice??x.price??x.unitPrice??0)||0),0)},{merge:true}); }
-        const qIndex=accountingQueue.findIndex(x=>x.id===item.id); if(qIndex>=0) accountingQueue[qIndex]=item;
-        await selectQueueItem(item.id);
-        alert('تم تحديث سعر البند وإعادة حساب الفاتورة.');
-      }catch(e){ alert('تم تعديل السعر محلياً لكن تعذر حفظه على السيرفر: '+e.message); }
+      const data=await window.showAppInputModal({title:'تعديل سعر البند',submitText:'حفظ السعر',fields:[{key:'price',label:'السعر الجديد — '+(line.name||line.itemName||line.serviceName||'البند')+' (ج.م)',type:'number',step:'0.01',min:0,value:current,required:true}]});if(!data)return;
+      const price=Number(String(data.price).replace(/,/g,''));if(!Number.isFinite(price)||price<0){alert('أدخل سعراً صحيحاً أكبر من أو يساوي صفراً.');return;}
+      line.salePrice=price;line.price=price;line.unitPrice=price;if(isPart)item.requiredParts=source;else{item.repairServices=source;item.installationServices=source;}
+      try{if(item.id&&window.db){await window.db.collection('accounting_queue').doc(item.id).set(isPart?{requiredParts:source}:{repairServices:source,installationServices:source,servicesTotal:source.reduce((a,x)=>a+(Number(x.qty||x.quantity||1)||1)*(Number(x.salePrice??x.price??x.unitPrice??0)||0),0)},{merge:true});}const qIndex=accountingQueue.findIndex(x=>x.id===item.id);if(qIndex>=0)accountingQueue[qIndex]=item;await selectQueueItem(item.id);alert('تم تحديث سعر البند وإعادة حساب الفاتورة.');}catch(e){alert('تم تعديل السعر محلياً لكن تعذر حفظه على السيرفر: '+e.message);}
     };
 
     async function selectQueueItem(queueId) {
@@ -4490,7 +4470,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       document.getElementById('tmAmount').value='';
       document.getElementById('tmNotes').value='';
       showTreasuryStatement(t.id,t.name);
-      const transferWithdrawBtn=document.getElementById('withdr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');
+      const transferWithdrawBtn=document.getElementById('withdrawTransferTreasuryMovementBtn');
       if(transferWithdrawBtn)transferWithdrawBtn.style.display=String(t.id)==='transfer_treasury'?'inline-flex':'none';
     }
 
@@ -4544,9 +4524,9 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
             <input id="treasuryLedgerSearch" type="search" placeholder="بحث باسم الخزينة أو نوع الحركة أو البيان..." oninput="filterTreasuryLedgerHistory()" style="flex:1;min-width:220px;padding:9px;border:1px solid #cbd5e1;border-radius:8px">
             <button class="btn-action btn-blue" type="button" onclick="showTreasuryLedgerHistory()">تحديث السجل</button>
             <button class="btn-action btn-orange" type="button" onclick="reconcileTreasuryBalances()"><i class="fa-solid fa-scale-balanced"></i> مطابقة الأرصدة</button>
-            <button class="btn-action btn-green" type="button" onclick="pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()"><i class="fa-solid fa-print"></i> طباعة السجل</button>
+            <button class="btn-action btn-green" type="button" onclick="printTreasuryLedgerHistory()"><i class="fa-solid fa-print"></i> طباعة السجل</button>
           </div>
-          <div id="tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;color:#334155"></div>
+          <div id="treasuryLedgerHistorySummary" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;color:#334155"></div>
           <section style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:16px">أرصدة الخزن والتعديل اليدوي</h3><button class="btn-action btn-blue" type="button" onclick="loadTreasuryLedgerVaults()">تحديث أرصدة الخزن</button></div>
             <div id="treasuryLedgerVaults" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px"></div>
@@ -4559,7 +4539,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
             <small style="display:block;color:#64748b;margin-top:7px">أي تعديل يدوي يُسجل كتسوية مستقلة في دفتر الحركات حتى يظل الرصيد قابلًا للمراجعة.</small>
           </section>
           <div style="overflow:auto"><table id="treasuryLedgerHistoryTable" style="width:100%;border-collapse:collapse;min-width:850px"><thead><tr style="background:#eaf0f6"><th style="padding:9px;border:1px solid #cbd5e1">التاريخ</th><th style="padding:9px;border:1px solid #cbd5e1">نوع الحركة</th><th style="padding:9px;border:1px solid #cbd5e1">الخزينة</th><th style="padding:9px;border:1px solid #cbd5e1">المبلغ</th><th style="padding:9px;border:1px solid #cbd5e1">الرصيد قبل</th><th style="padding:9px;border:1px solid #cbd5e1">الرصيد بعد</th><th style="padding:9px;border:1px solid #cbd5e1">البيان / المسؤول</th></tr></thead><tbody id="treasuryLedgerHistoryRows"><tr><td colspan="7" style="padding:18px;text-align:center">جاري تحميل السجل...</td></tr></tbody></table></div>
-          <div id="tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8" style="margin-top:10px;color:#64748b;font-size:12px"></div>
+          <div id="treasuryLedgerHistoryStatus" style="margin-top:10px;color:#64748b;font-size:12px"></div>
         </div>`;
         document.body.appendChild(modal);
       } else {
@@ -4577,9 +4557,9 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         window._treasuryLedgerHistoryRows=rows;
         const body=document.getElementById('treasuryLedgerHistoryRows');
         if(body)body.innerHTML=rows.length?rows.slice(0,500).map((r,i)=>`<tr data-search="${safe(r.search)}" onclick="openTreasuryLedgerMovement(${i})" title="اضغط لعرض البيان التفصيلي" style="cursor:pointer;background:${i%2?'#fff':'#f8fafc'}"><td style="padding:8px;border:1px solid #e2e8f0;white-space:nowrap">${safe(dateText(r.date))}</td><td style="padding:8px;border:1px solid #e2e8f0">${safe(r.type)}</td><td style="padding:8px;border:1px solid #e2e8f0">${safe(r.vault)}</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:center;font-weight:bold">${num(r.amount)}</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:center">${r.before===undefined?'—':num(r.before)}</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:center">${r.after===undefined?'—':num(r.after)}</td><td style="padding:8px;border:1px solid #e2e8f0">${safe(r.details||'—')} <span style="color:#2563eb;font-size:11px"> • التفاصيل</span></td></tr>`).join(''):'<tr><td colspan="7" style="padding:18px;text-align:center">لا توجد حركات مسجلة في دفتر الخزائن حتى الآن.</td></tr>';
-        const summary=document.getElementById('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');
+        const summary=document.getElementById('treasuryLedgerHistorySummary');
         if(summary)summary.innerHTML=`<span style="padding:7px 10px;background:#f1f5f9;border-radius:8px">عدد الحركات: <b>${rows.length}</b></span><span style="padding:7px 10px;background:#ecfdf5;border-radius:8px">إجمالي الإيداعات: <b>${num(rows.filter(r=>r.kind==='movement'&&/إيداع|تحصيل|قبض/.test(r.type)).reduce((a,r)=>a+r.amount,0))}</b></span><span style="padding:7px 10px;background:#fef2f2;border-radius:8px">إجمالي الصرف: <b>${num(rows.filter(r=>r.kind==='movement'&&/صرف|مصروف/.test(r.type)).reduce((a,r)=>a+r.amount,0))}</b></span>`;
-        const status=document.getElementById('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');if(status)status.textContent=`يعرض آخر ${Math.min(rows.length,500)} حركة. اضغط على أي حركة لعرض بيانها التفصيلي. التحويلات بين الخزن تظهر كسجل واحد ولا تزيد أو تنقص إجمالي الأرصدة.`;await loadTreasuryLedgerVaults();
+        const status=document.getElementById('treasuryLedgerHistoryStatus');if(status)status.textContent=`يعرض آخر ${Math.min(rows.length,500)} حركة. اضغط على أي حركة لعرض بيانها التفصيلي. التحويلات بين الخزن تظهر كسجل واحد ولا تزيد أو تنقص إجمالي الأرصدة.`;await loadTreasuryLedgerVaults();
       }catch(e){const body=document.getElementById('treasuryLedgerHistoryRows');if(body)body.innerHTML=`<tr><td colspan="7" style="padding:18px;text-align:center;color:#b91c1c">تعذر تحميل السجل: ${String(e.message||e).replace(/[&<>]/g,' ')}</td></tr>`;}
     }
 
@@ -4631,7 +4611,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         const local=treasuriesList.find(x=>x.id===id);if(local){local.balance=target;local.updatedAt=stamp;}
         const picker=document.getElementById('treasuryPicker');if(picker){const opt=Array.from(picker.options).find(o=>o.value===id);if(opt)opt.textContent=`${vaultName} — ${target.toLocaleString('en-US')}`;}
         document.getElementById('ledgerAdjustBalance').value='';document.getElementById('ledgerAdjustReason').value='';
-        const status=document.getElementById('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');if(status)status.textContent='تم حفظ التسوية. حدّث السجل عند الحاجة لعرض الحركة الجديدة.';
+        const status=document.getElementById('treasuryLedgerHistoryStatus');if(status)status.textContent='تم حفظ التسوية. حدّث السجل عند الحاجة لعرض الحركة الجديدة.';
         alert(getTreasuryStorageMode()==='local'?'تم تعديل رصيد الخزينة وحفظ التسوية محلياً على هذا الجهاز.':'تم تعديل رصيد الخزينة وحفظ التسوية في Firebase بنجاح.');
       }catch(e){console.error(e);alert((committed?'تم حفظ الرصيد، لكن تعذر تحديث العرض: ':'تعذر تعديل رصيد الخزينة: ')+treasuryQuotaFriendlyError(e));}
     }
@@ -4841,7 +4821,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       document.querySelectorAll('#treasuryLedgerHistoryRows tr[data-search]').forEach(tr=>{tr.style.display=(tr.getAttribute('data-search')||'').toLowerCase().includes(q)?'':'none';});
     }
 
-    function pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(){
+    function printTreasuryLedgerHistory(){
       const rows=window._treasuryLedgerHistoryRows||[];if(!rows.length){alert('لا يوجد سجل لطباعته.');return;}
       const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const money=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -5221,7 +5201,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       const selectedTreasury=treasuriesList.find(x=>String(x.id)===String(treasuryId));
       const movementTreasurySelect=document.getElementById('tmTreasurySelect');
       if(movementTreasurySelect){movementTreasurySelect.value=String(treasuryId);if(!movementTreasurySelect.value){const opt=document.createElement('option');opt.value=String(treasuryId);opt.textContent=treasuryName||treasuryId;movementTreasurySelect.appendChild(opt);movementTreasurySelect.value=String(treasuryId);}}
-      const transferWithdrawBtn=document.getElementById('withdr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');
+      const transferWithdrawBtn=document.getElementById('withdrawTransferTreasuryMovementBtn');
       if(transferWithdrawBtn)transferWithdrawBtn.style.display=String(treasuryId)==='transfer_treasury'?'inline-flex':'none';
       if(selectedTreasury){document.getElementById('tmTreasuryName').value=selectedTreasury.name||treasuryName;await refreshSelectedTreasurySummary(selectedTreasury);}
       ['tmSearch','tmFromDate','tmToDate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
@@ -5567,7 +5547,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         snap.forEach(d=>{const p={docId:d.id,...(d.data()||{})};if(pendingAdvanceRemaining(p)>0.000001)pendingAdvancePaymentsCache.push(p);});
         pendingAdvancePaymentsCache.sort((a,b)=>new Date(b.dateStr||0)-new Date(a.dateStr||0));
         const badge=document.getElementById('pendingAdvancePaymentsBadge');if(badge)badge.textContent=String(pendingAdvancePaymentsCache.length);
-        r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(pendingAdvancePaymentsCache);
+        renderPendingAdvancePayments(pendingAdvancePaymentsCache);
       }catch(e){
         console.error('تعذر تحميل الدفعات المقدمة المعلقة:',e);
         if(body)body.innerHTML=`<tr><td colspan="10" style="color:#b91c1c;text-align:center">تعذر تحميل الدفعات: ${advancePaymentEsc(e.message||e)}</td></tr>`;
@@ -5575,9 +5555,9 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     }
     function filterPendingAdvancePayments(){
       const q=String(document.getElementById('pendingAdvanceSearch')?.value||'').trim().toLowerCase();
-      r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(pendingAdvancePaymentsCache.filter(p=>[p.id,p.docId,p.clientName,p.clientPhone,p.carInfo,p.carPlate,p.cashier,p.employeeName,p.treasuryName].some(v=>String(v||'').toLowerCase().includes(q))));
+      renderPendingAdvancePayments(pendingAdvancePaymentsCache.filter(p=>[p.id,p.docId,p.clientName,p.clientPhone,p.carInfo,p.carPlate,p.cashier,p.employeeName,p.treasuryName].some(v=>String(v||'').toLowerCase().includes(q))));
     }
-    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(rows){
+    function renderPendingAdvancePayments(rows){
       const body=document.getElementById('pendingAdvancePaymentsBody');if(!body)return;
       const count=document.getElementById('pendingAdvanceCount');const total=document.getElementById('pendingAdvanceTotal');
       const sum=rows.reduce((n,p)=>n+pendingAdvanceRemaining(p),0);
@@ -5602,16 +5582,16 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         advancePaymentsArchiveCache=[];
         snap.forEach(d=>advancePaymentsArchiveCache.push({docId:d.id,...(d.data()||{})}));
         advancePaymentsArchiveCache.sort((a,b)=>new Date(b.dateStr||0)-new Date(a.dateStr||0));
-        r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(advancePaymentsArchiveCache);
+        renderAdvancePaymentsArchive(advancePaymentsArchiveCache);
       }catch(e){body.innerHTML=`<tr><td colspan="9" style="color:red">تعذر تحميل السجل: ${advancePaymentEsc(e.message||e)}</td></tr>`;}
     }
     function filterAdvancePaymentsArchive(){
       const q=String(document.getElementById('advancePaymentsArchiveSearch').value||'').trim().toLowerCase();
-      r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(advancePaymentsArchiveCache.filter(p=>
+      renderAdvancePaymentsArchive(advancePaymentsArchiveCache.filter(p=>
         [p.id,p.clientName,p.clientPhone,p.carInfo,p.carPlate].some(v=>String(v||'').toLowerCase().includes(q))
       ));
     }
-    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(rows){
+    function renderAdvancePaymentsArchive(rows){
       const body=document.getElementById('advancePaymentsArchiveBody');
       if(!rows.length){body.innerHTML='<tr><td colspan="9" style="text-align:center">لا توجد دفعات مسجلة.</td></tr>';return;}
       body.innerHTML=rows.map(p=>`<tr>
@@ -5627,14 +5607,14 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           <button class="btn-action btn-blue" onclick="editAdvancePayment('${advancePaymentEsc(p.docId)}')" ${Number(p.refundedAmount||0)>0?'disabled':''}>تعديل</button>
           <button class="btn-action btn-danger" onclick="deleteAdvancePayment('${advancePaymentEsc(p.docId)}')" ${Number(p.refundedAmount||0)>0?'disabled':''}>حذف</button>
           <button class="btn-action" style="background:#dc2626;color:#fff" onclick="refundAdvancePayment('${advancePaymentEsc(p.docId)}')" ${Number(p.amount||0)-Number(p.refundedAmount||0)<=0?'disabled':''}>استرداد باقي المبلغ بعد السحب</button>
-          <button class="btn-action btn-orange" onclick="pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('${advancePaymentEsc(p.docId)}','A4')">معاينة الإيصال</button>
+          <button class="btn-action btn-orange" onclick="previewArchivedAdvancePayment('${advancePaymentEsc(p.docId)}','A4')">معاينة الإيصال</button>
         </td></tr>`).join('');
     }
-    function pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(docId,paper='A4'){
+    function printArchivedAdvancePayment(docId,paper='A4'){
       const p=advancePaymentsArchiveCache.find(x=>x.docId===docId);if(!p)return;
-      lastAdvancePaymentReceipt=p;pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(paper);
+      lastAdvancePaymentReceipt=p;printLastAdvancePaymentReceipt(paper);
     }
-    function chooseAr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(docId){ pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(docId,'A4'); }
+    function chooseArchivedAdvancePaymentPrintSize(docId){ printArchivedAdvancePayment(docId,'A4'); }
     async function editAdvancePayment(docId){
       const p=advancePaymentsArchiveCache.find(x=>x.docId===docId);if(!p)return;
       if(Number(p.refundedAmount||0)>0){alert('لا يمكن تعديل دفعة تم استرداد جزء منها أو كلها.');return;}
@@ -5871,7 +5851,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 
 </body></html>`;
     }
-    function pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(payment,paper='A4'){
+    function previewAdvancePaymentReceipt(payment,paper='A4'){
       if(!payment)return;
       const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لمعاينة الإيصال.');return;}
       let html=buildAdvancePaymentReceiptHtml(payment,paper);
@@ -5880,12 +5860,12 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
        .replace(/<script>window.onload=\(\)=>window.print\(\)<\/script>/,'');
       w.document.open();w.document.write(html);w.document.close();
     }
-    function pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(paper='A4'){pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(lastAdvancePaymentReceipt,paper);}
-    function pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(paper='A4'){pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(paper);}
-    function pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(docId,paper='A4'){const p=advancePaymentsArchiveCache.find(x=>x.docId===docId);if(p)pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(p,paper);}
-    window.pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8;
-    window.pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8;
-    window.pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8;
+    function previewLastAdvancePaymentReceipt(paper='A4'){previewAdvancePaymentReceipt(lastAdvancePaymentReceipt,paper);}
+    function printLastAdvancePaymentReceipt(paper='A4'){previewLastAdvancePaymentReceipt(paper);}
+    function previewArchivedAdvancePayment(docId,paper='A4'){const p=advancePaymentsArchiveCache.find(x=>x.docId===docId);if(p)previewAdvancePaymentReceipt(p,paper);}
+    window.previewLastAdvancePaymentReceipt=previewLastAdvancePaymentReceipt;
+    window.printLastAdvancePaymentReceipt=printLastAdvancePaymentReceipt;
+    window.previewArchivedAdvancePayment=previewArchivedAdvancePayment;
     function buildAdvancePaymentWhatsAppUrl(p){
       let phone=String(p.clientPhone||'').replace(/\\D/g,'');
       if(phone.startsWith('0')) phone='20'+phone.slice(1); else if(!phone.startsWith('20') && phone.length===10) phone='20'+phone;
@@ -6387,7 +6367,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
      const snap=await db.collection('treasury_transactions').get();
      snap.forEach(doc=>txRows.push({id:doc.id,...(doc.data()||{})}));
    }catch(e){console.warn('تعذر تحميل حركات الخزائن:',e);}
-   window.accountsPr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=txRows;window.accountsProfitTreasuryTransfers=[];
+   window.accountsProfitTreasuryTransactions=txRows;window.accountsProfitTreasuryTransfers=[];
    let withdrawals=0,transferTotal=0;
    txRows.forEach(d=>{
      const amount=Math.abs(n(d.amount??d.paidAmount??d.amountPaid??d.paymentAmount??d.expenseAmount??d.value));
@@ -6492,7 +6472,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
  window.deleteSummaryTransfer=async function(id){const pass=prompt('أدخل كلمة المرور للحذف:');if(pass===null)return;if(pass!=='123'){alert('كلمة المرور غير صحيحة');return;}if(!confirm('هل تريد حذف عملية التحويل؟'))return;try{await db.collection('financial_summary_transfers').doc(id).delete();await getRecords();render();await window.loadFinancialStats?.();}catch(e){alert('تعذر الحذف: '+e.message);}};
 
   window.printElement=function(id){
-    const map={tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8:'كشف حساب الخزينة',tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8:'حركة الخزينة',expensesPrintArea:'كشف المصاريف',archivePrintArea:'الأرشيف',clientAccountsPrintArea:'ملخص حسابات العملاء',detailedPrintArea:'الملخص المالي',workersPrintArea:'تقرير العاملين'};
+    const map={treasuryStatementPrintArea:'كشف حساب الخزينة',treasuryMovementsPrintArea:'حركة الخزينة',expensesPrintArea:'كشف المصاريف',archivePrintArea:'الأرشيف',clientAccountsPrintArea:'ملخص حسابات العملاء',detailedPrintArea:'الملخص المالي',workersPrintArea:'تقرير العاملين'};
     window.printNode(id,map[id]||'تقرير مالي');
   };
 
@@ -7277,7 +7257,7 @@ window.addEventListener('load', function () {
 
  // كشف حساب العميل بنفس واجهة كشف حساب المورد مع ربطه ببيانات العملاء والفواتير والتحصيلات.
  window._customerStatementList=[];window._customerStatementSelected=null;window._customerStatementRows=[];window._customerStatementCurrent=null;
- window.cr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=function(){
+ window.createCustomerStatementWindow=function(){
   if(document.getElementById('customerStatementWindow'))return;
   const style=document.createElement('style');style.textContent=`#customerStatementWindow{z-index:10061}#customerStatementWindow .non-service-window{width:min(1120px,97vw)!important;height:auto!important;max-height:94vh!important;overflow:auto!important;padding:0 8px 12px!important}#customerStatementWindow .cs-wrap{direction:rtl;background:#fff;color:#111}#customerStatementWindow .cs-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px;background:#7b80f4}#customerStatementWindow .cs-total{border:1px solid #9292a5;background:#fff;text-align:center;font-weight:900;padding:6px}#customerStatementWindow .cs-total span{display:block;background:#c9c7ff;font-size:12px;padding:3px}#customerStatementWindow .cs-total b{display:block;font-size:16px;padding:3px}#customerStatementWindow .cs-filter{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:8px;align-items:end;background:#7b80f4;padding:9px}#customerStatementWindow label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:900;color:#fff}#customerStatementWindow input,#customerStatementWindow select{height:30px;min-width:0;border:1px solid #999;background:#fff;padding:4px 6px;color:#111}#customerStatementWindow .cs-btn{border:1px solid #888;background:#dffafa;color:#111;font-weight:900;padding:7px 12px;cursor:pointer;min-height:30px}#customerStatementWindow .cs-table-wrap{margin:8px;border:1px solid #aaa;min-height:300px;max-height:48vh;overflow:auto}#customerStatementWindow table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}#customerStatementWindow th,#customerStatementWindow td{border:1px solid #777;padding:5px;text-align:center}#customerStatementWindow th{background:#c8c5ff}#customerStatementWindow tr.cs-selected{background:#e0f2fe;outline:2px solid #64748b}#customerStatementWindow .cs-footer{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr)) auto;gap:7px;align-items:end;padding:10px;background:#7b80f4}#customerStatementWindow .cs-footer label{font-size:11px}#customerStatementWindow .cs-footer input{width:100%;box-sizing:border-box}#customerStatementWindow .cs-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 8px 8px}@media(max-width:760px){#customerStatementWindow .cs-filter{grid-template-columns:1fr 1fr}#customerStatementWindow .cs-totals{grid-template-columns:1fr}#customerStatementWindow .cs-footer{grid-template-columns:1fr 1fr}}`;
   document.head.appendChild(style);const overlay=document.createElement('div');overlay.className='non-service-overlay';overlay.id='customerStatementWindow';overlay.setAttribute('aria-hidden','true');
@@ -7286,15 +7266,15 @@ window.addEventListener('load', function () {
   <div class="cs-filter"><label>من تاريخ<input type="date" id="csFrom" onchange="renderCustomerStatement()"></label><label>إلى تاريخ<input type="date" id="csTo" onchange="renderCustomerStatement()"></label><label>العميل<select id="csCustomer" onchange="renderCustomerStatement()"><option value="">اختر العميل</option></select></label><button class="cs-btn" type="button" onclick="renderCustomerStatement()">كشف حساب العميل</button></div>
   <div class="cs-table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>رقم مستند</th></tr></thead><tbody id="csRows"><tr><td colspan="4">اختر العميل لعرض كشف الحساب</td></tr></tbody></table></div>
   <div class="cs-footer"><label>التاريخ<input type="date" id="csEditDate" readonly></label><label>الاسم<input id="csEditName" readonly></label><label>البيان<input id="csEditDescription" readonly></label><label>إجمالي المبلغ<input id="csEditAmount" readonly></label><label>الرقم<input id="csEditNumber" readonly></label><button class="cs-btn" type="button" onclick="alert('تعديل أو حذف الحركة يتم من مصدرها الأصلي حفاظاً على ترابط الفاتورة والتحصيل والخزينة.')">تفاصيل الحركة</button></div>
-  <div class="cs-actions"><button class="cs-btn" type="button" onclick="pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">طباعة كشف الحساب</button><button class="cs-btn" type="button" onclick="expor9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">تصدير Excel</button></div></div></div>`;
+  <div class="cs-actions"><button class="cs-btn" type="button" onclick="printCustomerStatementWindow()">طباعة كشف الحساب</button><button class="cs-btn" type="button" onclick="exportCustomerStatementWindow()">تصدير Excel</button></div></div></div>`;
   overlay.addEventListener('click',e=>{if(e.target===overlay)window.closeCustomerStatementWindow();});document.body.appendChild(overlay);
  };
- window.openCustomerStatementWindow=async function(){window.cr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();const m=document.getElementById('customerStatementWindow');m.classList.add('is-open');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';let list=[];try{if(window.db){const [cs,as]=await Promise.all([window.db.collection('clients').get(),window.db.collection('client_accounts').get()]);const map=new Map();cs.forEach(d=>{const x=d.data()||{},name=x.name||x.clientName||'';if(name)map.set('c:'+d.id,{id:'c:'+d.id,name,phone:x.phone||x.clientPhone||'',code:x.code||''});});as.forEach(d=>{const x=d.data()||{},name=x.clientName||x.customerName||x.name||'';if(!name)return;const phone=x.clientPhone||x.phone||'',key='legacy:'+String(phone||name).toLowerCase();if(![...map.values()].some(v=>(phone&&v.phone===phone)||v.name===name))map.set(key,{id:key,name,phone,code:''});});list=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));}}catch(e){console.error('تحميل قائمة العملاء',e);}window._customerStatementList=list;const sel=document.getElementById('csCustomer');sel.innerHTML='<option value="">اختر العميل</option>'+list.map((x,i)=>`<option value="${i}">${ssEsc(x.name)} — ${ssEsc(x.phone||x.code||'')}</option>`).join('');if(!list.length)sel.innerHTML='<option value="">لا توجد بيانات عملاء في قاعدة البيانات</option>';const pre=window._customerStatementPrefill;if(pre){const i=list.findIndex(x=>(pre.phone&&x.phone===pre.phone)||x.name===pre.name);if(i>=0)sel.value=String(i);window._customerStatementPrefill=null;}await window.renderCustomerStatement();};
+ window.openCustomerStatementWindow=async function(){window.createCustomerStatementWindow();const m=document.getElementById('customerStatementWindow');m.classList.add('is-open');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';let list=[];try{if(window.db){const [cs,as]=await Promise.all([window.db.collection('clients').get(),window.db.collection('client_accounts').get()]);const map=new Map();cs.forEach(d=>{const x=d.data()||{},name=x.name||x.clientName||'';if(name)map.set('c:'+d.id,{id:'c:'+d.id,name,phone:x.phone||x.clientPhone||'',code:x.code||''});});as.forEach(d=>{const x=d.data()||{},name=x.clientName||x.customerName||x.name||'';if(!name)return;const phone=x.clientPhone||x.phone||'',key='legacy:'+String(phone||name).toLowerCase();if(![...map.values()].some(v=>(phone&&v.phone===phone)||v.name===name))map.set(key,{id:key,name,phone,code:''});});list=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));}}catch(e){console.error('تحميل قائمة العملاء',e);}window._customerStatementList=list;const sel=document.getElementById('csCustomer');sel.innerHTML='<option value="">اختر العميل</option>'+list.map((x,i)=>`<option value="${i}">${ssEsc(x.name)} — ${ssEsc(x.phone||x.code||'')}</option>`).join('');if(!list.length)sel.innerHTML='<option value="">لا توجد بيانات عملاء في قاعدة البيانات</option>';const pre=window._customerStatementPrefill;if(pre){const i=list.findIndex(x=>(pre.phone&&x.phone===pre.phone)||x.name===pre.name);if(i>=0)sel.value=String(i);window._customerStatementPrefill=null;}await window.renderCustomerStatement();};
  window.closeCustomerStatementWindow=function(){const m=document.getElementById('customerStatementWindow');if(m){m.classList.remove('is-open');m.setAttribute('aria-hidden','true');if(!document.querySelector('.non-service-overlay.is-open'))document.body.style.overflow='';}};
  window.renderCustomerStatement=async function(){const body=document.getElementById('csRows'),idx=document.getElementById('csCustomer')?.value;if(idx===''||idx===undefined){body.innerHTML='<tr><td colspan="4">اختر العميل لعرض كشف الحساب</td></tr>';['csRemaining','csPaid','csIncoming'].forEach(id=>document.getElementById(id).textContent='0.00');window._customerStatementRows=[];return;}const c=window._customerStatementList[Number(idx)];if(!c)return;window._customerStatementSelected=c;const from=document.getElementById('csFrom').value,to=document.getElementById('csTo').value;const norm=v=>String(v??'').normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();const matches=d=>(norm(d.clientName||d.customerName||d.name)===norm(c.name)||!!(c.phone&&(String(d.clientPhone||d.phone||'')===String(c.phone))));const dateOf=d=>{let v=d.dateFormatted||d.dateStr||d.invoiceDate||d.date||d.createdAt||d.timestamp||'';if(v&&typeof v==='object'&&typeof v.toDate==='function')v=v.toDate();if(v&&typeof v==='object'&&v.seconds)v=v.seconds*1000;const dt=new Date(v);return isNaN(dt)?null:dt;};const inRange=d=>{const dt=dateOf(d);if(!dt)return !from&&!to;const day=dt.toISOString().slice(0,10);return(!from||day>=from)&&(!to||day<=to);};const val=(d,keys)=>{for(const k of keys)if(d[k]!==undefined&&d[k]!==null&&d[k]!=='')return d[k];return 0;};const num=v=>{const x=Number(String(v??0).replace(/[ ,جنيه]/g,''));return Number.isFinite(x)?x:0;};let invoices=[],payments=[];try{if(window.db){const sources=['client_accounts','invoices_archive','workshop_archive'];for(const col of sources){try{const snap=await window.db.collection(col).get();snap.forEach(doc=>{const d=doc.data()||{};if(matches(d)&&inRange(d))invoices.push({id:doc.id,source:col,...d});});}catch(e){console.warn('قراءة '+col,e);}}for(const col of ['client_collection_receipts','client_advance_payments','client_advance_refunds']){try{const snap=await window.db.collection(col).get();snap.forEach(doc=>{const d=doc.data()||{};if(matches(d)&&inRange(d))payments.push({id:doc.id,source:col,...d});});}catch(e){console.warn('قراءة '+col,e);}}}}catch(e){console.error(e);}const unique=new Map();invoices.forEach(d=>{const inv=d.invoiceSerial||d.invoiceNumber||d.receiptNo||d.id;const k=String(inv);if(!unique.has(k))unique.set(k,d);else if(d.source==='client_accounts')unique.set(k,d);});invoices=[...unique.values()];const total=invoices.reduce((a,d)=>a+num(val(d,['totalAmount','grandTotal','total','totalSum','invoiceTotal'])),0),paid=invoices.reduce((a,d)=>a+num(val(d,['paidAmount','amountPaid','paid','receivedAmount'])),0),remaining=invoices.reduce((a,d)=>{const t=num(val(d,['totalAmount','grandTotal','total','totalSum','invoiceTotal'])),p=num(val(d,['paidAmount','amountPaid','paid','receivedAmount'])),r=d.remainingAmount??d.remaining??d.debt;return a+(r!==undefined?num(r):Math.max(0,t-p));},0);const rows=[];invoices.forEach(d=>rows.push({date:dateOf(d),description:'فاتورة / مبيعات',amount:num(val(d,['totalAmount','grandTotal','total','totalSum','invoiceTotal'])),number:d.invoiceSerial||d.invoiceNumber||d.receiptNo||d.id}));payments.forEach(d=>{const refund=d.source==='client_advance_refunds',amount=num(val(d,['amount','paidAmount','paymentAmount','refundedAmount','value']));rows.push({date:dateOf(d),description:refund?'استرداد دفعة':d.source==='client_advance_payments'?'دفعة مقدمة':'تحصيل من العميل',amount:refund?-amount:amount,number:d.invoiceSerial||d.receiptNo||d.paymentId||d.id});});rows.sort((a,b)=>(a.date?.getTime()||0)-(b.date?.getTime()||0));window._customerStatementRows=rows;window._customerStatementCurrent=null;document.getElementById('csIncoming').textContent=ssMoney(total);document.getElementById('csPaid').textContent=ssMoney(paid);document.getElementById('csRemaining').textContent=ssMoney(remaining);body.innerHTML=rows.map((x,i)=>`<tr onclick="selectCustomerStatementRow(${i})"><td>${ssEsc(x.date?x.date.toLocaleDateString('en-CA'):'—')}</td><td>${ssEsc(x.description)}</td><td>${ssMoney(x.amount)}</td><td>${ssEsc(x.number||'—')}</td></tr>`).join('')||'<tr><td colspan="4">لا توجد حركات للعميل خلال الفترة المحددة</td></tr>';};
  window.selectCustomerStatementRow=function(i){const x=window._customerStatementRows[i];if(!x)return;window._customerStatementCurrent=x;[['csEditDate',x.date?x.date.toISOString().slice(0,10):''],['csEditName',window._customerStatementSelected?.name||''],['csEditDescription',x.description],['csEditAmount',x.amount],['csEditNumber',x.number]].forEach(([id,v])=>document.getElementById(id).value=v??'');document.querySelectorAll('#customerStatementWindow tbody tr').forEach((r,n)=>r.classList.toggle('cs-selected',n===i));};
- window.pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=function(){const c=window._customerStatementSelected;if(!c){alert('اختر العميل أولاً.');return;}const rows=window._customerStatementRows||[];const html=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>كشف حساب العميل</title><style>body{font-family:Tahoma;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:7px;text-align:center}th{background:#ddd}</style><h2>كشف حساب العميل</h2><p>العميل: ${ssEsc(c.name)} — الهاتف: ${ssEsc(c.phone||'—')}</p><table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>رقم مستند</th></tr>${rows.map(x=>`<tr><td>${ssEsc(x.date?x.date.toLocaleDateString('en-CA'):'—')}</td><td>${ssEsc(x.description)}</td><td>${ssMoney(x.amount)}</td><td>${ssEsc(x.number||'')}</td></tr>`).join('')}</table></html>`;const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}w.document.write(html);w.document.close();setTimeout(()=>w.print(),250);};
- window.expor9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=function(){const rows=window._customerStatementRows||[];const csv='التاريخ,البيان,المبلغ,رقم مستند\n'+rows.map(x=>[x.date?x.date.toLocaleDateString('en-CA'):'',x.description,x.amount,x.number].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='كشف_حساب_العميل.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);};
+ window.printCustomerStatementWindow=function(){const c=window._customerStatementSelected;if(!c){alert('اختر العميل أولاً.');return;}const rows=window._customerStatementRows||[];const html=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>كشف حساب العميل</title><style>body{font-family:Tahoma;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:7px;text-align:center}th{background:#ddd}</style><h2>كشف حساب العميل</h2><p>العميل: ${ssEsc(c.name)} — الهاتف: ${ssEsc(c.phone||'—')}</p><table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>رقم مستند</th></tr>${rows.map(x=>`<tr><td>${ssEsc(x.date?x.date.toLocaleDateString('en-CA'):'—')}</td><td>${ssEsc(x.description)}</td><td>${ssMoney(x.amount)}</td><td>${ssEsc(x.number||'')}</td></tr>`).join('')}</table></html>`;const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}w.document.write(html);w.document.close();setTimeout(()=>w.print(),250);};
+ window.exportCustomerStatementWindow=function(){const rows=window._customerStatementRows||[];const csv='التاريخ,البيان,المبلغ,رقم مستند\n'+rows.map(x=>[x.date?x.date.toLocaleDateString('en-CA'):'',x.description,x.amount,x.number].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='كشف_حساب_العميل.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);};
 
  function createSupplierChecks(){
   if($('supplierChecksModal'))return;
@@ -7391,7 +7371,7 @@ window.addEventListener('load', function () {
  window.exportClientSupplierReportExcel=function(){
   const r=window._clientSupplierCurrentReport;if(!r.rows.length){alert('اختر تقريرًا يحتوي على بيانات أولاً.');return;}const data=[r.headers,...(r.itemReport?r.rows.map(x=>[x.item,x.code,x.supplierName,x.withdrawals,x.withdrawnQty,x.currentQty,x.currentValue]):r.rows.map(x=>[x.name,x.code,x.phone,x.total,x.paid,x.remaining,window._csrDate(x.date)]))],csv='\uFEFF'+data.map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(r.title||'تقرير العملاء والموردين')+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  };
-function cr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(){
+function createPaymentsReceiptsWindow(){
  if(document.getElementById('paymentsReceiptsModal'))return;
  const style=document.createElement('style');style.textContent=`#paymentsReceiptsModal{z-index:10060!important}#paymentsReceiptsModal .non-service-window{width:min(1120px,98vw)!important;max-height:94vh!important;height:auto!important;overflow:auto!important;padding:0 14px 16px!important;background:#f4f5ff!important}#paymentsReceiptsModal .pr-layout{display:grid;grid-template-columns:minmax(220px,28%) 1fr;gap:10px;direction:rtl;color:#111827}#paymentsReceiptsModal .pr-list,#paymentsReceiptsModal .pr-form{background:#fff;border:1px solid #9ca3af;padding:10px;min-width:0}#paymentsReceiptsModal .pr-list h3,#paymentsReceiptsModal .pr-form h3{margin:0 0 8px;text-align:center;color:#312e81}#paymentsReceiptsModal .pr-list-items{max-height:55vh;overflow:auto}#paymentsReceiptsModal .pr-person{display:block;width:100%;text-align:right;background:#fff;border:0;border-bottom:1px solid #d1d5db;padding:9px;cursor:pointer;color:#111827}#paymentsReceiptsModal .pr-person:hover,#paymentsReceiptsModal .pr-person.active{background:#e0e7ff}#paymentsReceiptsModal .pr-person small{display:block;color:#64748b;margin-top:4px}#paymentsReceiptsModal .pr-fields{display:grid;grid-template-columns:120px minmax(120px,1fr) 120px minmax(120px,1fr);gap:7px;align-items:center}#paymentsReceiptsModal .pr-fields label{font-size:13px;font-weight:800;color:#1e293b}#paymentsReceiptsModal .pr-fields input,#paymentsReceiptsModal .pr-fields select{width:100%;min-width:0;height:34px;border:1px solid #9ca3af;background:#fff;padding:5px;color:#111827;border-radius:2px}#paymentsReceiptsModal .pr-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}#paymentsReceiptsModal .pr-actions button{min-height:38px;border:1px solid #64748b;padding:7px 13px;font-weight:800;cursor:pointer;border-radius:3px;background:#dbeafe;color:#1e3a8a}#paymentsReceiptsModal .pr-actions .pr-add{background:#d1fae5;color:#065f46}#paymentsReceiptsModal .pr-actions .pr-print{background:#cffafe;color:#155e75}#paymentsReceiptsModal .pr-actions .pr-close{background:#fee2e2;color:#991b1b}#paymentsReceiptsModal .pr-search{width:100%;height:34px;border:1px solid #9ca3af;padding:6px;margin:0 0 8px}@media(max-width:720px){#paymentsReceiptsModal .pr-layout{grid-template-columns:1fr}#paymentsReceiptsModal .pr-fields{grid-template-columns:110px 1fr}}`;
  document.head.appendChild(style);
@@ -7478,7 +7458,7 @@ function createClientSupplierHub(){
   createClientSupplierHubMenu();
   createClientChecks();createSupplierChecks();createClientSupplierReports();
   createClientSupplierHub();
-  cr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();
+  createPaymentsReceiptsWindow();
   moveCardToModal('supplierAccountingCard','suppliersServiceModal','الموردون والتجار وكشوف الحساب');
   moveCardToModal('printableInvoiceArea','invoicesServiceModal','الفواتير وأوامر التشغيل');
   setupQuickCustomization();
@@ -8524,7 +8504,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
 </section>
 <section style="background:#fffee0;border:1px solid #e7df91;border-radius:8px;padding:12px">
 <h3 style="margin:0 0 10px;font-size:16px">اختيار المخزن</h3>
-<select id="apWarehouse" onchange="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()" style="width:100%;max-width:400px;padding:9px;border:1px solid #aaa;border-radius:5px"><option value="">كل المخازن</option></select>
+<select id="apWarehouse" onchange="renderAccountsProfitStock()" style="width:100%;max-width:400px;padding:9px;border:1px solid #aaa;border-radius:5px"><option value="">كل المخازن</option></select>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px">
 <div class="card-box" style="margin:0;text-align:center"><b>عدد الأصناف</b><div id="apStockCount" style="font-size:20px;font-weight:900">0</div></div>
 <div class="card-box" style="margin:0;text-align:center"><b>إجمالي قيمة المخزون بسعر الشراء</b><div id="apStockValue" style="font-size:20px;font-weight:900">0</div></div>
@@ -8535,7 +8515,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
 <section style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:12px">
 <h3 style="margin:0 0 10px;font-size:16px">أرصدة الخزائن</h3>
 <label style="display:block;margin-bottom:8px;font-weight:bold">اختيار الخزينة
-      <select id="apTreasuryPicker" onchange="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()" style="width:100%;max-width:400px;padding:9px;border:1px solid #aaa;border-radius:5px"><option value="">كل الخزائن</option></select>
+      <select id="apTreasuryPicker" onchange="renderAccountsProfitTreasury()" style="width:100%;max-width:400px;padding:9px;border:1px solid #aaa;border-radius:5px"><option value="">كل الخزائن</option></select>
 </label>
 <div style="overflow:auto"><table style="width:100%;min-width:450px;border-collapse:collapse"><thead><tr><th style="padding:7px;border:1px solid #aaa">الخزينة</th><th style="padding:7px;border:1px solid #aaa">الرصيد الحالي</th></tr></thead><tbody id="apTreasuryRows"><tr><td colspan="2">جاري التحميل...</td></tr></tbody></table></div>
 <div style="text-align:left;font-weight:900;margin-top:8px">إجمالي أرصدة الخزائن: <span id="apTreasuryTotal">0</span> </div>
@@ -8670,7 +8650,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
    if(from&&to&&from>to){alert('تاريخ البداية يجب أن يكون قبل تاريخ النهاية.');return;}
    showRange(sumRange(from,to));
  };
- window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=function(){
+ window.renderAccountsProfitStock=function(){
    const chosen=$('apWarehouse').value;
    const all=inventory(),items=chosen?all.filter(x=>String(x.warehouseId??x.storeId??x.warehouseName??x.warehouse??x.storeName??'')===chosen):all;
    const value=items.reduce((a,x)=>{const qty=num(x.quantity??x.qty??x.stock??x.balance??x.currentQty);const cost=num(x.buyPrice??x.purchasePrice??x.costPrice??x.averageCost??x.lastBuyPrice??x.unitCost);return a+qty*cost;},0);
@@ -8697,7 +8677,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
    $('apAllWarning').textContent=all.unknown?`تنبيه: ${all.unknown} بند قطع غيار بدون سعر شراء؛ تم استبعاد تكلفتها من الحساب، لذلك الربح غير نهائي.`:'تم احتساب الربح من فرق سعر البيع والشراء ثم خصم المصروفات.';
    const names=[...new Set(inventory().map(x=>String(x.warehouseId??x.storeId??x.warehouseName??x.warehouse??x.storeName??'')).filter(Boolean))];
    $('apWarehouse').innerHTML='<option value="">كل المخازن</option>'+names.map(x=>`<option value="${String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}">${String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
-   window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();
+   window.renderAccountsProfitStock();
    const total=cached.treasuries.reduce((a,x)=>a+num(x.balance??x.currentBalance??x.current_balance??x.amount??x.balanceAmount),0);
    $('apTreasuryTotal').textContent=fmt(total);
    $('apTreasuryRows').innerHTML=cached.treasuries.length?cached.treasuries.map(t=>`<tr><td style="padding:7px;border:1px solid #aaa">${String(t.name||'خزينة').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</td><td style="padding:7px;border:1px solid #aaa;text-align:center">${fmt(t.balance??t.currentBalance??t.current_balance??t.amount??t.balanceAmount)}</td></tr>`).join(''):'<tr><td colspan="2" style="padding:8px;text-align:center">لا توجد خزائن مسجلة</td></tr>';
@@ -8806,7 +8786,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
   }
 
   function filterRows(){
-    const table=$('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');
+    const table=$('treasuryStatementPrintArea');
     const pager=$('treasuryStatementPager');
     const info=$('treasuryStatementPageInfo');
     if(!table) return;
@@ -8986,13 +8966,13 @@ function printClientLifeStatement(){const content=document.getElementById('clien
 <script id="manager-invoice-edit-mode">
 (function(){
   let editing = false;
-  window.toggleManagerInvoiceEdit = function(){
+  window.toggleManagerInvoiceEdit = async function(){
     const area = document.getElementById('printableInvoiceArea');
     if(!area){ alert('افتح الفاتورة أولاً ثم أعد المحاولة.'); return; }
     if(!editing){
-      const pin = prompt('أدخل كلمة سر المدير لتعديل الفاتورة:');
-      if(pin === null) return;
-      if(pin !== '3311'){ alert('كلمة سر المدير غير صحيحة.'); return; }
+      const access = await window.showAppInputModal({title:'صلاحية تعديل الفاتورة',submitText:'فتح التعديل',fields:[{key:'pin',label:'كلمة سر المدير',type:'password',required:true}]});
+      if(!access) return;
+      if(access.pin !== '3311'){ alert('كلمة سر المدير غير صحيحة.'); return; }
       area.querySelectorAll('input').forEach(el=>{
         el.dataset.managerWasReadonly = el.readOnly ? '1' : '0';
         el.readOnly = false; el.removeAttribute('readonly');
@@ -9189,7 +9169,7 @@ function printClientLifeStatement(){const content=document.getElementById('clien
    </div>`;
    document.body.appendChild(gate);
    const enter=(chosen)=>{
-     const assigned=String(assignment?.role||user.role||user.accountType||'').toLowerCase();
+     const assigned=String((typeof assignment!=='undefined'&&assignment&&assignment.role)||user?.role||user?.accountType||'').toLowerCase();
      const normalizedAssigned=['admin','administrator','مدير','مدير النظام'].includes(assigned)?'manager':
        (['cashier','كاشير','محاسب','accountant'].includes(assigned)?'cashier':
        (['viewer','مشاهد','مشاهد فقط','view'].includes(assigned)?'viewer':''));
@@ -9200,16 +9180,46 @@ function printClientLifeStatement(){const content=document.getElementById('clien
      }
      let expected,caption;
      if(chosen==='manager'){
-       expected=String(localStorage.getItem('nonManagerPin')||localStorage.getItem('nonQuickActionsPin')||'123');
+       try{expected=String(window.localStorage.getItem('nonManagerPin')||window.localStorage.getItem('nonQuickActionsPin')||'123');}catch(storageError){expected='123';console.warn('تعذر قراءة كلمة مرور المدير من التخزين المحلي:',storageError);}
        caption='أدخل كلمة سر المدير';
      }else{
-       expected=String(assignment?.cashierPin||user.cashierPin||'1234');
+       expected=String((typeof assignment!=='undefined'&&assignment&&assignment.cashierPin)||(user&&user.cashierPin)||'1234');
        caption='أدخل كلمة سر الكاشير';
      }
-     const entered=prompt(caption+':');
-     if(entered===null)return;
-     if(entered!==expected){alert('كلمة المرور غير صحيحة.');return;}
-     window.nonCurrentRole=chosen;
+     // نافذة تحقق داخل الصفحة بدل رسالة المتصفح prompt.
+     const oldAuth=document.getElementById('nonRolePasswordModal');
+     if(oldAuth)oldAuth.remove();
+     const auth=document.createElement('div');
+     auth.id='nonRolePasswordModal';
+     auth.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,12,22,.72);backdrop-filter:blur(4px);font-family:Tahoma,Arial,sans-serif;';
+     auth.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="nonRolePasswordTitle" style="width:min(450px,96vw);background:#fff;color:#17283a;border-radius:20px;overflow:hidden;box-shadow:0 24px 70px #0008;text-align:right;direction:rtl;border:1px solid #dbe4ef">
+       <div style="padding:18px 22px;background:linear-gradient(120deg,#10243a,#1d4162);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px">
+         <div style="display:flex;align-items:center;gap:11px"><span style="width:42px;height:42px;border-radius:13px;background:#ffffff1c;display:grid;place-items:center;color:#ffb45e;font-size:20px"><i class="fa-solid ${chosen==='manager'?'fa-user-tie':'fa-cash-register'}"></i></span><div><h3 id="nonRolePasswordTitle" style="margin:0;font-size:19px;font-weight:900">${caption}</h3><small style="display:block;margin-top:4px;color:#d5e2ef">أدخل كلمة المرور للمتابعة</small></div></div>
+         <button type="button" id="nonRolePasswordClose" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:25px;cursor:pointer;line-height:1">×</button>
+       </div>
+       <div style="padding:23px">
+         <label for="nonRolePasswordInput" style="display:block;margin-bottom:9px;font-size:14px;font-weight:800;color:#34465b">كلمة المرور</label>
+         <div style="position:relative"><input id="nonRolePasswordInput" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور هنا" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:12px;padding:13px 14px;font:16px Tahoma,Arial;outline:none;background:#f8fafc;color:#17283a" /></div>
+         <div id="nonRolePasswordError" role="alert" style="display:none;color:#c62828;font-size:13px;font-weight:700;margin-top:9px">كلمة المرور غير صحيحة.</div>
+         <div style="display:flex;gap:10px;justify-content:flex-start;margin-top:22px;flex-wrap:wrap">
+           <button type="button" id="nonRolePasswordSubmit" style="border:0;border-radius:11px;padding:12px 25px;background:#0f9b70;color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 5px 14px #0f9b7030">تأكيد الدخول</button>
+           <button type="button" id="nonRolePasswordCancel" style="border:1px solid #d5deea;border-radius:11px;padding:12px 22px;background:#f1f5f9;color:#334155;font-weight:800;font-size:15px;cursor:pointer">إلغاء</button>
+         </div>
+       </div>
+     </div>`;
+     gate.appendChild(auth);
+     const passwordInput=auth.querySelector('#nonRolePasswordInput');
+     const closeAuth=()=>auth.remove();
+     auth.querySelector('#nonRolePasswordClose').addEventListener('click',closeAuth);
+     auth.querySelector('#nonRolePasswordCancel').addEventListener('click',closeAuth);
+     auth.addEventListener('click',ev=>{if(ev.target===auth)closeAuth();});
+     const verifyPassword=()=>{
+       if(passwordInput.value!==expected){
+         const error=auth.querySelector('#nonRolePasswordError');
+         error.style.display='block';passwordInput.style.borderColor='#dc2626';passwordInput.focus();passwordInput.select();return;
+       }
+       auth.remove();
+       window.nonCurrentRole=chosen;
      localStorage.setItem('nonRememberedRole_'+identity,chosen);
      if(chosen==='cashier'){
        sessionStorage.setItem('nonCashierAuthenticated_'+identity,'1');
@@ -9223,10 +9233,24 @@ function printClientLifeStatement(){const content=document.getElementById('clien
      applyRoleUI();
      const badge=$('userBadge');
      if(badge)badge.innerHTML=chosen==='manager'?'<i class="fa-solid fa-user-tie"></i> المدير: '+safe(user.name||user.fullName||identity):'<i class="fa-solid fa-cash-register"></i> الكاشير: '+safe(user.name||user.fullName||identity);
-     if(chosen==='cashier')window.restoreActiveEmployeeShift?.().then(sh=>{const b=document.getElementById('startShiftBtn');if(b&&sh&&sh.status==='open')b.style.display='none';});
+       if(chosen==='cashier')window.restoreActiveEmployeeShift?.().then(sh=>{const b=document.getElementById('startShiftBtn');if(b&&sh&&sh.status==='open')b.style.display='none';});
+     };
+     auth.querySelector('#nonRolePasswordSubmit').addEventListener('click',verifyPassword);
+     passwordInput.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();verifyPassword();}if(ev.key==='Escape')closeAuth();});
+     setTimeout(()=>passwordInput.focus(),80);
    };
-   gate.querySelector('#nonEnterManager').addEventListener('click',()=>enter('manager'));
-   gate.querySelector('#nonEnterCashier').addEventListener('click',()=>enter('cashier'));
+   const managerEntryButton=gate.querySelector('#nonEnterManager');
+   const cashierEntryButton=gate.querySelector('#nonEnterCashier');
+   // ربط مباشر وزيادة عليه تفويض للنقر لضمان عمل الزرين حتى مع أي تعديلات في عناصر الواجهة.
+   managerEntryButton.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();enter('manager');};
+   cashierEntryButton.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();enter('cashier');};
+   gate.addEventListener('click',(ev)=>{
+     const target=ev.target&&ev.target.closest?ev.target.closest('#nonEnterManager,#nonEnterCashier'):null;
+     if(!target)return;
+     ev.preventDefault();
+     if(target.id==='nonEnterManager')enter('manager');
+     else enter('cashier');
+   });
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showRoleEntryGate,{once:true});else showRoleEntryGate();
 })();
@@ -9267,8 +9291,8 @@ function printClientLifeStatement(){const content=document.getElementById('clien
 }
 </style>
 
-<div id="directMaintenanceAccountsModal" class="modal" style="display:none;position:fixed;inset:0;background:#0009;z-index:99999;align-items:center;justify-content:center;padding:15px"><div style="background:#fff;color:#172033;border-radius:12px;padding:18px;width:min(1000px,96vw);max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3>فواتير الصيانة المباشرة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-action btn-blue" onclick="openDirectMaintenanceArchive()">أرشيف فواتير الصيانة المباشرة</button><button class="btn-action btn-danger" onclick="closeDirectMaintenanceAccounts()">إغلاق</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label>الخزينة المحصل عليها:</label><select id="dmAccountsTreasury" style="min-width:220px;padding:9px;border:1px solid #cbd5e1;border-radius:8px"><option value="">جار تحميل الخزن...</option></select><label>مقاس الفاتورة:</label><select id="dmAccountsPrintSize" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"><option value="A4">A4</option><option value="A5">A5</option><option value="A6">A6</option></select></div><div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>اسم العميل</th><th>رقم الهاتف</th><th>التاريخ</th><th>الخدمات والأصناف</th><th>الإجمالي</th><th>المدفوع / المتبقي</th><th>الحالة والإجراء</th></tr></thead><tbody id="dir9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8"></tbody></table></div></div></div>
-<div id="directMaintenanceArchiveModal" class="modal" style="display:none;position:fixed;inset:0;background:#0009;z-index:100000;align-items:center;justify-content:center;padding:15px"><div style="background:#fff;color:#172033;border-radius:12px;padding:18px;width:min(1100px,96vw);max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3>أرشيف فواتير الصيانة المباشرة</h3><button class="btn-action btn-danger" onclick="closeDirectMaintenanceArchive()">إغلاق</button></div><div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>اسم العميل</th><th>رقم الهاتف</th><th>التاريخ</th><th>الخدمات والأصناف</th><th>الإجمالي</th><th>المدفوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="dir9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8"></tbody></table></div></div></div>
+<div id="directMaintenanceAccountsModal" class="modal" style="display:none;position:fixed;inset:0;background:#0009;z-index:99999;align-items:center;justify-content:center;padding:15px"><div style="background:#fff;color:#172033;border-radius:12px;padding:18px;width:min(1000px,96vw);max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3>فواتير الصيانة المباشرة</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-action btn-blue" onclick="openDirectMaintenanceArchive()">أرشيف فواتير الصيانة المباشرة</button><button class="btn-action btn-danger" onclick="closeDirectMaintenanceAccounts()">إغلاق</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0"><label>الخزينة المحصل عليها:</label><select id="dmAccountsTreasury" style="min-width:220px;padding:9px;border:1px solid #cbd5e1;border-radius:8px"><option value="">جار تحميل الخزن...</option></select><label>مقاس الفاتورة:</label><select id="dmAccountsPrintSize" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"><option value="A4">A4</option><option value="A5">A5</option><option value="A6">A6</option></select></div><div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>اسم العميل</th><th>رقم الهاتف</th><th>التاريخ</th><th>الخدمات والأصناف</th><th>الإجمالي</th><th>المدفوع / المتبقي</th><th>الحالة والإجراء</th></tr></thead><tbody id="directMaintenanceAccountsRows"></tbody></table></div></div></div>
+<div id="directMaintenanceArchiveModal" class="modal" style="display:none;position:fixed;inset:0;background:#0009;z-index:100000;align-items:center;justify-content:center;padding:15px"><div style="background:#fff;color:#172033;border-radius:12px;padding:18px;width:min(1100px,96vw);max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3>أرشيف فواتير الصيانة المباشرة</h3><button class="btn-action btn-danger" onclick="closeDirectMaintenanceArchive()">إغلاق</button></div><div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>اسم العميل</th><th>رقم الهاتف</th><th>التاريخ</th><th>الخدمات والأصناف</th><th>الإجمالي</th><th>المدفوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="directMaintenanceArchiveRows"></tbody></table></div></div></div>
 <script id="direct-maintenance-accounts-extension">
 (function(){
 const dbx=window.db||firebase.firestore();
@@ -9276,7 +9300,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let docs=[];
-async function loadDir9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(){
+async function loadDirectMaintenanceTreasuries(){
  const sel=$('dmAccountsTreasury'); if(!sel)return;
  try{
   const snap=await dbx.collection('treasuries').get();
@@ -9308,17 +9332,17 @@ async function assignSequentialInvoiceNumbers(rows){
 }
 window.openDirectMaintenanceAccounts=async function(){
  $('directMaintenanceAccountsModal').style.display='flex';
- await loadDir9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();
+ await loadDirectMaintenanceTreasuries();
  await refreshDirectMaintenanceInvoices();
 };
 window.closeDirectMaintenanceAccounts=()=>$('directMaintenanceAccountsModal').style.display='none';
 window.openDirectMaintenanceArchive=async function(){
  const modal=$('directMaintenanceArchiveModal');if(modal)modal.style.display='flex';
- await r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();
+ await refreshDirectMaintenanceArchive();
 };
 window.closeDirectMaintenanceArchive=()=>$('directMaintenanceArchiveModal').style.display='none';
-window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=async function(){
- const tb=$('dir9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');if(!tb)return;tb.innerHTML='<tr><td colspan="9">جار تحميل الأرشيف...</td></tr>';
+window.refreshDirectMaintenanceArchive=async function(){
+ const tb=$('directMaintenanceArchiveRows');if(!tb)return;tb.innerHTML='<tr><td colspan="9">جار تحميل الأرشيف...</td></tr>';
  try{
   const snap=await dbx.collection('direct_maintenance_invoices_archive').orderBy('archivedAt','desc').get();
   const rows=snap.docs.map(d=>({id:d.id,...(d.data()||{})}));
@@ -9329,7 +9353,7 @@ window.printDirectMaintenanceArchivedInvoice=async function(id){
  try{const snap=await dbx.collection('direct_maintenance_invoices_archive').doc(id).get();if(!snap.exists)return alert('الفاتورة غير موجودة في الأرشيف');const d=snap.data()||{};const temp=docs;docs=[{id,...d,invoiceNo:d.invoiceNo||d.invoiceSerial,total:d.total??d.totalAmount,paid:d.paid??d.paidAmount,remaining:0}];printDirectMaintenanceInvoice(id);docs=temp;}catch(e){alert('تعذر فتح الفاتورة: '+e.message);}
 };
 window.refreshDirectMaintenanceInvoices=async function(){
- const tb=$('dir9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8');
+ const tb=$('directMaintenanceAccountsRows');
  tb.innerHTML='<tr><td colspan="8">جار تحميل الفواتير...</td></tr>';
  try{
   const snap=await dbx.collection('direct_maintenance_invoices').orderBy('createdAt','desc').get();
@@ -9378,7 +9402,7 @@ window.collectDirectMaintenanceInvoice=async function(id){
    tx.set(archiveRef,archiveData,{merge:true});
   });
   await refreshDirectMaintenanceInvoices();
-  if(newRemaining<=0.001){await r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();alert('تم تحصيل الفاتورة بالكامل ونقلها إلى أرشيف فواتير الصيانة المباشرة وإزالتها من الفواتير النشطة.');}
+  if(newRemaining<=0.001){await refreshDirectMaintenanceArchive();alert('تم تحصيل الفاتورة بالكامل ونقلها إلى أرشيف فواتير الصيانة المباشرة وإزالتها من الفواتير النشطة.');}
   else alert('تم تسجيل التحصيل الجزئي. ستظل الفاتورة في الفواتير النشطة حتى سداد المتبقي بالكامل.');
  }catch(e){alert('تعذر تسجيل التحصيل: '+e.message);}
 };
@@ -9649,7 +9673,7 @@ body.archive-invoice-print #printableInvoiceArea{
    if($('saveOverpaymentCredit')&&!manager)$('saveOverpaymentCredit').checked=false;
    if($('customerCreditPermissionHint'))$('customerCreditPermissionHint').style.display=manager?'none':'block';
  }
- window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=loadCustomerFinancialPosition;
+ window.refreshCustomerDebtAndCredit=loadCustomerFinancialPosition;
 
  // Update totals to account for customer credit from previous visits.
  const originalCalculate=window.calculateFinalTotals;
@@ -9926,8 +9950,8 @@ body.archive-invoice-print #printableInvoiceArea{
    if($('apStockSellValue'))$('apStockSellValue').textContent=fmt(filtered.reduce((a,x)=>a+qty(x)*sell(x),0));
    if($('apStockWarning'))$('apStockWarning').textContent=filtered.length?'القيم حسب كمية كل صنف مضروبة في سعر الشراء أو البيع المسجل بالمخزن.':'لا توجد أصناف للمخزن المحدد.';
  }
- const oldStock=window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8;
- window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=function(){stockValue(inventory());};
+ const oldStock=window.renderAccountsProfitStock;
+ window.renderAccountsProfitStock=function(){stockValue(inventory());};
  function renderTreasury(){
    const rows=window.accountsProfitCache?.treasuries||[], id=$('apTreasuryPicker')?.value||'';
    const filtered=id?rows.filter(t=>String(t.id)===id):rows;
@@ -9936,7 +9960,7 @@ body.archive-invoice-print #printableInvoiceArea{
    if(body)body.innerHTML=filtered.length?filtered.map(t=>`<tr><td>${esc(t.name||'خزينة')}</td><td style="text-align:center">${fmt(balance(t))}</td></tr>`).join(''):'<tr><td colspan="2" style="text-align:center">لا توجد خزائن مسجلة</td></tr>';
    if($('apTreasuryTotal'))$('apTreasuryTotal').textContent=fmt(filtered.reduce((a,t)=>a+balance(t),0));
  }
- window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=renderTreasury;
+ window.renderAccountsProfitTreasury=renderTreasury;
 
  let advanceRows=[];
  const clientNorm=v=>String(v||'').trim().toLocaleLowerCase('ar').replace(/[\sـ]+/g,' ');
@@ -9998,7 +10022,7 @@ body.archive-invoice-print #printableInvoiceArea{
    let tx=[], treasuryTransfers=[];
    try{const snap=await db.collection('treasury_transactions').get();snap.forEach(d=>tx.push({id:d.id,...(d.data()||{})}));}catch(e){console.warn(e);}
    try{const snap=await db.collection('treasury_transfers').get();snap.forEach(d=>treasuryTransfers.push({id:d.id,...(d.data()||{})}));}catch(e){console.warn(e);}
-   window.accountsPr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=tx;window.accountsProfitTreasuryTransfers=treasuryTransfers;
+   window.accountsProfitTreasuryTransactions=tx;window.accountsProfitTreasuryTransfers=treasuryTransfers;
    let withdrawals=0,paymentTransfers=0;
    tx.forEach(d=>{
      const amount=Math.abs(n(d.amount??d.paidAmount??d.amountPaid??d.paymentAmount??d.expenseAmount??d.value));
@@ -10799,7 +10823,7 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
   window.showTreasuryStatement=async function(){
    const result=await originalShowStatement.apply(this,arguments);
    selectedMovementRow=null;
-   const table=$('tr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8'), body=$('treasuryStatementTableBody');
+   const table=$('treasuryStatementPrintArea'), body=$('treasuryStatementTableBody');
    if(table)table.style.display='block';
    if(body)body.querySelectorAll('tr[data-search]').forEach(row=>row.style.display='');
    setTimeout(bindMovementRows,0);
@@ -10858,9 +10882,9 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
           <button class="non-service-close" onclick="closeManagerShiftArchive()">إغلاق ✕</button></div>
         <div class="card-box">
           <div class="form-grid">
-            <div class="form-field"><label>بحث باسم الموظف أو رقم التقفيل</label><input id="shiftArchiveSearch" oninput="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()" placeholder="ابحث..."></div>
-            <div class="form-field"><label>من تاريخ</label><input id="shiftArchiveFrom" type="date" onchange="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()"></div>
-            <div class="form-field"><label>إلى تاريخ</label><input id="shiftArchiveTo" type="date" onchange="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()"></div>
+            <div class="form-field"><label>بحث باسم الموظف أو رقم التقفيل</label><input id="shiftArchiveSearch" oninput="renderManagerShiftArchive()" placeholder="ابحث..."></div>
+            <div class="form-field"><label>من تاريخ</label><input id="shiftArchiveFrom" type="date" onchange="renderManagerShiftArchive()"></div>
+            <div class="form-field"><label>إلى تاريخ</label><input id="shiftArchiveTo" type="date" onchange="renderManagerShiftArchive()"></div>
           </div>
           <div id="managerShiftArchiveStatus" style="margin:8px 0;color:#64748b;font-weight:bold">جاري تحميل الأرشيف...</div>
           <div class="table-responsive"><table><thead><tr><th>رقم التقفيل</th><th>الموظف</th><th>بداية الشيفت</th><th>نهاية الشيفت</th><th>الإيداعات</th><th>السحوبات</th><th>المصروفات</th><th>صافي الدرج</th><th>الإجراء</th></tr></thead><tbody id="managerShiftArchiveBody"></tbody></table></div>
@@ -10915,11 +10939,11 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
       shiftRows=[];snap.forEach(d=>{const x={id:d.id,...(d.data()||{})};if(x.status==='closed'||x.endAt||x.closedAt)shiftRows.push(x);});
       shiftRows.sort((a,b)=>new Date(b.endAt||b.closedAt||b.startAt||0)-new Date(a.endAt||a.closedAt||a.startAt||0));
       $('managerShiftArchiveStatus').textContent=`تم تحميل ${shiftRows.length} شيفت من السيرفر.`;
-      window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8();
+      window.renderManagerShiftArchive();
     }catch(e){$('managerShiftArchiveStatus').textContent='تعذر تحميل الأرشيف: '+e.message;$('managerShiftArchiveBody').innerHTML='';}
   };
   window.closeManagerShiftArchive=()=>$('managerShiftArchiveModal')?.classList.remove('is-open');
-  window.r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=function(){
+  window.renderManagerShiftArchive=function(){
     if(!$('managerShiftArchiveBody'))return;
     const q=String($('shiftArchiveSearch')?.value||'').toLowerCase().trim(),from=$('shiftArchiveFrom')?.value||'',to=$('shiftArchiveTo')?.value||'';
     const rows=shiftRows.filter(r=>{
@@ -11007,11 +11031,29 @@ body.non-role-cashier .stat-mini-card:has(#statTreasuryTotal){display:none!impor
  function balanceFor(rows,key){return rows.filter(x=>String(x.cashierUsername||'').toLowerCase()===key).reduce((a,x)=>a+(x.eventType==='handover'?Number(x.amount)||0:-(Number(x.amount)||0)),0);}
  function ensureModal(){if($('cashierCustodyModal'))return;const m=document.createElement('div');m.id='cashierCustodyModal';m.className='non-service-overlay no-print';m.style.cssText='display:none;position:fixed;inset:0;z-index:13000;background:#0f172acc;align-items:center;justify-content:center;padding:12px';m.innerHTML=`<div style="width:min(900px,98vw);max-height:94vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-main,#111);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0006"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">إدارة عُهدة الكاشير</h2><button class="btn-action btn-danger" onclick="closeCashierCustody()">إغلاق ✕</button></div><div id="custodyManagerArea" style="margin-top:14px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;align-items:end"><label>اختيار الكاشير<select id="custodyCashierSelect" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>الخزينة التي سيتم الخصم منها<select id="custodyHandoverTreasury" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>مبلغ العُهدة<input id="custodyHandoverAmount" type="number" min="0.01" step="0.01" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="المبلغ"></label><label style="grid-column:1/-1">بيان العُهدة<input id="custodyHandoverNote" type="text" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="مثال: عهدة تشغيل ومصروفات اليوم"></label></div><button class="btn-action btn-green" style="margin-top:9px" onclick="saveCashierCustodyHandover()">تسليم العُهدة وحفظ البيان</button><div id="custodyManagerStatus" style="margin:9px 0;color:#475569"></div></div><h3 style="margin:16px 0 8px">أرصدة العُهد الحالية وسجل الحركة</h3><div id="custodyManagerTable" style="overflow:auto">جاري التحميل...</div></div>`;document.body.appendChild(m);}
  function ensureCashierBanner(){if($('cashierCustodyBanner'))return;const roleNow=role();if(roleNow!=='cashier')return;const h=document.querySelector('.header-bar')||document.querySelector('header');if(!h)return;const b=document.createElement('div');b.id='cashierCustodyBanner';b.className='no-print';b.style.cssText='margin:8px 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:9px;background:#fffbeb;color:#78350f;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700';b.innerHTML='<span id="custodyCashierSummary">جاري تحميل بيانات العُهدة...</span><button class="btn-action btn-orange" onclick="openCashierCustodyReturn()">إرجاع جزء من العُهدة للمدير</button>';h.insertAdjacentElement('afterend',b);}
- async function renderManager(){const rows=await loadEvents();const grouped={};rows.forEach(x=>{const k=String(x.cashierUsername||'').toLowerCase();if(!k)return;const g=grouped[k]||(grouped[k]={name:x.cashierName||k,balance:0,events:[]});g.balance+=(x.eventType==='handover'?1:-1)*(Number(x.amount)||0);g.events.push(x);});const names=Object.keys(grouped);$('custodyManagerTable').innerHTML=names.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th>الكاشير</th><th>إجمالي التسليم</th><th>إجمالي الإرجاع</th><th>المتبقي بالعُهدة</th><th>آخر بيان</th></tr></thead><tbody>${names.map(k=>{const g=grouped[k],given=g.events.filter(x=>x.eventType==='handover').reduce((a,x)=>a+(Number(x.amount)||0),0),returned=g.events.filter(x=>x.eventType==='return').reduce((a,x)=>a+(Number(x.amount)||0),0),last=g.events.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))[0];return `<tr><td>${esc(g.name)}</td><td>${money(given)}</td><td>${money(returned)}</td><td><b>${money(g.balance)}</b></td><td>${esc(last?.note||'—')}</td></tr>`}).join('')}</tbody></table>`:'لا توجد عُهد مسجلة حتى الآن';const log=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,100);$('custodyManagerTable').innerHTML+=`<h4>آخر الحركات</h4><table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>الكاشير</th><th>الحركة</th><th>المبلغ</th><th>الخزينة</th><th>البيان</th><th>المسؤول</th><th>طباعة الإذن</th></tr></thead><tbody>${log.length?log.map(x=>`<tr><td>${esc(new Date(x.createdAt||Date.now()).toLocaleString('ar-EG'))}</td><td>${esc(x.cashierName||x.cashierUsername)}</td><td>${x.eventType==='handover'?'تسليم':'إرجاع للمدير'}</td><td>${money(x.amount)}</td><td>${esc(x.treasuryName||'—')}</td><td>${esc(x.note||'—')}</td><td>${esc(x.createdByName||'—')}</td><td>${x.eventType==='handover'?`<button class="btn-action btn-orange" onclick="pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('${esc(x.id)}','A6')">طباعة A6</button> <button class="btn-action btn-green" onclick="pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('${esc(x.id)}','A5')">طباعة A5</button>`:'—'}</td></tr>`).join(''):'<tr><td colspan="8">لا توجد حركات</td></tr>'}</tbody></table>`;}
+ async function renderManager(){const rows=await loadEvents();const grouped={};rows.forEach(x=>{const k=String(x.cashierUsername||'').toLowerCase();if(!k)return;const g=grouped[k]||(grouped[k]={name:x.cashierName||k,balance:0,events:[]});g.balance+=(x.eventType==='handover'?1:-1)*(Number(x.amount)||0);g.events.push(x);});const names=Object.keys(grouped);$('custodyManagerTable').innerHTML=names.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th>الكاشير</th><th>إجمالي التسليم</th><th>إجمالي الإرجاع</th><th>المتبقي بالعُهدة</th><th>آخر بيان</th></tr></thead><tbody>${names.map(k=>{const g=grouped[k],given=g.events.filter(x=>x.eventType==='handover').reduce((a,x)=>a+(Number(x.amount)||0),0),returned=g.events.filter(x=>x.eventType==='return').reduce((a,x)=>a+(Number(x.amount)||0),0),last=g.events.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))[0];return `<tr><td>${esc(g.name)}</td><td>${money(given)}</td><td>${money(returned)}</td><td><b>${money(g.balance)}</b></td><td>${esc(last?.note||'—')}</td></tr>`}).join('')}</tbody></table>`:'لا توجد عُهد مسجلة حتى الآن';const log=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,100);$('custodyManagerTable').innerHTML+=`<h4>آخر الحركات</h4><table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>الكاشير</th><th>الحركة</th><th>المبلغ</th><th>الخزينة</th><th>البيان</th><th>المسؤول</th><th>طباعة الإذن</th></tr></thead><tbody>${log.length?log.map(x=>`<tr><td>${esc(new Date(x.createdAt||Date.now()).toLocaleString('ar-EG'))}</td><td>${esc(x.cashierName||x.cashierUsername)}</td><td>${x.eventType==='handover'?'تسليم':'إرجاع للمدير'}</td><td>${money(x.amount)}</td><td>${esc(x.treasuryName||'—')}</td><td>${esc(x.note||'—')}</td><td>${esc(x.createdByName||'—')}</td><td>${x.eventType==='handover'?`<button class="btn-action btn-orange" onclick="printCashierCustodyHandover('${esc(x.id)}','A6')">طباعة A6</button> <button class="btn-action btn-green" onclick="printCashierCustodyHandover('${esc(x.id)}','A5')">طباعة A5</button>`:'—'}</td></tr>`).join(''):'<tr><td colspan="8">لا توجد حركات</td></tr>'}</tbody></table>`;}
  async function populateCashiers(){const sel=$('custodyCashierSelect');const snap=await db.collection('users').get();const arr=[];snap.forEach(d=>{const x=d.data()||{},r=String(x.role||x.accountType||'').toLowerCase();if(['manager','admin','administrator','مدير','مدير النظام'].includes(r))return;const username=String(x.username||x.userName||x.email||d.id).trim();const name=String(x.fullName||x.name||x.username||x.userName||username);if(username)arr.push({username:username.toLowerCase(),name});});sel.innerHTML=arr.length?arr.map(x=>`<option value="${esc(x.username)}" data-name="${esc(x.name)}">${esc(x.name)} — ${esc(x.username)}</option>`).join(''):'<option value="">لم يتم العثور على حسابات كاشير في users</option>';}
  async function populateCustodyTreasuries(){const sel=$('custodyHandoverTreasury');if(!sel)return;const snap=await db.collection('treasuries').get(),all=[];snap.forEach(d=>{const x=d.data()||{};if(x.isArchived)return;all.push({id:d.id,...x});});const canonical={general:'summary_general_total',goods:'summary_goods_total',profit:'summary_profit_total'};const classify=x=>{const n=String(x.name||'').replace(/[\u0640\s]/g,'');const k=String(x.summaryKey||'').toLowerCase();if(k==='general'||/إجماليالخزينةالعام|إجماليالخزينةالعامة/.test(n))return'general';if(k==='goods'||/إجماليمالالبضاعة|خزينةمالالبضاعة/.test(n))return'goods';if(k==='profit'||/إجماليالأرباح|خزينةالأرباح/.test(n))return'profit';return'';};const seen=new Set(),rows=all.filter(x=>{if(x.isShiftTreasury||x.id==='shift_cashbox')return false;const sk=classify(x);if(sk&&x.id!==canonical[sk])return false;const key=sk?'summary:'+sk:'name:'+String(x.name||'').replace(/[\u0640\s]/g,'').toLowerCase();if(seen.has(key))return false;seen.add(key);return true;});rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));sel.innerHTML=rows.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'خزينة')} — الرصيد ${money(x.balance||0)}</option>`).join('')||'<option value="">لا توجد خزائن متاحة</option>'; }
- window.pr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8=async function(eventId,paperSize='A6'){paperSize=String(paperSize).toUpperCase()==='A5'?'A5':'A6';const w=window.open('','_blank','width=800,height=900');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الإذن.');return;}try{const rows=await loadEvents(),x=rows.find(r=>r.id===eventId);if(!x||x.eventType!=='handover')throw new Error('إذن التسليم غير موجود.');const date=new Date(x.createdAt||Date.now()).toLocaleString('ar-EG');w.document.open();w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إذن تسليم عُهدة للكاشير</title><style>@page{size:${paperSize} portrait;margin:8mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial;padding:0;color:#111;font-size:${paperSize==='A5'?'12px':'10px'}}h2{text-align:center;margin:0 0 5px;font-size:${paperSize==='A5'?'18px':'15px'}}.sub{text-align:center;color:#555;margin-bottom:14px;font-size:${paperSize==='A5'?'12px':'10px'}}.box{border:1px solid #333;padding:${paperSize==='A5'?'12px':'8px'};border-radius:6px}table{width:100%;border-collapse:collapse}td{padding:${paperSize==='A5'?'8px':'5px'};border-bottom:1px solid #ddd}td:first-child{font-weight:bold;width:35%}.amount{text-align:center;font-size:${paperSize==='A5'?'20px':'16px'};font-weight:bold;margin:16px 0}.sign{display:flex;justify-content:space-between;gap:15px;margin-top:${paperSize==='A5'?'42px':'28px'}}.sign div{width:45%;border-top:1px solid #333;text-align:center;padding-top:7px;font-size:${paperSize==='A5'?'11px':'9px'}}@media screen{body{width:${paperSize==='A5'?'148mm':'105mm'};min-height:${paperSize==='A5'?'210mm':'148mm'};margin:15px auto;padding:8mm;box-shadow:0 0 8px #aaa}}</style></head><body><h2>مركز أونو نون (NON)</h2><div class="sub">إذن تسليم عُهدة للكاشير — مقاس ${paperSize}</div><div class="box"><table><tr><td>رقم الإذن</td><td>${esc(x.id)}</td></tr><tr><td>التاريخ</td><td>${esc(date)}</td></tr><tr><td>اسم الكاشير</td><td>${esc(x.cashierName||x.cashierUsername||'—')}</td></tr><tr><td>الخزينة مصدر العُهدة</td><td>${esc(x.treasuryName||'—')}</td></tr><tr><td>بيان العُهدة</td><td>${esc(x.note||'—')}</td></tr><tr><td>المسؤول عن التسليم</td><td>${esc(x.createdByName||x.createdBy||'—')}</td></tr></table><div class="amount">المبلغ المسلم: ${money(x.amount)} جنيه</div></div><div class="sign"><div>توقيع المسؤول عن التسليم</div><div>توقيع الكاشير بالاستلام</div></div><script>window.onload=()=>window.print()<\/script>
+ window.printCashierCustodyHandover=async function(eventId,paperSize='A6'){paperSize=String(paperSize).toUpperCase()==='A5'?'A5':'A6';const w=window.open('','_blank','width=800,height=900');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الإذن.');return;}try{const rows=await loadEvents(),x=rows.find(r=>r.id===eventId);if(!x||x.eventType!=='handover')throw new Error('إذن التسليم غير موجود.');const date=new Date(x.createdAt||Date.now()).toLocaleString('ar-EG');w.document.open();w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إذن تسليم عُهدة للكاشير</title><style>@page{size:${paperSize} portrait;margin:8mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial;padding:0;color:#111;font-size:${paperSize==='A5'?'12px':'10px'}}h2{text-align:center;margin:0 0 5px;font-size:${paperSize==='A5'?'18px':'15px'}}.sub{text-align:center;color:#555;margin-bottom:14px;font-size:${paperSize==='A5'?'12px':'10px'}}.box{border:1px solid #333;padding:${paperSize==='A5'?'12px':'8px'};border-radius:6px}table{width:100%;border-collapse:collapse}td{padding:${paperSize==='A5'?'8px':'5px'};border-bottom:1px solid #ddd}td:first-child{font-weight:bold;width:35%}.amount{text-align:center;font-size:${paperSize==='A5'?'20px':'16px'};font-weight:bold;margin:16px 0}.sign{display:flex;justify-content:space-between;gap:15px;margin-top:${paperSize==='A5'?'42px':'28px'}}.sign div{width:45%;border-top:1px solid #333;text-align:center;padding-top:7px;font-size:${paperSize==='A5'?'11px':'9px'}}@media screen{body{width:${paperSize==='A5'?'148mm':'105mm'};min-height:${paperSize==='A5'?'210mm':'148mm'};margin:15px auto;padding:8mm;box-shadow:0 0 8px #aaa}}</style></head><body><h2>مركز أونو نون (NON)</h2><div class="sub">إذن تسليم عُهدة للكاشير — مقاس ${paperSize}</div><div class="box"><table><tr><td>رقم الإذن</td><td>${esc(x.id)}</td></tr><tr><td>التاريخ</td><td>${esc(date)}</td></tr><tr><td>اسم الكاشير</td><td>${esc(x.cashierName||x.cashierUsername||'—')}</td></tr><tr><td>الخزينة مصدر العُهدة</td><td>${esc(x.treasuryName||'—')}</td></tr><tr><td>بيان العُهدة</td><td>${esc(x.note||'—')}</td></tr><tr><td>المسؤول عن التسليم</td><td>${esc(x.createdByName||x.createdBy||'—')}</td></tr></table><div class="amount">المبلغ المسلم: ${money(x.amount)} جنيه</div></div><div class="sign"><div>توقيع المسؤول عن التسليم</div><div>توقيع الكاشير بالاستلام</div></div><script>window.onload=()=>window.print()<\/script>
 
+
+<style id="non-native-input-modal-style">
+#appInputModal{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(3px);direction:rtl;font-family:inherit}
+#appInputModal.open{display:flex}#appInputModal .aim-card{width:min(520px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 24px 70px #0005;color:#172033;animation:aimIn .18s ease-out}
+#appInputModal .aim-head{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;background:linear-gradient(110deg,#173b91,#244bb0);color:#fff;border-radius:18px 18px 0 0;font-size:19px;font-weight:800}
+#appInputModal .aim-close{border:0;background:transparent;color:#fff;font-size:26px;cursor:pointer;line-height:1}#appInputModal .aim-body{padding:22px}#appInputModal .aim-field{display:block;margin:0 0 15px;font-weight:700;color:#263449}#appInputModal .aim-field span{display:block;margin-bottom:7px}#appInputModal input,#appInputModal textarea,#appInputModal select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:12px 13px;font:inherit;font-size:16px;color:#111827;background:#fff;outline:none;transition:.15s}#appInputModal input:focus,#appInputModal textarea:focus,#appInputModal select:focus{border-color:#3157dc;box-shadow:0 0 0 3px #3157dc20}#appInputModal textarea{min-height:82px;resize:vertical}#appInputModal .aim-actions{display:flex;gap:12px;justify-content:flex-start;margin-top:20px}#appInputModal .aim-actions button{border:0;border-radius:11px;padding:11px 23px;font:inherit;font-weight:800;cursor:pointer}#appInputModal .aim-cancel{background:#fee2e2;color:#b91c1c}#appInputModal .aim-save{background:#059669;color:#fff;min-width:145px}#appInputModal .aim-hint{font-size:12px;color:#64748b;margin-top:5px}@keyframes aimIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+</style>
+<div id="appInputModal" aria-hidden="true"><div class="aim-card" role="dialog" aria-modal="true" aria-labelledby="aimTitle"><div class="aim-head"><span id="aimTitle">إدخال البيانات</span><button type="button" class="aim-close" id="aimClose" aria-label="إغلاق">×</button></div><form id="aimForm"><div class="aim-body" id="aimFields"></div><div class="aim-actions"><button type="button" class="aim-cancel" id="aimCancel">إلغاء</button><button type="submit" class="aim-save" id="aimSubmit">حفظ التعديل</button></div></form></div></div>
+<script id="non-native-input-modal">
+(function(){
+ const overlay=document.getElementById('appInputModal'),form=document.getElementById('aimForm'),fieldsBox=document.getElementById('aimFields');let finish=null;
+ function close(value){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');if(finish){const done=finish;finish=null;done(value);}}
+ window.showAppInputModal=function(options={}){return new Promise(resolve=>{finish=resolve;document.getElementById('aimTitle').textContent=options.title||'إدخال البيانات';document.getElementById('aimSubmit').textContent=options.submitText||'حفظ التعديل';fieldsBox.innerHTML=(options.fields||[]).map((f,i)=>{const id='aimField'+i,tag=f.type==='textarea'?'textarea':f.type==='select'?'select':'input';let attrs=tag==='input'?`type="${f.type||'text'}"`:' ';let value=String(f.value??'');let control=tag==='select'?(f.options||[]).map(o=>`<option value="${String(o.value).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${String(o.value)===value?'selected':''}>${String(o.label).replace(/</g,'&lt;')}</option>`).join(''):`${tag==='textarea'?value.replace(/</g,'&lt;'):`value="${value.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"`}`;return `<label class="aim-field" for="${id}"><span>${f.label||''}</span><${tag} id="${id}" ${attrs} ${f.required?'required':''} ${f.step?`step="${f.step}"`:''} ${f.min!==undefined?`min="${f.min}"`:''} ${f.placeholder?`placeholder="${f.placeholder}"`:''}>${control}</${tag}>${f.hint?`<div class="aim-hint">${f.hint}</div>`:''}</label>`;}).join('');overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');const first=fieldsBox.querySelector('input,textarea,select');if(first)setTimeout(()=>{first.focus();if(first.select)first.select();},30);});};
+ form.addEventListener('submit',e=>{e.preventDefault();const out={};(form.querySelectorAll('[id^="aimField"]')).forEach((el,i)=>out[(window.__aimFields||[])[i]?.key||el.id]=el.value);close(out);});
+ const original=window.showAppInputModal;const wrapped=opts=>{window.__aimFields=opts.fields||[];return original(opts)};window.showAppInputModal=wrapped;
+ document.getElementById('aimClose').onclick=()=>close(null);document.getElementById('aimCancel').onclick=()=>close(null);overlay.addEventListener('mousedown',e=>{if(e.target===overlay)close(null)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))close(null)});
+})();
+<\/script>
 
 </body></html>`);w.document.close();}catch(e){w.close();alert('تعذر تجهيز إذن التسليم: '+e.message);}};
  window.openCashierCustody=function(){if(role()!=='manager'){alert('تسليم العُهدة متاح للمدير فقط.');return;}ensureModal();$('cashierCustodyModal').style.display='flex';$('custodyManagerArea').style.display='';$('custodyManagerStatus').textContent='';(async()=>{try{await populateCashiers();await populateCustodyTreasuries();await renderManager();}catch(e){$('custodyManagerStatus').textContent='تعذر تحميل البيانات: '+e.message;}})();};
