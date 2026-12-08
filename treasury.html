@@ -255,12 +255,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 
-<style id="warehouse-shift-professional-style">
-.warehouse-shift-panel{margin:0 0 14px;padding:16px 18px;border:1px solid #dbe4ef;border-radius:16px;background:linear-gradient(135deg,#fff 0%,#f3f7fc 100%);box-shadow:0 8px 24px rgba(15,35,65,.07);display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:14px;align-items:center}
-.warehouse-shift-heading{display:flex;align-items:center;gap:12px}.warehouse-shift-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#102944;color:#ff9b37;font-size:21px;box-shadow:0 5px 14px #10294422}.warehouse-shift-heading h2{font-size:1.08rem;color:#102944;margin:0 0 4px}.warehouse-shift-heading p{font-size:.82rem;color:#64748b;margin:0}.warehouse-shift-status{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:800;color:#64748b;margin-top:7px}.warehouse-shift-status.active{color:#047857}.warehouse-shift-status i{font-size:.65rem}.warehouse-shift-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.warehouse-shift-actions button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:0 3px 8px #00000012}.warehouse-shift-start{background:linear-gradient(135deg,#059669,#047857);color:white}.warehouse-shift-close{background:linear-gradient(135deg,#dc2626,#b91c1c);color:white}.warehouse-shift-print{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white}.warehouse-shift-actions button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}.warehouse-shift-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;color:#475569;font-size:.78rem}.warehouse-shift-meta b{color:#102944}.warehouse-shift-modal{position:fixed;inset:0;z-index:100500;background:rgba(8,20,36,.62);display:none;align-items:center;justify-content:center;padding:16px}.warehouse-shift-modal.show{display:flex}.warehouse-shift-dialog{width:min(460px,100%);background:#fff;color:#102944;border-radius:18px;padding:22px;box-shadow:0 25px 70px #0005}.warehouse-shift-dialog h3{margin:0 0 8px;font-size:1.1rem}.warehouse-shift-dialog p{color:#64748b;font-size:.88rem;margin:0 0 14px}.warehouse-shift-dialog input,.warehouse-shift-dialog textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 12px;text-align:right}.warehouse-shift-dialog .actions{display:flex;gap:8px;justify-content:flex-start}.warehouse-shift-dialog .actions button{border:0;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer}.warehouse-shift-cancel{background:#e2e8f0;color:#334155}.warehouse-shift-confirm{background:#059669;color:#fff}
-body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,#17263b);border-color:#334155}.dark-mode .warehouse-shift-heading h2,.dark-mode .warehouse-shift-meta b{color:#f8fafc}.dark-mode .warehouse-shift-heading p,.dark-mode .warehouse-shift-meta{color:#cbd5e1}
-@media(max-width:700px){.warehouse-shift-panel{grid-template-columns:1fr}.warehouse-shift-actions{justify-content:stretch}.warehouse-shift-actions button{flex:1;justify-content:center}}
-@media print{.warehouse-shift-panel,.warehouse-shift-modal{display:none!important}}
+<style id="treasury-native-dialog-style">
+#hesabatNativeDialog{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,20,35,.58);backdrop-filter:blur(4px);direction:rtl}
+#hesabatNativeDialog.is-open{display:flex}
+#hesabatNativeDialog .hnd-card{position:relative;width:min(440px,100%);padding:28px 25px 23px;background:#fff;border:2px solid #f97316;border-radius:20px;box-shadow:0 24px 70px #07182d55;text-align:center;animation:hndIn .2s ease-out;color:#172033}
+#hesabatNativeDialog .hnd-close{position:absolute;left:13px;top:10px;border:0;background:#fff1e6;color:#9a3412;width:32px;height:32px;border-radius:50%;font-size:22px;cursor:pointer}
+#hesabatNativeDialog .hnd-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#fff0e5;color:#ea580c;font-size:25px;font-weight:900}
+#hesabatNativeDialog .hnd-title{font-size:20px;font-weight:900;color:#9a3412;margin:0 0 10px}
+#hesabatNativeDialog .hnd-message{font-size:15px;line-height:1.8;color:#475569;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 17px}
+#hesabatNativeDialog .hnd-input{width:100%;height:46px;border:1.5px solid #d6d3d1;border-radius:11px;padding:0 13px;font-size:15px;outline:none;text-align:right;direction:rtl;margin:0 0 17px;background:#fff;color:#172033}
+#hesabatNativeDialog .hnd-input:focus{border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.12)}
+#hesabatNativeDialog .hnd-actions{display:flex;gap:10px;justify-content:center}
+#hesabatNativeDialog .hnd-btn{min-width:112px;border:0;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:800;cursor:pointer}
+#hesabatNativeDialog .hnd-primary{background:#ea580c;color:#fff;box-shadow:0 5px 13px rgba(234,88,12,.2)}
+#hesabatNativeDialog .hnd-secondary{background:#fce7d9;color:#7c2d12}
+@keyframes hndIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){#hesabatNativeDialog .hnd-card{padding:24px 17px 20px}#hesabatNativeDialog .hnd-btn{min-width:0;flex:1}}
 </style>
 
 </head>
@@ -274,6 +284,9 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
     <div class="center-nav">
       <button class="btn-nav" id="btnHeaderBackup" style="background:var(--btn-blue);" onclick="takeBackup()"><i class="fa-solid fa-download"></i> نسخة احتياطية</button>
       <button class="btn-nav" id="btnHeaderBlank" style="background:var(--danger-red);" onclick="downloadBlankVersion()"><i class="fa-solid fa-file-circle-plus"></i> نسخة فارغة</button>
+      <button class="btn-nav" id="btnStartShift" style="background:#15803d;" onclick="startWorkShift()"><i class="fa-solid fa-play"></i> بدء شفت</button>
+      <button class="btn-nav" id="btnCloseDay" style="background:#b45309;" onclick="closeWorkShift()"><i class="fa-solid fa-lock"></i> تقفيل يومية</button>
+      <button class="btn-nav" id="btnPrintDayReport" style="background:#2563eb;" onclick="printWorkShiftReport()"><i class="fa-solid fa-print"></i> طباعة تقرير اليومية</button>
       <label class="btn-nav" style="background:#15803d;cursor:pointer;"><i class="fa-solid fa-upload"></i> تحميل / استيراد النسخة <input type="file" accept=".json,application/json" hidden onchange="restoreBackupFromFile(event)"></label>
       <button class="btn-nav" style="background:var(--gold-vip);" onclick="openMasterControlModal()"><i class="fa-solid fa-shield-halved"></i> لوحة تحكم النون</button>
     </div>
@@ -286,6 +299,8 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       </button>
     </div>
   </div>
+
+  <div id="workShiftStatus" class="no-print" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#fff7ed;color:#9a3412;font-weight:800;border-bottom:1px solid #fed7aa;font-size:13px">حالة الشفت: لا يوجد شفت مفتوح</div>
 
   <nav class="non-primary-nav no-print" aria-label="القائمة الرئيسية">
     <button class="non-nav-btn active" onclick="nonNavigate('home',this)"><i class="fa-solid fa-house"></i><span>الرئيسية</span></button>
@@ -338,18 +353,6 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       <div class="stat-value" id="statDamagedValue">0 ج.م</div>
     </div>
   </div>
-
-  <section class="warehouse-shift-panel no-print" id="warehouseShiftPanel" aria-label="إدارة شيفت المخزن">
-    <div>
-      <div class="warehouse-shift-heading"><div class="warehouse-shift-icon"><i class="fa-solid fa-clipboard-check"></i></div><div><h2>إدارة شيفت المخزن</h2><p>متابعة حركات المخزن خلال الوردية وتوثيق الاستلام والتسليم</p><div class="warehouse-shift-status" id="warehouseShiftStatus"><i class="fa-solid fa-circle"></i><span>لا يوجد شيفت مفتوح</span></div></div></div>
-      <div class="warehouse-shift-meta" id="warehouseShiftMeta"></div>
-    </div>
-    <div class="warehouse-shift-actions">
-      <button type="button" class="warehouse-shift-start" id="warehouseShiftStartBtn" onclick="openWarehouseShiftStart()"><i class="fa-solid fa-play"></i> بدء شيفت</button>
-      <button type="button" class="warehouse-shift-close" id="warehouseShiftCloseBtn" onclick="openWarehouseShiftClose()" disabled><i class="fa-solid fa-lock"></i> تقفيل شيفت</button>
-      <button type="button" class="warehouse-shift-print" id="warehouseShiftPrintBtn" onclick="printWarehouseShiftReport()" disabled><i class="fa-solid fa-print"></i> طباعة التقرير</button>
-    </div>
-  </section>
 
   <div class="main-layout">
     
@@ -1055,6 +1058,88 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       window.location.href = 'login.html';
     }
 
+
+    // إدارة الشفت واليومية: يتم حفظ سجل الشفت محلياً على نفس جهاز التشغيل.
+    const NON_SHIFT_ACTIVE_KEY = 'non_treasury_active_shift_v1';
+    const NON_SHIFT_ARCHIVE_KEY = 'non_treasury_closed_shifts_v1';
+    const NON_SHIFT_COLLECTIONS = [
+      ['accounts_log','سجلات الحسابات'],['inventory_movements','حركات المخزن'],
+      ['supplier_issue_orders','أذونات التوريد'],['supplier_ledger','حركة حساب الموردين'],
+      ['supplier_returns','مرتجعات الموردين'],['returns_log','المرتجعات'],
+      ['returns_exchanges','المرتجعات والاستبدال'],['issue_orders','أذونات الصرف'],
+      ['dept_requests','طلبات الأقسام']
+    ];
+    function nonShiftRead(key, fallback){ try { const v=JSON.parse(localStorage.getItem(key)||'null'); return v==null?fallback:v; } catch(_){ return fallback; } }
+    function nonShiftDate(row){
+      const raw=row?.date || row?.dateStr || row?.createdAt || row?.timestamp || row?.updatedAt || '';
+      if(!raw) return null;
+      let d=raw?.toDate ? raw.toDate() : new Date(raw);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    function nonShiftMoney(row){
+      for(const k of ['total','amount','value','paid','priceTotal','net','grandTotal']){
+        const n=Number(row?.[k]); if(Number.isFinite(n) && n!==0) return n;
+      }
+      return 0;
+    }
+    function nonShiftFormatDate(value){ return new Date(value).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}); }
+    function refreshWorkShiftStatus(){
+      const el=document.getElementById('workShiftStatus'); if(!el)return;
+      const active=nonShiftRead(NON_SHIFT_ACTIVE_KEY,null);
+      if(active){el.innerHTML='<i class="fa-solid fa-circle" style="color:#16a34a"></i> الشفت مفتوح منذ: '+escapeHtml(nonShiftFormatDate(active.startedAt))+' — المستخدم: '+escapeHtml(active.username||'غير محدد');el.style.background='#f0fdf4';el.style.color='#166534';el.style.borderColor='#bbf7d0';}
+      else{el.textContent='حالة الشفت: لا يوجد شفت مفتوح';el.style.background='#fff7ed';el.style.color='#9a3412';el.style.borderColor='#fed7aa';}
+      const start=document.getElementById('btnStartShift'),close=document.getElementById('btnCloseDay');
+      if(start)start.disabled=!!active;if(close)close.disabled=!active;
+      if(start)start.style.opacity=active?'.55':'1';if(close)close.style.opacity=active?'1':'.55';
+    }
+    async function startWorkShift(){
+      const active=nonShiftRead(NON_SHIFT_ACTIVE_KEY,null);
+      if(active){await window.__hesabatAlert('يوجد شفت مفتوح بالفعل منذ '+nonShiftFormatDate(active.startedAt));return;}
+      const username=localStorage.getItem('loggedUser')||localStorage.getItem('username')||localStorage.getItem('user')||'غير محدد';
+      const record={id:'SHIFT-'+Date.now(),startedAt:new Date().toISOString(),username};
+      localStorage.setItem(NON_SHIFT_ACTIVE_KEY,JSON.stringify(record));
+      refreshWorkShiftStatus();
+      await window.__hesabatAlert('تم بدء الشفت بنجاح.\nوقت البداية: '+nonShiftFormatDate(record.startedAt));
+    }
+    async function buildWorkShiftReport(shift){
+      const start=new Date(shift.startedAt),end=new Date();
+      const results=await Promise.all(NON_SHIFT_COLLECTIONS.map(async ([key,label])=>{
+        try{const rows=await getData(key);const filtered=(Array.isArray(rows)?rows:[]).filter(row=>{const d=nonShiftDate(row);return d && d>=start && d<=end;});
+          const amount=filtered.reduce((sum,row)=>sum+nonShiftMoney(row),0);
+          return {key,label,count:filtered.length,amount,rows:filtered};
+        }catch(err){return {key,label,count:0,amount:0,rows:[],error:err.message||String(err)};}
+      }));
+      const totalRecords=results.reduce((n,x)=>n+x.count,0);
+      const totalAmounts=results.reduce((n,x)=>n+x.amount,0);
+      const rows=results.map(x=>'<tr><td>'+escapeHtml(x.label)+'</td><td>'+x.count+'</td><td>'+x.amount.toFixed(2)+' ج.م</td></tr>').join('');
+      const body='<div class="summary">بداية الشفت: '+escapeHtml(nonShiftFormatDate(shift.startedAt))+'<br>وقت التقفيل: '+escapeHtml(nonShiftFormatDate(end))+'<br>المستخدم: '+escapeHtml(shift.username||'غير محدد')+'</div>'+
+        '<div class="summary">إجمالي عدد السجلات: '+totalRecords+' | إجمالي القيم المسجلة بالحقول المالية المتاحة: '+totalAmounts.toFixed(2)+' ج.م</div>'+
+        '<table><thead><tr><th>نوع الحركة</th><th>عدد السجلات</th><th>القيم المالية المسجلة</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+        '<p style="margin-top:14px;font-size:12px;color:#555">ملاحظة: التقرير يعرض الحركات المسجلة بتاريخ داخل فترة الشفت، ويجمع الحقول المالية المتاحة في كل سجل؛ وقد تختلف دلالة الإجمالي حسب نوع الحركة.</p>';
+      return {startedAt:shift.startedAt,endedAt:end.toISOString(),username:shift.username,totalRecords,totalAmounts,details:results.map(({key,label,count,amount})=>({key,label,count,amount})),body};
+    }
+    async function printWorkShiftReport(){
+      const active=nonShiftRead(NON_SHIFT_ACTIVE_KEY,null);
+      const archive=nonShiftRead(NON_SHIFT_ARCHIVE_KEY,[]);
+      const target=active||archive[0];
+      if(!target){await window.__hesabatAlert('لا يوجد شفت حالي أو يومية سابقة لطباعتها. ابدأ شفت أولاً.');return;}
+      const report=active?await buildWorkShiftReport(target):target;
+      printHtmlReport('تقرير اليومية / الشفت',report.body||'<p>لا توجد تفاصيل محفوظة لهذا التقرير.</p>');
+    }
+    async function closeWorkShift(){
+      const active=nonShiftRead(NON_SHIFT_ACTIVE_KEY,null);
+      if(!active){await window.__hesabatAlert('لا يوجد شفت مفتوح حالياً.');return;}
+      if(!await window.__hesabatConfirm('هل تريد تقفيل اليومية الآن؟ سيتم حفظ التقرير وإنهاء الشفت.'))return;
+      const report=await buildWorkShiftReport(active);
+      const archive=nonShiftRead(NON_SHIFT_ARCHIVE_KEY,[]);
+      const closed={...report,id:active.id,closedAt:new Date().toISOString()};
+      archive.unshift(closed);localStorage.setItem(NON_SHIFT_ARCHIVE_KEY,JSON.stringify(archive.slice(0,200)));
+      localStorage.removeItem(NON_SHIFT_ACTIVE_KEY);refreshWorkShiftStatus();
+      printHtmlReport('تقرير اليومية / الشفت',report.body);
+      await window.__hesabatAlert('تم تقفيل اليومية وحفظ التقرير بنجاح. يمكنك تسجيل الخروج الآن.');
+    }
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',refreshWorkShiftStatus); else refreshWorkShiftStatus();
+
     async function takeBackup() {
       const collections = ['inventory','accounts_log','suppliers_list','stores_list','installation_services','returns_log','dept_requests','issue_orders','inventory_categories','inventory_movements','supplier_issue_orders','supplier_ledger','supplier_returns','returns_exchanges','cars'];
       const backupData = {type:'AutoNon_Full_Backup',version:2,createdAt:new Date().toISOString(),all_local_storage:Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])),auto_non_settings:settingsConfig,server_data:{}};
@@ -1080,8 +1165,8 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.entries(backupData.all_local_storage).map(([key,value])=>({key,value})).length?Object.entries(backupData.all_local_storage).map(([key,value])=>({key,value})):[{ملاحظة:'لا توجد بيانات محلية'}]),'LocalStorage');
           XLSX.writeFile(wb,`AutoNon_Full_Backup_${stamp}.xlsx`);
         }
-        alert('تم تجهيز النسخة الاحتياطية: ملف Excel وملف JSON. تم جلب مجموعات البيانات المعروفة من السيرفر عند الاتصال، مع بيانات التخزين المحلي.');
-      } catch(err) { console.error(err); alert('تعذر إنشاء النسخة الاحتياطية: '+(err.message||err)); }
+        window.__hesabatAlert('تم تجهيز النسخة الاحتياطية: ملف Excel وملف JSON. تم جلب مجموعات البيانات المعروفة من السيرفر عند الاتصال، مع بيانات التخزين المحلي.');
+      } catch(err) { console.error(err); window.__hesabatAlert('تعذر إنشاء النسخة الاحتياطية: '+(err.message||err)); }
     }
     async function getWarehouseBackupData() {
       const keys = ['inventory','inventory_categories','stores_list','suppliers_list','supplier_issue_orders','supplier_ledger','supplier_returns','returns_log','issue_orders','dept_requests'];
@@ -1120,9 +1205,9 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           const a = document.createElement('a');
           a.href=url; a.download=`AutoNon_Warehouse_Backup_${new Date().toISOString().slice(0,10)}.json`;
           document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-          alert('تم تصدير نسخة المخزن الاحتياطية بالأصناف والكميات والأسعار والأقسام والفروع.');
+          window.__hesabatAlert('تم تصدير نسخة المخزن الاحتياطية بالأصناف والكميات والأسعار والأقسام والفروع.');
         } catch(err) {
-          console.error(err); alert('تعذر تصدير نسخة المخزن: '+(err.message||err));
+          console.error(err); window.__hesabatAlert('تعذر تصدير نسخة المخزن: '+(err.message||err));
         }
       })();
     }
@@ -1177,16 +1262,16 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
         XLSX.utils.book_append_sheet(wb, ws, 'أصناف المخزن');
         const stamp = new Date().toISOString().slice(0,10);
         XLSX.writeFile(wb, `AutoNon_Warehouse_Items_${stamp}.xlsx`);
-        alert('تم تصدير ملف الأصناف بنطاق يصل إلى 1,048,576 صفًا (شامل العناوين)، مع تثبيت العناوين والفلتر وتنسيق الأصناف المسجلة.');
+        window.__hesabatAlert('تم تصدير ملف الأصناف بنطاق يصل إلى 1,048,576 صفًا (شامل العناوين)، مع تثبيت العناوين والفلتر وتنسيق الأصناف المسجلة.');
       } catch(err) {
-        console.error(err); alert('تعذر تصدير نسخة Excel: '+(err.message||err));
+        console.error(err); window.__hesabatAlert('تعذر تصدير نسخة Excel: '+(err.message||err));
       }
     }
 
     async function importWarehouseBackup(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      if (!confirm('سيتم استبدال بيانات المخزن الحالية بالبيانات الموجودة في ملف النسخة الاحتياطية. يُفضّل تصدير نسخة حالية قبل الاستيراد. هل تريد المتابعة؟')) {
+      if (!await window.__hesabatConfirm('سيتم استبدال بيانات المخزن الحالية بالبيانات الموجودة في ملف النسخة الاحتياطية. يُفضّل تصدير نسخة حالية قبل الاستيراد. هل تريد المتابعة؟')) {
         event.target.value=''; return;
       }
       try {
@@ -1250,19 +1335,19 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
         } else {
           localStorage.setItem('inventory', JSON.stringify(payload.inventory.map((x,i)=>({...x,id:x.id || `local_import_${Date.now()}_${i}`}))));
         }
-        alert(`تم استيراد النسخة بنجاح: ${payload.inventory.length} صنف. سيتم تحديث الصفحة لعرض الأصناف والأقسام والفروع والكميات والأسعار.`);
+        window.__hesabatAlert(`تم استيراد النسخة بنجاح: ${payload.inventory.length} صنف. سيتم تحديث الصفحة لعرض الأصناف والأقسام والفروع والكميات والأسعار.`);
         location.reload();
       } catch (err) {
         console.error(err);
-        alert('تعذر استيراد النسخة: '+(err.message||'تأكد من صحة ملف JSON أو Excel.'));
+        window.__hesabatAlert('تعذر استيراد النسخة: '+(err.message||'تأكد من صحة ملف JSON أو Excel.'));
       } finally {
         event.target.value='';
       }
     }
 
-    function downloadBlankVersion() {
-      if(!verifyAdminPassword()) return;
-      if(!confirm('سيتم تنزيل ملف HTML مستقل وفارغ لا يتصل بالسيرفر، مع الاحتفاظ بالنسخة الحالية وبياناتها. متابعة؟')) return;
+    async function downloadBlankVersion() {
+      if(!(await verifyAdminPassword())) return;
+      if(!await window.__hesabatConfirm('سيتم تنزيل ملف HTML مستقل وفارغ لا يتصل بالسيرفر، مع الاحتفاظ بالنسخة الحالية وبياناتها. متابعة؟')) return;
       let html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
       const bootstrap=`<script>
         window.NON_STANDALONE_BLANK=true;
@@ -1277,7 +1362,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       html=html.replace('<head>','<head>\n'+bootstrap);
       const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob);
       const a=document.createElement('a');a.href=url;a.download='AutoNon_Blank_Standalone.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-      alert('تم تنزيل نسخة HTML فارغة مستقلة. لن تتصل بالسيرفر ولن تغيّر بيانات النسخة الأصلية.');
+      window.__hesabatAlert('تم تنزيل نسخة HTML فارغة مستقلة. لن تتصل بالسيرفر ولن تغيّر بيانات النسخة الأصلية.');
     }
     function restoreBackupFromFile(event) {
       const file = event.target.files[0];
@@ -1320,40 +1405,40 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           } else if(content.server_data) {
             Object.entries(content.server_data).forEach(([k,v])=>{if(Array.isArray(v))localStorage.setItem(k,JSON.stringify(v));});
           }
-          alert("تم استعادة البيانات المحلية وبيانات السيرفر الموجودة في النسخة الاحتياطية. سيتم تحديث الصفحة.");
+          window.__hesabatAlert("تم استعادة البيانات المحلية وبيانات السيرفر الموجودة في النسخة الاحتياطية. سيتم تحديث الصفحة.");
           location.reload();
         } catch(err) {
-          alert("حدث خطأ أثناء قراءة ملف النسخة الاحتياطية. تأكد من صحة الملف.");
+          window.__hesabatAlert("حدث خطأ أثناء قراءة ملف النسخة الاحتياطية. تأكد من صحة الملف.");
         }
       };
       reader.readAsText(file);
     }
 
-    function verifyAdminPassword() {
-      let pass = prompt("الرجاء إدخال كلمة سر الإدارة :");
+    async function verifyAdminPassword() {
+      let pass = await window.__hesabatPrompt("الرجاء إدخال كلمة سر الإدارة :");
       if (pass === "النون" || pass === "123") return true;
-      else if (pass !== null) alert("كلمة السر غير صحيحة!");
+      else if (pass !== null) window.__hesabatAlert("كلمة السر غير صحيحة!");
       return false;
     }
 
-    function openMasterControlModal() {
-      let pass = prompt("الرجاء إدخال كلمة المرور :");
+    async function openMasterControlModal() {
+      let pass = await window.__hesabatPrompt("الرجاء إدخال كلمة المرور :");
       if (pass === "النون" || pass === "123") {
         document.getElementById('masterControlModal').style.display = 'flex';
       } else if (pass !== null) {
-        alert("كلمة السر غير صحيحة!");
+        window.__hesabatAlert("كلمة السر غير صحيحة!");
       }
     }
 
     async function resetInventoryField(fieldType) {
-      if(!verifyAdminPassword()) return;
+      if(!(await verifyAdminPassword())) return;
       let fieldDesc = '';
       if(fieldType === 'qty') fieldDesc = 'الكميات';
       else if(fieldType === 'prices') fieldDesc = 'الأسعار (الشراء والبيع)';
       else if(fieldType === 'installation') fieldDesc = 'المصنعية';
       else if(fieldType === 'withdrawals') fieldDesc = 'عمليات السحب';
 
-      if(!confirm(`هل أنت متأكد من تصفير ومسح بيانات (${fieldDesc}) لكافة أصناف المخزن؟`)) return;
+      if(!await window.__hesabatConfirm(`هل أنت متأكد من تصفير ومسح بيانات (${fieldDesc}) لكافة أصناف المخزن؟`)) return;
 
       for(let item of cachedInventory) {
         let updateData = {};
@@ -1370,14 +1455,14 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           await db.collection("inventory").doc(item.id).update(updateData);
         }
       }
-      alert(`تم تصفير ومسح (${fieldDesc}) بنجاح.`);
+      window.__hesabatAlert(`تم تصفير ومسح (${fieldDesc}) بنجاح.`);
       loadInventoryData();
     }
 
     async function clearEntireInventoryWithPassword() {
-      if(!verifyAdminPassword()) return;
+      if(!(await verifyAdminPassword())) return;
       const total = Array.isArray(cachedInventory) ? cachedInventory.length : 0;
-      if(!confirm(`تحذير: سيتم حذف جميع أصناف المخزن نهائياً (${total} صنف ظاهر حالياً)، مع الإبقاء على الأقسام والمخازن والفروع والإعدادات. هل تريد المتابعة؟`)) return;
+      if(!await window.__hesabatConfirm(`تحذير: سيتم حذف جميع أصناف المخزن نهائياً (${total} صنف ظاهر حالياً)، مع الإبقاء على الأقسام والمخازن والفروع والإعدادات. هل تريد المتابعة؟`)) return;
       try {
         if (!useLocalFallback && db) {
           const snap = await db.collection('inventory').get();
@@ -1391,10 +1476,10 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
         localStorage.removeItem('inventory');
         cachedInventory = [];
         await loadInventoryData();
-        alert('تم حذف جميع أصناف المخزن من قاعدة البيانات والجهاز بنجاح. الأقسام والمخازن والفروع لم يتم حذفها.');
+        window.__hesabatAlert('تم حذف جميع أصناف المخزن من قاعدة البيانات والجهاز بنجاح. الأقسام والمخازن والفروع لم يتم حذفها.');
       } catch(err) {
         console.error('Clear inventory failed:', err);
-        alert('تعذر حذف جميع أصناف المخزن: '+(err.message||err));
+        window.__hesabatAlert('تعذر حذف جميع أصناف المخزن: '+(err.message||err));
       }
     }
 
@@ -1480,7 +1565,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           for (const item of items) {
             const duplicate = currentItems.find(existing => normName(existing.name || existing.itemName) === normName(item.name));
             if (duplicate) {
-              const choice = prompt(`الصنف «${item.name}» موجود بالفعل في المخزن.\nاكتب رقم الاختيار:\n1 - تكرار الصنف وإضافته كصنف جديد\n2 - تعديل بيانات الصنف الموجود\n0 - تخطي هذا الصنف`, '2');
+              const choice = await window.__hesabatPrompt(`الصنف «${item.name}» موجود بالفعل في المخزن.\nاكتب رقم الاختيار:\n1 - تكرار الصنف وإضافته كصنف جديد\n2 - تعديل بيانات الصنف الموجود\n0 - تخطي هذا الصنف`, '2');
               if (choice === null || String(choice).trim() === '0') { countSkipped++; continue; }
               if (String(choice).trim() === '1') {
                 const id = await addData('inventory', item);
@@ -1500,18 +1585,18 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
                 if (idx >= 0) currentItems[idx] = merged;
                 countUpdated++;
               } else {
-                alert('اختيار غير صحيح؛ سيتم تخطي الصنف.'); countSkipped++;
+                window.__hesabatAlert('اختيار غير صحيح؛ سيتم تخطي الصنف.'); countSkipped++;
               }
             } else {
               const id = await addData('inventory', item);
               currentItems.push({...item,id}); countAdded++;
             }
           }
-          alert(`انتهى الاستيراد من ملف الإكسل.\nأصناف جديدة: ${countAdded}\nأصناف تم تعديلها: ${countUpdated}\nأصناف تم تخطيها: ${countSkipped}`);
+          window.__hesabatAlert(`انتهى الاستيراد من ملف الإكسل.\nأصناف جديدة: ${countAdded}\nأصناف تم تعديلها: ${countUpdated}\nأصناف تم تخطيها: ${countSkipped}`);
           await loadInventoryData();
         } catch (err) {
           console.error('Excel inventory import failed:', err);
-          alert('تعذر استيراد ملف الإكسل: ' + (err && err.message ? err.message : 'تأكد من أن الملف بصيغة XLSX أو XLS وأن الصف الأول يحتوي على أسماء الأعمدة.'));
+          window.__hesabatAlert('تعذر استيراد ملف الإكسل: ' + (err && err.message ? err.message : 'تأكد من أن الملف بصيغة XLSX أو XLS وأن الصف الأول يحتوي على أسماء الأعمدة.'));
         } finally {
           e.target.value = '';
         }
@@ -1599,14 +1684,14 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
 
     async function editInventoryGroup(collection, encodedId, encodedName) {
       const id=decodeURIComponent(encodedId), oldName=decodeURIComponent(encodedName);
-      const newName=prompt('اكتب الاسم الجديد:',oldName);
+      const newName=await window.__hesabatPrompt('اكتب الاسم الجديد:',oldName);
       if(newName===null) return;
-      const clean=newName.trim(); if(!clean) return alert('الاسم لا يمكن أن يكون فارغاً.');
+      const clean=newName.trim(); if(!clean) return window.__hesabatAlert('الاسم لا يمكن أن يكون فارغاً.');
       const rows=collection==='inventory_categories'?cachedInventoryCategories:cachedInventoryBrands;
       const duplicate=(rows||[]).some(x=>String(x.id)!==id && (typeof x==='string'?x:x.name)===clean);
-      if(duplicate) return alert('هذا الاسم مسجل بالفعل.');
+      if(duplicate) return window.__hesabatAlert('هذا الاسم مسجل بالفعل.');
       const rec=(rows||[]).find(x=>String(x.id)===id);
-      if(!rec) return alert('تعذر العثور على السجل.');
+      if(!rec) return window.__hesabatAlert('تعذر العثور على السجل.');
       try {
         const patch={name:clean};
         if(String(id).startsWith('local_')) {
@@ -1620,28 +1705,28 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           else await db.collection('inventory').doc(item.id).update({[field]:clean});
         }
         if(collection==='inventory_categories') await loadSavedInventoryCategories(); else await loadInventoryBrands();
-        await loadInventoryData(); alert('تم تعديل الاسم وتحديث الأصناف المرتبطة به.');
-      } catch(err) { alert('تعذر تعديل السجل: '+(err.message||err)); }
+        await loadInventoryData(); window.__hesabatAlert('تم تعديل الاسم وتحديث الأصناف المرتبطة به.');
+      } catch(err) { window.__hesabatAlert('تعذر تعديل السجل: '+(err.message||err)); }
     }
 
     async function deleteInventoryGroup(collection, encodedId) {
       const id=decodeURIComponent(encodedId);
       const rows=collection==='inventory_categories'?cachedInventoryCategories:cachedInventoryBrands;
       const rec=(rows||[]).find(x=>String(x.id)===id);
-      if(!rec) return alert('تعذر العثور على السجل.');
+      if(!rec) return window.__hesabatAlert('تعذر العثور على السجل.');
       const name=typeof rec==='string'?rec:rec.name;
       const field=collection==='inventory_categories'?'category':'brand';
       const used=(cachedInventory||[]).filter(x=>String(x[field]||'')===String(name));
-      if(used.length && !confirm(`هذا ${collection==='inventory_categories'?'القسم':'الفرع'} مرتبط بعدد ${used.length} صنف. سيتم حذف الاختيار من القائمة فقط ولن يتم حذف الأصناف. هل تريد المتابعة؟`)) return;
-      if(!used.length && !confirm('تأكيد حذف هذا السجل؟')) return;
-      if(!settingsConfig.enableDelete) return alert('تم تعطيل الحذف بواسطة الإدارة!');
-      if(!verifyAdminPassword()) return;
+      if(used.length && !await window.__hesabatConfirm(`هذا ${collection==='inventory_categories'?'القسم':'الفرع'} مرتبط بعدد ${used.length} صنف. سيتم حذف الاختيار من القائمة فقط ولن يتم حذف الأصناف. هل تريد المتابعة؟`)) return;
+      if(!used.length && !await window.__hesabatConfirm('تأكيد حذف هذا السجل؟')) return;
+      if(!settingsConfig.enableDelete) return window.__hesabatAlert('تم تعطيل الحذف بواسطة الإدارة!');
+      if(!(await verifyAdminPassword())) return;
       try {
         if(String(id).startsWith('local_')) { const data=JSON.parse(localStorage.getItem(collection)||'[]').filter(x=>String(x.id)!==id); localStorage.setItem(collection,JSON.stringify(data)); }
         else await db.collection(collection).doc(id).delete();
         if(collection==='inventory_categories') await loadSavedInventoryCategories(); else await loadInventoryBrands();
-        alert('تم حذف السجل بنجاح.');
-      } catch(err) { alert('تعذر حذف السجل: '+(err.message||err)); }
+        window.__hesabatAlert('تم حذف السجل بنجاح.');
+      } catch(err) { window.__hesabatAlert('تعذر حذف السجل: '+(err.message||err)); }
     }
 
     function printInventoryGroupItems(type, encodedName, mode='both') {
@@ -1659,22 +1744,22 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
 
     async function addInventoryCategory() {
       const input=document.getElementById('newInventoryCategory');
-      const name=(input?.value||'').trim(); if(!name) return alert('اكتب اسم القسم أولاً');
+      const name=(input?.value||'').trim(); if(!name) return window.__hesabatAlert('اكتب اسم القسم أولاً');
       const exists=cachedInventoryCategories.some(x=>(typeof x==='string'?x:x.name)===name);
-      if(!exists) await addData('inventory_categories',{name,requiresKm:confirm('هل يحتاج هذا القسم إلى تحديد صلاحية بالكيلومتر؟'),createdAt:new Date().toISOString()});
+      if(!exists) await addData('inventory_categories',{name,requiresKm:await window.__hesabatConfirm('هل يحتاج هذا القسم إلى تحديد صلاحية بالكيلومتر؟'),createdAt:new Date().toISOString()});
       await loadSavedInventoryCategories(); const field=document.getElementById('itemCategory'); if(field) field.value=name;
       if(input) input.value=''; toggleKmValidityField();
-      alert(exists?'القسم مسجل بالفعل وتم اختياره.':'تم حفظ القسم على السيرفر بنجاح.');
+      window.__hesabatAlert(exists?'القسم مسجل بالفعل وتم اختياره.':'تم حفظ القسم على السيرفر بنجاح.');
     }
 
     async function addInventoryBrand() {
       const input=document.getElementById('newInventoryBrand');
-      const name=(input?.value||'').trim(); if(!name) return alert('اكتب اسم الفرع أو العلامة التجارية أولاً');
+      const name=(input?.value||'').trim(); if(!name) return window.__hesabatAlert('اكتب اسم الفرع أو العلامة التجارية أولاً');
       const exists=cachedInventoryBrands.some(x=>(typeof x==='string'?x:x.name)===name);
       if(!exists) await addData('inventory_brands',{name,createdAt:new Date().toISOString()});
       await loadInventoryBrands(); const field=document.getElementById('itemBrand'); if(field) field.value=name;
       if(input) input.value='';
-      alert(exists?'الفرع مسجل بالفعل وتم اختياره.':'تم حفظ الفرع على السيرفر بنجاح.');
+      window.__hesabatAlert(exists?'الفرع مسجل بالفعل وتم اختياره.':'تم حفظ الفرع على السيرفر بنجاح.');
     }
 
     async function addNewCategoryPrompt() { return addInventoryCategory(); }
@@ -1686,7 +1771,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       const notes = document.getElementById('instServiceNotes').value.trim();
 
       await addData("installation_services", { serviceName, servicePrice, notes });
-      alert("تم حفظ الخدمة بنجاح!");
+      window.__hesabatAlert("تم حفظ الخدمة بنجاح!");
       e.target.reset();
       loadInstallationServices();
     }
@@ -1748,12 +1833,12 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       e.preventDefault();
       let name = document.getElementById('newStoreInputName').value.trim();
       if(!name) return;
-      if(cachedStoresList.includes(name)) { alert("المخزن مسجل بالفعل!"); return; }
+      if(cachedStoresList.includes(name)) { window.__hesabatAlert("المخزن مسجل بالفعل!"); return; }
       const storeId = await addData("stores_list", { name });
       cachedStoreRecords.push({id:storeId,name});
       cachedStoresList.push(name);
       updateStoreSelects();
-      alert("تمت إضافة المخزن الجديد بنجاح!");
+      window.__hesabatAlert("تمت إضافة المخزن الجديد بنجاح!");
       document.getElementById('newStoreInputName').value = '';
       loadInventoryData();
     }
@@ -1762,11 +1847,11 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       const oldName=decodeURIComponent(encodedOldName);
       const input=document.getElementById('renameStore_'+encodedOldName);
       const newName=(input?.value||'').trim();
-      if(!newName) return alert('اكتب اسم المخزن');
+      if(!newName) return window.__hesabatAlert('اكتب اسم المخزن');
       if(newName===oldName) return;
-      if(cachedStoresList.includes(newName)) return alert('اسم المخزن موجود بالفعل');
+      if(cachedStoresList.includes(newName)) return window.__hesabatAlert('اسم المخزن موجود بالفعل');
       const record=cachedStoreRecords.find(x=>x.name===oldName);
-      if(!record?.id) return alert('تعذر تحديد سجل المخزن على السيرفر');
+      if(!record?.id) return window.__hesabatAlert('تعذر تحديد سجل المخزن على السيرفر');
       try {
         if(String(record.id).startsWith('local_')) {
           const rows=JSON.parse(localStorage.getItem('stores_list')||'[]');
@@ -1780,8 +1865,8 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           } else await db.collection('inventory').doc(item.id).update({storeName:newName});
         }
         await loadStoresList(); await loadInventoryData(); openStoresManagementModal();
-        alert('تم تعديل اسم المخزن وتحديث الأصناف المرتبطة به.');
-      } catch(err) { alert('تعذر تعديل المخزن: '+(err.message||err)); }
+        window.__hesabatAlert('تم تعديل اسم المخزن وتحديث الأصناف المرتبطة به.');
+      } catch(err) { window.__hesabatAlert('تعذر تعديل المخزن: '+(err.message||err)); }
     }
 
     function openStoresManagementModal() {
@@ -1973,9 +2058,9 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
     }
 
     async function deleteItem(col, id) {
-      if(!settingsConfig.enableDelete) { alert("تم تعطيل أزرار الحذف بواسطة الإدارة!"); return; }
-      if (!verifyAdminPassword()) return;
-      if (!confirm("هل أنت متأكد من الحذف نهائياً؟")) return;
+      if(!settingsConfig.enableDelete) { window.__hesabatAlert("تم تعطيل أزرار الحذف بواسطة الإدارة!"); return; }
+      if(!(await verifyAdminPassword())) return;
+      if (!await window.__hesabatConfirm("هل أنت متأكد من الحذف نهائياً؟")) return;
       try {
         if (String(id).startsWith('local_')) {
           const list=JSON.parse(localStorage.getItem(col)||'[]').filter(i=>String(i.id)!==String(id));
@@ -1987,8 +2072,8 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           localStorage.setItem(col,JSON.stringify(list));
         }
         reloadTableData(col);
-        alert("تم الحذف بنجاح.");
-      } catch(err) { console.error('Delete failed:',col,id,err); alert('تعذر حذف السجل من السيرفر: '+(err.message||err)); }
+        window.__hesabatAlert("تم الحذف بنجاح.");
+      } catch(err) { console.error('Delete failed:',col,id,err); window.__hesabatAlert('تعذر حذف السجل من السيرفر: '+(err.message||err)); }
     }
 
     function reloadTableData(col) {
@@ -2007,7 +2092,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
 
     // تعديل زر "حذف المحدد" ليقوم بحذف العناصر المحددة بالكامل
     async function deleteSelectedItemsGeneric(col) {
-      if(!settingsConfig.enableDelete) { alert("تم تعطيل أزرار الحذف بواسطة الإدارة!"); return; }
+      if(!settingsConfig.enableDelete) { window.__hesabatAlert("تم تعطيل أزرار الحذف بواسطة الإدارة!"); return; }
       let checkboxClass = '';
       if(col === 'inventory') checkboxClass = 'inventory-checkbox';
       else if(col === 'accounts_log') checkboxClass = 'account-checkbox';
@@ -2016,9 +2101,9 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       else if(col === 'installation_services') checkboxClass = 'service-checkbox';
 
       let selected = document.querySelectorAll('.' + checkboxClass + ':checked');
-      if(selected.length === 0) { alert("الرجاء تحديد عناصر للحذف أولاً!"); return; }
-      if(!verifyAdminPassword()) return;
-      if(!confirm(`هل أنت متأكد من حذف (${selected.length}) عنصر تحديداً بالكامل؟`)) return;
+      if(selected.length === 0) { window.__hesabatAlert("الرجاء تحديد عناصر للحذف أولاً!"); return; }
+      if(!(await verifyAdminPassword())) return;
+      if(!await window.__hesabatConfirm(`هل أنت متأكد من حذف (${selected.length}) عنصر تحديداً بالكامل؟`)) return;
 
       try {
       for(let cb of selected) {
@@ -2050,9 +2135,9 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           await db.collection(col).doc(id).delete();
         }
       }
-      alert("تم حذف العناصر المحددة بالكامل بنجاح.");
+      window.__hesabatAlert("تم حذف العناصر المحددة بالكامل بنجاح.");
       reloadTableData(col);
-      } catch(err) { console.error('Bulk delete failed:',err); alert('تعذر إتمام الحذف بالكامل: '+(err.message||err)); reloadTableData(col); }
+      } catch(err) { console.error('Bulk delete failed:',err); window.__hesabatAlert('تعذر إتمام الحذف بالكامل: '+(err.message||err)); reloadTableData(col); }
     }
 
 
@@ -2144,7 +2229,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
         qty
       });
 
-      alert("تم إرسال الطلب للمخزن بنجاح!");
+      window.__hesabatAlert("تم إرسال الطلب للمخزن بنجاح!");
       e.target.reset();
       loadDeptRequests();
     }
@@ -2259,7 +2344,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       const supplier = JSON.parse(localStorage.getItem('suppliers_list') || '[]').find(s => s.id === select.value);
       if (!supplier) return;
       try { await updateMissingRequestRecord(select.dataset.requestId, {supplierId:supplier.id,supplierName:supplier.name,supplierPhone:supplier.phone||''}); }
-      catch(e) { alert('تعذر حفظ التاجر: '+e.message); }
+      catch(e) { window.__hesabatAlert('تعذر حفظ التاجر: '+e.message); }
     }
     function normalizeEgyptMobile(raw) {
       let n = String(raw || '').replace(/\D/g, '');
@@ -2283,13 +2368,13 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
     }
     async function sendOneMissingRequest(id) {
       const req = (await getData('dept_requests')).find(r => r.id === id);
-      if (!req) { alert('طلب النقص غير موجود. حدّث القائمة.'); return; }
+      if (!req) { window.__hesabatAlert('طلب النقص غير موجود. حدّث القائمة.'); return; }
       const select = [...document.querySelectorAll('.missing-supplier-select')].find(x => x.dataset.requestId === id);
       const sid = select?.value || req.supplierId;
       const supplier = JSON.parse(localStorage.getItem('suppliers_list') || '[]').find(s => s.id === sid);
-      if (!supplier) { alert('اختر التاجر أولاً.'); return; }
+      if (!supplier) { window.__hesabatAlert('اختر التاجر أولاً.'); return; }
       try { await sendMissingRequestBatch([req],supplier); await loadDeptRequests(); }
-      catch(e) { alert('تعذر إرسال الطلب: '+e.message); }
+      catch(e) { window.__hesabatAlert('تعذر إرسال الطلب: '+e.message); }
     }
     function toggleAllMissingRequests(master) {
       document.querySelectorAll('.missing-request-check').forEach(ch => ch.checked = master.checked);
@@ -2301,22 +2386,22 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
     }
     async function sendSelectedShortagesBySuppliers() {
       const ids = [...document.querySelectorAll('.missing-request-check:checked')].map(x => x.value);
-      if (!ids.length) { alert('حدد قطعة واحدة على الأقل.'); return; }
+      if (!ids.length) { window.__hesabatAlert('حدد قطعة واحدة على الأقل.'); return; }
       const requests = (await getData('dept_requests')).filter(r => ids.includes(r.id));
       const suppliers = JSON.parse(localStorage.getItem('suppliers_list') || '[]'), groups = {};
       for (const req of requests) {
         const select = [...document.querySelectorAll('.missing-supplier-select')].find(x => x.dataset.requestId === req.id);
         const sid = select?.value || req.supplierId || '';
-        if (!sid) { alert('اختر التاجر للصنف: '+(req.itemName||'غير محدد')); return; }
+        if (!sid) { window.__hesabatAlert('اختر التاجر للصنف: '+(req.itemName||'غير محدد')); return; }
         const supplier = suppliers.find(s => s.id === sid);
-        if (!supplier) { alert('أحد التجار المختارين غير موجود في سجل التجار.'); return; }
+        if (!supplier) { window.__hesabatAlert('أحد التجار المختارين غير موجود في سجل التجار.'); return; }
         (groups[sid] ||= {supplier,requests:[]}).requests.push(req);
       }
       try {
         for (const group of Object.values(groups)) await sendMissingRequestBatch(group.requests,group.supplier);
         await loadDeptRequests();
-        alert(`تم تجهيز ${requests.length} طلب وإرسالها موزعة على ${Object.keys(groups).length} تاجر. اسمح بالنوافذ المنبثقة إذا منع المتصفح فتح رسالة لأي تاجر.`);
-      } catch(e) { alert('تعذر إكمال الإرسال: '+e.message); }
+        window.__hesabatAlert(`تم تجهيز ${requests.length} طلب وإرسالها موزعة على ${Object.keys(groups).length} تاجر. اسمح بالنوافذ المنبثقة إذا منع المتصفح فتح رسالة لأي تاجر.`);
+      } catch(e) { window.__hesabatAlert('تعذر إكمال الإرسال: '+e.message); }
     }
 
     let currentActiveClientGroup = null;
@@ -2389,7 +2474,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
 
     async function confirmAndIssueOrder() {
       if(!hasPrintedOrder) {
-        alert("⚠️ تنبيه: يجب طباعة الإذن أولاً قبل التفعيل والاعتماد والصرف من المخزن!");
+        window.__hesabatAlert("⚠️ تنبيه: يجب طباعة الإذن أولاً قبل التفعيل والاعتماد والصرف من المخزن!");
         return;
       }
       if(!currentActiveClientGroup) return;
@@ -2445,7 +2530,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
         }
       }
 
-      alert(`تم اعتماد وصرف الإذن رقم (${currentActiveClientGroup.orderNo}) بنجاح وتحديث المخزن!`);
+      window.__hesabatAlert(`تم اعتماد وصرف الإذن رقم (${currentActiveClientGroup.orderNo}) بنجاح وتحديث المخزن!`);
       document.getElementById('previewIssueOrderModal').style.display = 'none';
       loadDeptRequests();
       loadInventoryData();
@@ -2475,7 +2560,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
 
     function openWhatsAppReminder(order, item) {
       const phone = normalizeWhatsAppPhone(order.clientPhone);
-      if (!phone) { alert('رقم هاتف العميل غير مسجل. يرجى إضافة رقم صحيح في بيانات العميل.'); return; }
+      if (!phone) { window.__hesabatAlert('رقم هاتف العميل غير مسجل. يرجى إضافة رقم صحيح في بيانات العميل.'); return; }
       const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(makeReminderMessage(order, item));
       window.open(url, '_blank', 'noopener');
     }
@@ -2504,7 +2589,7 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
         values.forEach(v => { const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
         const td=document.createElement('td');
         const btn=document.createElement('button'); btn.className='btn-action-sm btn-success'; btn.innerHTML='<i class="fa-brands fa-whatsapp"></i> تذكير واتساب';
-        btn.onclick=()=>openWhatsAppReminder(order,item); td.appendChild(btn); const archived=document.createElement('button');archived.className='btn-action-sm btn-primary';archived.style.marginTop='5px';archived.textContent='تم التذكير والأرشفة';archived.onclick=()=>{if(confirm('هل تم إرسال/فتح التذكير لهذا العميل؟ سيتم نقله إلى أرشيف المتابعة.'))archiveCustomerReminder(order,item)};td.appendChild(document.createElement('br'));td.appendChild(archived); tr.appendChild(td); tbody.appendChild(tr);
+        btn.onclick=()=>openWhatsAppReminder(order,item); td.appendChild(btn); const archived=document.createElement('button');archived.className='btn-action-sm btn-primary';archived.style.marginTop='5px';archived.textContent='تم التذكير والأرشفة';archived.onclick=async ()=>{if(await window.__hesabatConfirm('هل تم إرسال/فتح التذكير لهذا العميل؟ سيتم نقله إلى أرشيف المتابعة.'))archiveCustomerReminder(order,item)};td.appendChild(document.createElement('br'));td.appendChild(archived); tr.appendChild(td); tbody.appendChild(tr);
       });
     }
 
@@ -2514,8 +2599,8 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       orders.forEach(order => (order.issuedItems || []).forEach(item => {
         if (['فلاتر وزيوت', 'فرامل'].includes(item.category) && normalizeWhatsAppPhone(order.clientPhone)) tasks.push({order,item});
       }));
-      if (!tasks.length) { alert('لا توجد تذكيرات بأرقام هواتف صالحة.'); return; }
-      const proceed = confirm(`سيتم تجهيز ${tasks.length} رسالة تذكير. قد يمنع المتصفح فتح عدة نوافذ؛ الأفضل إرسالها واحدة تلو الأخرى من القائمة. هل تريد فتح الرسائل الآن؟`);
+      if (!tasks.length) { window.__hesabatAlert('لا توجد تذكيرات بأرقام هواتف صالحة.'); return; }
+      const proceed = await window.__hesabatConfirm(`سيتم تجهيز ${tasks.length} رسالة تذكير. قد يمنع المتصفح فتح عدة نوافذ؛ الأفضل إرسالها واحدة تلو الأخرى من القائمة. هل تريد فتح الرسائل الآن؟`);
       if (!proceed) return;
       tasks.forEach(({order,item}, index) => {
         setTimeout(() => openWhatsAppReminder(order,item), index * 900);
@@ -2607,21 +2692,21 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
     }
 
     async function processMechanicsReturn(requestId, decision) {
-      if (!db || useLocalFallback) { alert('يلزم الاتصال بقاعدة بيانات Firebase لاعتماد الطلب.'); return; }
+      if (!db || useLocalFallback) { window.__hesabatAlert('يلزم الاتصال بقاعدة بيانات Firebase لاعتماد الطلب.'); return; }
       const label = decision === 'stock' ? 'إضافة الصنف للمخزون السليم' : 'تسجيل الصنف كتالف';
-      if (!confirm(`تأكيد ${label}؟`)) return;
+      if (!await window.__hesabatConfirm(`تأكيد ${label}؟`)) return;
       try {
         const requestRef = db.collection('returns_exchanges').doc(requestId);
         const requestSnap = await requestRef.get();
-        if (!requestSnap.exists) { alert('الطلب غير موجود أو تم حذفه.'); return; }
+        if (!requestSnap.exists) { window.__hesabatAlert('الطلب غير موجود أو تم حذفه.'); return; }
         const req = requestSnap.data();
-        if ((req.status || 'قيد المراجعة') !== 'قيد المراجعة') { alert('تمت معالجة هذا الطلب مسبقاً.'); loadReturnsData(); return; }
+        if ((req.status || 'قيد المراجعة') !== 'قيد المراجعة') { window.__hesabatAlert('تمت معالجة هذا الطلب مسبقاً.'); loadReturnsData(); return; }
         const qty = Math.max(1, parseInt(req.qty, 10) || 1);
         if (decision === 'stock') {
-          if (!req.itemId) { alert('لا يوجد ربط بمعرّف الصنف.'); return; }
+          if (!req.itemId) { window.__hesabatAlert('لا يوجد ربط بمعرّف الصنف.'); return; }
           const itemRef = db.collection('inventory').doc(req.itemId);
           const itemSnap = await itemRef.get();
-          if (!itemSnap.exists) { alert('الصنف لم يعد موجوداً في المخزن.'); return; }
+          if (!itemSnap.exists) { window.__hesabatAlert('الصنف لم يعد موجوداً في المخزن.'); return; }
           const currentQty = parseInt(itemSnap.data().qty, 10) || 0;
           await itemRef.update({ qty: currentQty + qty });
         }
@@ -2633,10 +2718,10 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
           dateStr: new Date().toISOString().split('T')[0], sourceRequestId: requestId
         });
         await requestRef.update({ status: decision === 'stock' ? 'تم الاعتماد وإضافة للمخزون' : 'تم التسجيل كتالف', processedAt: new Date().toISOString(), processedAs: decision });
-        alert(decision === 'stock' ? 'تم اعتماد المرتجع وإضافة الكمية إلى رصيد المخزن.' : 'تم تسجيل المرتجع كتالف دون إضافته إلى رصيد المخزون.');
+        window.__hesabatAlert(decision === 'stock' ? 'تم اعتماد المرتجع وإضافة الكمية إلى رصيد المخزن.' : 'تم تسجيل المرتجع كتالف دون إضافته إلى رصيد المخزون.');
         await loadInventoryData();
         await loadReturnsData();
-      } catch (err) { console.error(err); alert('حدث خطأ أثناء معالجة المرتجع: ' + err.message); }
+      } catch (err) { console.error(err); window.__hesabatAlert('حدث خطأ أثناء معالجة المرتجع: ' + err.message); }
     }
 
     function checkItemExistsAlert() {
@@ -2650,15 +2735,15 @@ body.dark-mode .warehouse-shift-panel{background:linear-gradient(135deg,#1e293b,
       );
 
       if (found) {
-        alert(`⚠ تنبيه ذكي: الصنف أو الباركود مدخل مسبقاً!\n- الاسم: ${found.name}\n- الباركود: ${found.barcode}\n- الكمية بالمخزن: ${found.qty}`);
+        window.__hesabatAlert(`⚠ تنبيه ذكي: الصنف أو الباركود مدخل مسبقاً!\n- الاسم: ${found.name}\n- الباركود: ${found.barcode}\n- الكمية بالمخزن: ${found.qty}`);
       }
     }
 
-    function printHtmlReport(title,body){let w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة للطباعة');return;}w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escSupplier(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:22px;color:#111}h1,h2{text-align:center;margin:6px 0 14px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #555;padding:8px;text-align:right}th{background:#eee}.summary{font-weight:bold;margin:14px 0;padding:10px;border:1px solid #aaa}footer{display:flex;justify-content:space-between;margin-top:45px}@media print{button{display:none}}</style></head><body><h1>مركز أوتو نون (NON)</h1><h2>${escSupplier(title)}</h2>${body}<footer><span>إعداد: ................</span><span>مراجعة: ................</span><span>اعتماد: ................</span></footer><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
-function printProductsBySearch(){const list=getInventorySearchResults();const any=['searchInventoryInput','searchCompanyFilter','searchSupplierFilter','searchItemFilter','searchDepartmentFilter','searchDateFilter'].some(id=>(document.getElementById(id)?.value||'').trim());if(!any){alert('أدخل معيار بحث واحدًا على الأقل قبل الطباعة.');return;}if(!list.length){alert('لا توجد منتجات مطابقة لمعايير البحث.');return;}let body='<div class="summary">عدد النتائج: '+list.length+'</div><table><thead><tr><th>م</th><th>المخزن</th><th>القسم</th><th>الصنف</th><th>الفرع</th><th>المورد / التاجر</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>الصلاحية / التاريخ</th></tr></thead><tbody>'+list.map((x,i)=>`<tr><td>${i+1}</td><td>${escSupplier(x.storeName||'')}</td><td>${escSupplier(x.category||x.department||'')}</td><td>${escSupplier(x.name||'')}</td><td>${escSupplier(x.brand||x.companyName||'')}</td><td>${escSupplier(x.supplierName||'')}</td><td>${escSupplier(x.barcode||x.code||'')}</td><td>${Number(x.qty||0)}</td><td>${Number(x.buyPrice||0).toFixed(2)}</td><td>${Number(x.sellPrice||0).toFixed(2)}</td><td>${escSupplier(x.expiryDate||x.date||'')}</td></tr>`).join('')+'</tbody></table>';printHtmlReport('نتائج البحث في المخزن',body);}
+    function printHtmlReport(title,body){let w=window.open('','_blank');if(!w){window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة للطباعة');return;}w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escSupplier(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:22px;color:#111}h1,h2{text-align:center;margin:6px 0 14px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #555;padding:8px;text-align:right}th{background:#eee}.summary{font-weight:bold;margin:14px 0;padding:10px;border:1px solid #aaa}footer{display:flex;justify-content:space-between;margin-top:45px}@media print{button{display:none}}</style></head><body><h1>مركز أوتو نون (NON)</h1><h2>${escSupplier(title)}</h2>${body}<footer><span>إعداد: ................</span><span>مراجعة: ................</span><span>اعتماد: ................</span></footer><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+function printProductsBySearch(){const list=getInventorySearchResults();const any=['searchInventoryInput','searchCompanyFilter','searchSupplierFilter','searchItemFilter','searchDepartmentFilter','searchDateFilter'].some(id=>(document.getElementById(id)?.value||'').trim());if(!any){window.__hesabatAlert('أدخل معيار بحث واحدًا على الأقل قبل الطباعة.');return;}if(!list.length){window.__hesabatAlert('لا توجد منتجات مطابقة لمعايير البحث.');return;}let body='<div class="summary">عدد النتائج: '+list.length+'</div><table><thead><tr><th>م</th><th>المخزن</th><th>القسم</th><th>الصنف</th><th>الفرع</th><th>المورد / التاجر</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>الصلاحية / التاريخ</th></tr></thead><tbody>'+list.map((x,i)=>`<tr><td>${i+1}</td><td>${escSupplier(x.storeName||'')}</td><td>${escSupplier(x.category||x.department||'')}</td><td>${escSupplier(x.name||'')}</td><td>${escSupplier(x.brand||x.companyName||'')}</td><td>${escSupplier(x.supplierName||'')}</td><td>${escSupplier(x.barcode||x.code||'')}</td><td>${Number(x.qty||0)}</td><td>${Number(x.buyPrice||0).toFixed(2)}</td><td>${Number(x.sellPrice||0).toFixed(2)}</td><td>${escSupplier(x.expiryDate||x.date||'')}</td></tr>`).join('')+'</tbody></table>';printHtmlReport('نتائج البحث في المخزن',body);}
 function viewStoreItems(storeName){storeName=decodeURIComponent(storeName);let list=(cachedInventory||[]).filter(i=>(i.storeName||'مخزن المحل الرئيسي')===storeName);let body='<div class="summary">المخزن: '+escSupplier(storeName)+' | عدد الأصناف: '+list.length+' | إجمالي الكمية: '+list.reduce((n,x)=>n+Number(x.qty||0),0)+'</div><table><thead><tr><th>م</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th></tr></thead><tbody>'+list.map((x,i)=>`<tr><td>${i+1}</td><td>${escSupplier(x.barcode||x.code||'—')}</td><td>${escSupplier(x.name||'')}</td><td>${Number(x.qty||0)}</td><td>${Number(x.buyPrice||0).toFixed(2)}</td><td>${Number(x.sellPrice||0).toFixed(2)}</td></tr>`).join('')+'</tbody></table>';document.getElementById('generalLogModalTitle').textContent='أصناف '+storeName;document.getElementById('generalLogTableContainer').innerHTML=body;let oldPrint=document.getElementById('storePrintActions');if(oldPrint)oldPrint.remove();let safeStore=String(storeName).replace(/\\/g,'\\\\').replace(/'/g,"\\'");let actions=document.createElement('div');actions.id='storePrintActions';actions.style.cssText='display:grid;gap:7px;margin-bottom:8px';actions.innerHTML='<button class="btn-action-sm btn-success" onclick="printStoreItems(\''+safeStore+'\',\'both\')">طباعة قائمة المخزن (بالأسعار)</button><button class="btn-action-sm btn-blue" onclick="printStoreItems(\''+safeStore+'\',\'buy\')">طباعة بسعر الشراء</button><button class="btn-action-sm btn-primary" onclick="printStoreItems(\''+safeStore+'\',\'sell\')">طباعة بسعر البيع</button><button class="btn-action-sm btn-gold" onclick="printStoreItems(\''+safeStore+'\',\'none\')">طباعة بدون أسعار</button>';let closeBtn=document.querySelector('#generalLogModal button[onclick*="generalLogModal"]');if(closeBtn)closeBtn.insertAdjacentElement('beforebegin',actions);document.getElementById('generalLogModal').style.display='flex';}
 function printStoreItems(storeName,mode='both'){storeName=decodeURIComponent(storeName);let list=(cachedInventory||[]).filter(i=>(i.storeName||'مخزن المحل الرئيسي')===storeName);let totalQty=list.reduce((n,x)=>n+Number(x.qty||0),0),buyTotal=list.reduce((n,x)=>n+Number(x.qty||0)*Number(x.buyPrice||0),0),sellTotal=list.reduce((n,x)=>n+Number(x.qty||0)*Number(x.sellPrice||0),0);let cols='<th>م</th><th>كود الصنف</th><th>اسم الصنف</th><th>الكمية</th>';if(mode==='buy'||mode==='both')cols+='<th>سعر الشراء</th>';if(mode==='sell'||mode==='both')cols+='<th>سعر البيع</th>';let rows=list.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escSupplier(x.barcode||x.code||'—')+'</td><td>'+escSupplier(x.name||'')+'</td><td>'+Number(x.qty||0)+'</td>'+(mode==='buy'||mode==='both'?'<td>'+Number(x.buyPrice||0).toFixed(2)+' ج.م</td>':'')+(mode==='sell'||mode==='both'?'<td>'+Number(x.sellPrice||0).toFixed(2)+' ج.م</td>':'')+'</tr>').join('');let totals='<div class="summary">إجمالي الكمية: '+totalQty+' صنف/قطعة';if(mode==='buy'||mode==='both')totals+=' | إجمالي قيمة الشراء: '+buyTotal.toFixed(2)+' ج.م';if(mode==='sell'||mode==='both')totals+=' | إجمالي قيمة البيع: '+sellTotal.toFixed(2)+' ج.م';totals+='</div>';let body='<div class="summary">المخزن: '+escSupplier(storeName)+' | عدد الأصناف: '+list.length+'</div>'+totals+'<table><thead><tr>'+cols+'</tr></thead><tbody>'+rows+'</tbody></table>';let titles={both:'قائمة المخزن بالأسعار',buy:'قائمة المخزن بسعر الشراء',sell:'قائمة المخزن بسعر البيع',none:'قائمة المخزن بدون أسعار'};printHtmlReport((titles[mode]||titles.both)+': '+storeName,body);} 
-function supplierAccountStatement(id){let sup=supplierRead('suppliers_list').find(x=>x.id===id);if(!sup)return;let from=prompt('من تاريخ (YYYY-MM-DD) — اتركه فارغاً لعرض كل الفترات','');if(from===null)return;let to=prompt('إلى تاريخ (YYYY-MM-DD) — اتركه فارغاً حتى اليوم','');if(to===null)return;let start=from?new Date(from+'T00:00:00'):new Date('2000-01-01T00:00:00'),end=to?new Date(to+'T23:59:59'):new Date();if(isNaN(start)||isNaN(end)||start>end){alert('صيغة التاريخ غير صحيحة أو الفترة غير سليمة. استخدم YYYY-MM-DD.');return;}let events=[];supplierRead('supplier_issue_orders').filter(o=>o.supplierId===id).forEach(o=>{let d=new Date(o.date);if(d>=start&&d<=end)events.push({date:o.date,type:'توريد',desc:(o.lines||[]).map(l=>l.name+' × '+l.qty).join('، '),debit:Number(o.total||0),credit:0,ref:o.orderNo});if(Number(o.paid||0)>0){let payDate=(supplierRead('supplier_ledger').filter(l=>l.supplierId===id&&l.orderNo===o.orderNo&&l.type==='سداد'));payDate.forEach(p=>{let pd=new Date(p.date);if(pd>=start&&pd<=end)events.push({date:p.date,type:'سداد',desc:p.notes||'سداد مورد',debit:0,credit:Number(p.value||0),ref:o.orderNo});});}});supplierRead('supplier_returns').filter(r=>r.supplierId===id).forEach(r=>{let d=new Date(r.date);if(d>=start&&d<=end)events.push({date:r.date,type:r.type||'مرتجع',desc:(r.itemName||'')+' × '+r.qty,debit:0,credit:Number(r.value||0),ref:r.id});});events.sort((a,b)=>a.date.localeCompare(b.date));let running=0;let rows=events.map((e,i)=>{running+=e.debit-e.credit;return `<tr><td>${i+1}</td><td>${new Date(e.date).toLocaleDateString('ar-EG')}</td><td>${escSupplier(e.ref)}</td><td>${escSupplier(e.type)}</td><td>${escSupplier(e.desc)}</td><td>${e.debit.toFixed(2)}</td><td>${e.credit.toFixed(2)}</td><td>${running.toFixed(2)}</td></tr>`}).join('');let totals=events.reduce((a,e)=>({debit:a.debit+e.debit,credit:a.credit+e.credit}),{debit:0,credit:0});let body=`<div class="summary">المورد: ${escSupplier(sup.name)} | الكود: ${escSupplier(sup.code||'')} | من ${escSupplier(from||'بداية التعامل')} إلى ${escSupplier(to||new Date().toISOString().slice(0,10))}<br>إجمالي التوريدات: ${totals.debit.toFixed(2)} ج.م | إجمالي السداد والمرتجعات: ${totals.credit.toFixed(2)} ج.م | صافي الفترة: ${(totals.debit-totals.credit).toFixed(2)} ج.م</div><table><thead><tr><th>م</th><th>التاريخ</th><th>رقم المرجع</th><th>نوع الحركة</th><th>البيان / الصنف</th><th>مدين</th><th>دائن</th><th>الرصيد التراكمي</th></tr></thead><tbody>${rows||'<tr><td colspan="8">لا توجد حركات في الفترة المحددة</td></tr>'}</tbody></table>`;printHtmlReport('كشف حساب المورد',body);}
+async function supplierAccountStatement(id){let sup=supplierRead('suppliers_list').find(x=>x.id===id);if(!sup)return;let from=await window.__hesabatPrompt('من تاريخ (YYYY-MM-DD) — اتركه فارغاً لعرض كل الفترات','');if(from===null)return;let to=await window.__hesabatPrompt('إلى تاريخ (YYYY-MM-DD) — اتركه فارغاً حتى اليوم','');if(to===null)return;let start=from?new Date(from+'T00:00:00'):new Date('2000-01-01T00:00:00'),end=to?new Date(to+'T23:59:59'):new Date();if(isNaN(start)||isNaN(end)||start>end){window.__hesabatAlert('صيغة التاريخ غير صحيحة أو الفترة غير سليمة. استخدم YYYY-MM-DD.');return;}let events=[];supplierRead('supplier_issue_orders').filter(o=>o.supplierId===id).forEach(o=>{let d=new Date(o.date);if(d>=start&&d<=end)events.push({date:o.date,type:'توريد',desc:(o.lines||[]).map(l=>l.name+' × '+l.qty).join('، '),debit:Number(o.total||0),credit:0,ref:o.orderNo});if(Number(o.paid||0)>0){let payDate=(supplierRead('supplier_ledger').filter(l=>l.supplierId===id&&l.orderNo===o.orderNo&&l.type==='سداد'));payDate.forEach(p=>{let pd=new Date(p.date);if(pd>=start&&pd<=end)events.push({date:p.date,type:'سداد',desc:p.notes||'سداد مورد',debit:0,credit:Number(p.value||0),ref:o.orderNo});});}});supplierRead('supplier_returns').filter(r=>r.supplierId===id).forEach(r=>{let d=new Date(r.date);if(d>=start&&d<=end)events.push({date:r.date,type:r.type||'مرتجع',desc:(r.itemName||'')+' × '+r.qty,debit:0,credit:Number(r.value||0),ref:r.id});});events.sort((a,b)=>a.date.localeCompare(b.date));let running=0;let rows=events.map((e,i)=>{running+=e.debit-e.credit;return `<tr><td>${i+1}</td><td>${new Date(e.date).toLocaleDateString('ar-EG')}</td><td>${escSupplier(e.ref)}</td><td>${escSupplier(e.type)}</td><td>${escSupplier(e.desc)}</td><td>${e.debit.toFixed(2)}</td><td>${e.credit.toFixed(2)}</td><td>${running.toFixed(2)}</td></tr>`}).join('');let totals=events.reduce((a,e)=>({debit:a.debit+e.debit,credit:a.credit+e.credit}),{debit:0,credit:0});let body=`<div class="summary">المورد: ${escSupplier(sup.name)} | الكود: ${escSupplier(sup.code||'')} | من ${escSupplier(from||'بداية التعامل')} إلى ${escSupplier(to||new Date().toISOString().slice(0,10))}<br>إجمالي التوريدات: ${totals.debit.toFixed(2)} ج.م | إجمالي السداد والمرتجعات: ${totals.credit.toFixed(2)} ج.م | صافي الفترة: ${(totals.debit-totals.credit).toFixed(2)} ج.م</div><table><thead><tr><th>م</th><th>التاريخ</th><th>رقم المرجع</th><th>نوع الحركة</th><th>البيان / الصنف</th><th>مدين</th><th>دائن</th><th>الرصيد التراكمي</th></tr></thead><tbody>${rows||'<tr><td colspan="8">لا توجد حركات في الفترة المحددة</td></tr>'}</tbody></table>`;printHtmlReport('كشف حساب المورد',body);}
 function findSupplierReturnItem(){let q=(document.getElementById('supplierReturnItem')?.value||'').trim().toLocaleLowerCase('ar'),it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLocaleLowerCase('ar')===q||String(x.name||'').toLocaleLowerCase('ar')===q);let n=document.getElementById('supplierReturnItemName');if(n)n.value=it?.name||'';}
 function renderSupplierReturnOptions(){let d=document.getElementById('supplierReturnOptions');if(d)d.innerHTML=(cachedInventory||[]).map(x=>`<option value="${escSupplier(x.barcode||x.code||'')}">${escSupplier(x.name)}</option><option value="${escSupplier(x.name)}">${escSupplier(x.barcode||x.code||'')}</option>`).join('');}
 function toggleKmValidityField() {
@@ -2695,13 +2780,13 @@ function toggleKmValidityField() {
       const supplierId = document.getElementById('itemSupplier')?.value || '';
       const supplierName = (JSON.parse(localStorage.getItem('suppliers_list')||'[]').find(x=>x.id===supplierId)||{}).name || '';
       const expiryDate = '';
-      const wantsKmValidity = confirm('هل تريد إضافة صلاحية بالكيلومتر للمنتج؟');
+      const wantsKmValidity = await window.__hesabatConfirm('هل تريد إضافة صلاحية بالكيلومتر للمنتج؟');
       let kmInputValue = document.getElementById('itemKmValidity').value;
-      if (wantsKmValidity && !kmInputValue) kmInputValue = prompt('أدخل صلاحية المنتج بالكيلومتر:','5000');
+      if (wantsKmValidity && !kmInputValue) kmInputValue = await window.__hesabatPrompt('أدخل صلاحية المنتج بالكيلومتر:','5000');
       const kmValidity = wantsKmValidity ? (parseInt(kmInputValue, 10) || 0) : 0;
-      if (wantsKmValidity && kmValidity <= 0) { alert('أدخل صلاحية المنتج بالكيلومتر.'); return; }
+      if (wantsKmValidity && kmValidity <= 0) { window.__hesabatAlert('أدخل صلاحية المنتج بالكيلومتر.'); return; }
       if (categoryNeedsKm(category) && kmValidity <= 0) {
-        alert('أدخل صلاحية المنتج بالكيلومتر لهذا القسم.'); return;
+        window.__hesabatAlert('أدخل صلاحية المنتج بالكيلومتر لهذا القسم.'); return;
       }
 
       let existingItem = cachedInventory.find(i => 
@@ -2710,7 +2795,7 @@ function toggleKmValidityField() {
       );
 
       if (existingItem) {
-        alert(`تنبيه: هذا الصنف موجود بالفعل! سيتم فتح شاشة التعديل لتحديث بياناته.`);
+        window.__hesabatAlert(`تنبيه: هذا الصنف موجود بالفعل! سيتم فتح شاشة التعديل لتحديث بياناته.`);
         openEditItemModal(existingItem.id, existingItem.name, existingItem.qty, existingItem.buyPrice, existingItem.sellPrice, existingItem.installationFee, existingItem.category, existingItem.storeName, existingItem.withdrawCount, existingItem.kmValidity);
         return;
       }
@@ -2719,7 +2804,7 @@ function toggleKmValidityField() {
         storeName, category, name, barcode, serialNumber: document.getElementById('itemSerialNumber')?.value || ('NON-SN-'+Date.now()), qty, previousQty: qty, soldQty: 0, buyPrice, sellPrice, installationFee, kmValidity, expiryDate, brand, origin, supplierId, supplierName, withdrawCount: 0
       });
 
-      alert("تم حفظ الصنف بنجاح!");
+      window.__hesabatAlert("تم حفظ الصنف بنجاح!");
       supplierRegistrationPending = false;
       
       // تفريغ حقول الإدخال والعودة التلقائية لحقل اسم الصنف لتسهيل إضافة صنف جديد
@@ -2865,7 +2950,7 @@ function toggleKmValidityField() {
         });
       }
 
-      alert("تم تحديث بيانات الصنف بنجاح!");
+      window.__hesabatAlert("تم تحديث بيانات الصنف بنجاح!");
       closeEditModal();
       loadInventoryData();
     }
@@ -3053,18 +3138,18 @@ async function saveSupplierRecord(e){
   e.preventDefault();
   const name=(document.getElementById('supplierName')?.value||'').trim();
   if(!name)return;
-  if(!db){alert('Firebase غير متصل. لم يتم حفظ البيانات.');return;}
+  if(!db){window.__hesabatAlert('Firebase غير متصل. لم يتم حفظ البيانات.');return;}
   try{
     const snap=await supplierTimeout(db.collection('suppliers').get(),'تحميل دليل الموردين');
     const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));
-    if(rows.some(x=>x.active!==false&&normalizeSupplierName(x.name)===normalizeSupplierName(name))){alert('اسم المورد أو التاجر مسجل بالفعل.');return;}
+    if(rows.some(x=>x.active!==false&&normalizeSupplierName(x.name)===normalizeSupplierName(name))){window.__hesabatAlert('اسم المورد أو التاجر مسجل بالفعل.');return;}
     const stamp=Date.now(),id='sup_'+stamp,code='SUP-'+String(stamp).slice(-8);
     const x={id,code,name,phone:normalizeEgyptMobile(document.getElementById('supplierPhone')?.value||''),section:document.getElementById('supplierSection')?.value.trim()||'',address:document.getElementById('supplierAddress')?.value.trim()||'',notes:document.getElementById('supplierNotes')?.value.trim()||'',accountType:'مورد',type:'supplier',active:true,balance:0,createdAt:new Date().toISOString()};
     const copy={...x};delete copy.id;await supplierTimeout(db.collection('suppliers').doc(id).set(copy),'حفظ المورد');
     rows.push(x);localStorage.setItem('suppliers_list',JSON.stringify(rows));
     e.target.reset();refreshSupplierSelects();renderSupplierRecords();
-    alert('تم حفظ بيانات المورد على Firebase وربطها بصفحة الحسابات.');
-  }catch(err){console.error('Supplier save error:',err);alert('تعذر حفظ المورد على السيرفر: '+(err.message||err));}
+    window.__hesabatAlert('تم حفظ بيانات المورد على Firebase وربطها بصفحة الحسابات.');
+  }catch(err){console.error('Supplier save error:',err);window.__hesabatAlert('تعذر حفظ المورد على السيرفر: '+(err.message||err));}
 }
 async function loadSupplierRecords(){
   if(!db){refreshSupplierSelects();renderSupplierRecords();return supplierRead('suppliers_list');}
@@ -3079,30 +3164,30 @@ async function loadSupplierRecords(){
 document.addEventListener('DOMContentLoaded',()=>{loadSupplierRecords();});
 function supplierTotals(x){let orders=supplierRead('supplier_issue_orders').filter(o=>o.supplierId===x.id),returns=supplierRead('supplier_returns').filter(r=>r.supplierId===x.id);let gross=orders.reduce((n,o)=>n+Number(o.total||0),0),paid=orders.reduce((n,o)=>n+Number(o.paid||0),0),ret=returns.reduce((n,r)=>n+Number(r.value||0),0),pieces=orders.reduce((n,o)=>n+(o.lines||[]).reduce((m,l)=>m+Number(l.qty||0),0),0)-returns.reduce((n,r)=>n+Number(r.qty||0),0);return {gross,paid,due:Math.max(0,gross-paid-ret),pieces,returns:ret};}
 function renderSupplierRecords(){const a=supplierRead('suppliers_list'),q=(document.getElementById('supplierSearch')?.value||'').toLowerCase(),tb=document.getElementById('supplierRows');if(!tb)return;tb.innerHTML=a.filter(x=>[x.code,x.name,x.phone,x.section,x.address].join(' ').toLowerCase().includes(q)).map(x=>{let t=supplierTotals(x);return `<tr style="${x.active===false?'opacity:.68;background:#f1f5f9':''}"><td>${escSupplier(x.code||'')}</td><td>${escSupplier(x.name)} ${x.active===false?'<span class=\"alert-badge\">مؤرشف</span>':''}</td><td>${escSupplier(x.phone)}</td><td>${escSupplier(x.section)}</td><td>${escSupplier(x.address)}</td><td>${t.gross.toFixed(2)} ج.م</td><td>${t.paid.toFixed(2)} ج.م</td><td>${t.due.toFixed(2)} ج.م</td><td>${t.pieces}</td><td>${escSupplier(x.notes)}</td><td><button class="btn-action-sm btn-blue" onclick="editSupplier('${x.id}')">تعديل</button> <button class="btn-action-sm btn-purple" onclick="showSupplierItems('${x.id}')">أصنافي / طباعة</button> <button class="btn-action-sm btn-primary" onclick="supplierAccountStatement('${x.id}')">كشف حساب بالفترة</button> <button class="btn-action-sm btn-success" onclick="supplierWhatsApp('${x.id}')">واتساب</button> <button class="btn-action-sm btn-danger" onclick="deleteSupplier('${x.id}')"><i class="fa-solid fa-trash"></i> حذف التاجر</button></td></tr>`}).join('')||'<tr><td colspan="11">لا توجد بيانات</td></tr>';}
-async function editSupplier(id){let a=supplierRead('suppliers_list'),x=a.find(y=>String(y.id)===String(id));if(!x)return;if(x.active===false){alert('الحساب مؤرشف. استعده من إدارة الموردين أولاً.');return;}let name=prompt('اسم المورد / التاجر',x.name);if(name===null)return;name=name.trim();if(!name){alert('الاسم مطلوب');return;}if(a.some(y=>String(y.id)!==String(id)&&y.active!==false&&normalizeSupplierName(y.name)===normalizeSupplierName(name))){alert('هذا الاسم مسجل لحساب آخر.');return;}const updated={...x,name,phone:prompt('الهاتف',x.phone||'')??x.phone,section:prompt('القسم',x.section||'')??x.section,address:prompt('العنوان',x.address||'')??x.address,notes:prompt('ملاحظات',x.notes||'')??x.notes,updatedAt:new Date().toISOString()};try{if(!db)throw new Error('Firebase غير متصل');const copy={...updated};delete copy.id;await supplierTimeout(db.collection('suppliers').doc(String(id)).set(copy,{merge:true}),'تعديل بيانات المورد');localStorage.setItem('suppliers_list',JSON.stringify(a.map(y=>String(y.id)===String(id)?updated:y)));refreshSupplierSelects();renderSupplierRecords();alert('تم تحديث بيانات الحساب على السيرفر.');}catch(err){alert('تعذر تحديث الحساب على السيرفر: '+(err.message||err));}}
+async function editSupplier(id){let a=supplierRead('suppliers_list'),x=a.find(y=>String(y.id)===String(id));if(!x)return;if(x.active===false){window.__hesabatAlert('الحساب مؤرشف. استعده من إدارة الموردين أولاً.');return;}let name=await window.__hesabatPrompt('اسم المورد / التاجر',x.name);if(name===null)return;name=name.trim();if(!name){window.__hesabatAlert('الاسم مطلوب');return;}if(a.some(y=>String(y.id)!==String(id)&&y.active!==false&&normalizeSupplierName(y.name)===normalizeSupplierName(name))){window.__hesabatAlert('هذا الاسم مسجل لحساب آخر.');return;}const updated={...x,name,phone:await window.__hesabatPrompt('الهاتف',x.phone||'')??x.phone,section:await window.__hesabatPrompt('القسم',x.section||'')??x.section,address:await window.__hesabatPrompt('العنوان',x.address||'')??x.address,notes:await window.__hesabatPrompt('ملاحظات',x.notes||'')??x.notes,updatedAt:new Date().toISOString()};try{if(!db)throw new Error('Firebase غير متصل');const copy={...updated};delete copy.id;await supplierTimeout(db.collection('suppliers').doc(String(id)).set(copy,{merge:true}),'تعديل بيانات المورد');localStorage.setItem('suppliers_list',JSON.stringify(a.map(y=>String(y.id)===String(id)?updated:y)));refreshSupplierSelects();renderSupplierRecords();window.__hesabatAlert('تم تحديث بيانات الحساب على السيرفر.');}catch(err){window.__hesabatAlert('تعذر تحديث الحساب على السيرفر: '+(err.message||err));}}
 async function deleteSupplier(id){
  const supplier=supplierRead('suppliers_list').find(x=>String(x.id)===String(id));if(!supplier)return;
- const choice=prompt('اختر طريقة التعامل مع «'+supplier.name+'»:\n1 - حذف نهائي من السيرفر (حذف سجل المورد فقط مع بقاء الحركات التاريخية).\n2 - أرشفة المورد على السيرفر (يمكن استعادته لاحقًا).\nاكتب 1 أو 2:','2');
- if(choice===null)return;if(choice!=='1'&&choice!=='2'){alert('اختيار غير صحيح. اكتب 1 أو 2.');return;}
- if(!db){alert('Firebase غير متصل. لم يتم تنفيذ أي تغيير.');return;}
- if(!confirm(choice==='1'?'تأكيد الحذف النهائي للمورد «'+supplier.name+'»؟ لن يمكن استعادته، وستظل الفواتير والحركات التاريخية محفوظة.':'تأكيد أرشفة المورد «'+supplier.name+'»؟ سيظل محفوظًا على السيرفر ويمكن استعادته.'))return;
- try{const ref=db.collection('suppliers').doc(String(id));if(choice==='1'){await supplierTimeout(ref.delete(),'حذف المورد نهائيًا');localStorage.setItem('suppliers_list',JSON.stringify(supplierRead('suppliers_list').filter(x=>String(x.id)!==String(id))));alert('تم حذف سجل المورد نهائيًا من السيرفر. الفواتير والمدفوعات وحركات المخزن التاريخية لم تُحذف.');}else{const copy={...supplier,active:false,archived:true,deletedAt:new Date().toISOString(),status:'مؤرشف'};delete copy.id;await supplierTimeout(ref.set(copy,{merge:true}),'أرشفة المورد');localStorage.setItem('suppliers_list',JSON.stringify(supplierRead('suppliers_list').map(x=>String(x.id)===String(id)?{...x,active:false,archived:true,status:'مؤرشف'}:x)));alert('تمت أرشفة المورد على السيرفر ويمكن استعادته لاحقًا.');}refreshSupplierSelects();renderSupplierRecords();}catch(err){console.error(err);alert('تعذر تنفيذ العملية على Firebase: '+(err.message||err));}
+ const choice=await window.__hesabatPrompt('اختر طريقة التعامل مع «'+supplier.name+'»:\n1 - حذف نهائي من السيرفر (حذف سجل المورد فقط مع بقاء الحركات التاريخية).\n2 - أرشفة المورد على السيرفر (يمكن استعادته لاحقًا).\nاكتب 1 أو 2:','2');
+ if(choice===null)return;if(choice!=='1'&&choice!=='2'){window.__hesabatAlert('اختيار غير صحيح. اكتب 1 أو 2.');return;}
+ if(!db){window.__hesabatAlert('Firebase غير متصل. لم يتم تنفيذ أي تغيير.');return;}
+ if(!await window.__hesabatConfirm(choice==='1'?'تأكيد الحذف النهائي للمورد «'+supplier.name+'»؟ لن يمكن استعادته، وستظل الفواتير والحركات التاريخية محفوظة.':'تأكيد أرشفة المورد «'+supplier.name+'»؟ سيظل محفوظًا على السيرفر ويمكن استعادته.'))return;
+ try{const ref=db.collection('suppliers').doc(String(id));if(choice==='1'){await supplierTimeout(ref.delete(),'حذف المورد نهائيًا');localStorage.setItem('suppliers_list',JSON.stringify(supplierRead('suppliers_list').filter(x=>String(x.id)!==String(id))));window.__hesabatAlert('تم حذف سجل المورد نهائيًا من السيرفر. الفواتير والمدفوعات وحركات المخزن التاريخية لم تُحذف.');}else{const copy={...supplier,active:false,archived:true,deletedAt:new Date().toISOString(),status:'مؤرشف'};delete copy.id;await supplierTimeout(ref.set(copy,{merge:true}),'أرشفة المورد');localStorage.setItem('suppliers_list',JSON.stringify(supplierRead('suppliers_list').map(x=>String(x.id)===String(id)?{...x,active:false,archived:true,status:'مؤرشف'}:x)));window.__hesabatAlert('تمت أرشفة المورد على السيرفر ويمكن استعادته لاحقًا.');}refreshSupplierSelects();renderSupplierRecords();}catch(err){console.error(err);window.__hesabatAlert('تعذر تنفيذ العملية على Firebase: '+(err.message||err));}
 }
 
 
-function supplierWhatsApp(id){let x=supplierRead('suppliers_list').find(y=>y.id===id);if(!x||!x.phone){alert('أضف رقم هاتف المورد أولاً');return;}let t=supplierTotals(x),msg=`مرحباً ${x.name}، كود المورد: ${x.code||''}. إجمالي التعامل: ${t.gross.toFixed(2)} ج.م، إجمالي المدفوع: ${t.paid.toFixed(2)} ج.م، المستحق: ${t.due.toFixed(2)} ج.م. للاستعلام عن كشف الحساب يرجى التواصل مع مركز أوتو نون.`;window.open('https://wa.me/'+egyptWhatsAppNumber(x.phone)+'?text='+encodeURIComponent(msg),'_blank');}
+function supplierWhatsApp(id){let x=supplierRead('suppliers_list').find(y=>y.id===id);if(!x||!x.phone){window.__hesabatAlert('أضف رقم هاتف المورد أولاً');return;}let t=supplierTotals(x),msg=`مرحباً ${x.name}، كود المورد: ${x.code||''}. إجمالي التعامل: ${t.gross.toFixed(2)} ج.م، إجمالي المدفوع: ${t.paid.toFixed(2)} ج.م، المستحق: ${t.due.toFixed(2)} ج.م. للاستعلام عن كشف الحساب يرجى التواصل مع مركز أوتو نون.`;window.open('https://wa.me/'+egyptWhatsAppNumber(x.phone)+'?text='+encodeURIComponent(msg),'_blank');}
 function renderSupplierItemOptions(){let d=document.getElementById('supplierInventoryOptions');if(!d)return;const seen=new Set();d.innerHTML=(cachedInventory||[]).filter(x=>{const k=String(x.id||x.barcode||x.name);if(seen.has(k))return false;seen.add(k);return true;}).map(x=>`<option value="${escSupplier(x.name)}">${escSupplier(x.barcode||x.code||'')}</option><option value="${escSupplier(x.barcode||x.code||'')}">${escSupplier(x.name)}</option>`).join('');}
 function findSupplyInventoryItem(){let q=document.getElementById('supplyItem').value.trim().toLowerCase(),it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q||String(x.name||'').toLowerCase()===q);document.getElementById('supplyItemName').value=it?.name||'';document.getElementById('supplyBarcode').value=it?.barcode||it?.code||'';if(!it&&q.length>=3){document.getElementById('supplyItemName').value='غير مسجل - استخدم تسجيل صنف جديد';}}
-function openNewSupplyItem(){let q=document.getElementById('supplyItem').value.trim();if(!q){alert('اكتب كود الصنف أو اسمه أولاً');return;}let it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase());if(it){alert('الصنف موجود بالفعل: '+it.name+' - الكود '+(it.barcode||it.code||'غير محدد'));document.getElementById('supplyItemName').value=it.name;document.getElementById('supplyBarcode').value=it.barcode||it.code||'';return;}document.getElementById('itemSub').classList.add('show');document.getElementById('itemName').value=q;document.getElementById('itemBarcode').value=/^[A-Za-z0-9_-]+$/.test(q)?q:'';if(!document.getElementById('itemBarcode').value)generateRandomBarcode();let sid=document.getElementById('supplySupplier').value;if(sid)document.getElementById('itemSupplier').value=sid;supplierRegistrationPending=true;document.getElementById('itemQty').value=0;document.getElementById('itemMinQty').value=2;document.getElementById('itemBuyPrice').value=document.getElementById('supplyPrice').value||0;document.getElementById('itemName').focus();alert('تم نقل بيانات البحث إلى تسجيل صنف جديد. راجع الاسم والكود ثم احفظ الصنف، وبعدها ارجع لإذن التوريد.');}
+function openNewSupplyItem(){let q=document.getElementById('supplyItem').value.trim();if(!q){window.__hesabatAlert('اكتب كود الصنف أو اسمه أولاً');return;}let it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase());if(it){window.__hesabatAlert('الصنف موجود بالفعل: '+it.name+' - الكود '+(it.barcode||it.code||'غير محدد'));document.getElementById('supplyItemName').value=it.name;document.getElementById('supplyBarcode').value=it.barcode||it.code||'';return;}document.getElementById('itemSub').classList.add('show');document.getElementById('itemName').value=q;document.getElementById('itemBarcode').value=/^[A-Za-z0-9_-]+$/.test(q)?q:'';if(!document.getElementById('itemBarcode').value)generateRandomBarcode();let sid=document.getElementById('supplySupplier').value;if(sid)document.getElementById('itemSupplier').value=sid;supplierRegistrationPending=true;document.getElementById('itemQty').value=0;document.getElementById('itemMinQty').value=2;document.getElementById('itemBuyPrice').value=document.getElementById('supplyPrice').value||0;document.getElementById('itemName').focus();window.__hesabatAlert('تم نقل بيانات البحث إلى تسجيل صنف جديد. راجع الاسم والكود ثم احفظ الصنف، وبعدها ارجع لإذن التوريد.');}
 function supplierEnterNav(e){if(e.key!=='Enter')return;e.preventDefault();let ids=['supplyItem','supplyQty','supplyPrice'],i=ids.indexOf(e.target.id);if(e.target.id==='supplyItem'){findSupplyInventoryItem();document.getElementById('supplyQty').focus();}else if(i>=0&&i<ids.length-1)document.getElementById(ids[i+1]).focus();else addSupplyLine();}
-function addSupplyLine(){let sid=document.getElementById('supplySupplier').value,sup=supplierRead('suppliers_list').find(x=>x.id===sid),q=document.getElementById('supplyItem').value.trim(),it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase()),qty=Number(supplyQty.value),price=Number(supplyPrice.value);if(!sup||!q||qty<1||price<0){alert('اختر المورد وابحث عن الصنف وأدخل الكمية والسعر');return;}if(!it){openNewSupplyItem();return;}let barcode=it.barcode||it.code||'';const duplicate=supplierDraftLines.find(x=>x.supplierId===sid&&(x.itemId===it.id||(x.code&&x.code===barcode)||String(x.name).trim().toLowerCase()===String(it.name).trim().toLowerCase()));if(duplicate){duplicate.qty+=qty;duplicate.price=price;duplicate.total=duplicate.qty*price;}else supplierDraftLines.push({supplierId:sid,supplierName:sup.name,itemId:it.id,code:barcode,name:it.name,barcode,qty,price,total:qty*price});document.getElementById('supplyItem').value='';document.getElementById('supplyItemName').value='';document.getElementById('supplyBarcode').value='';supplyQty.value='';supplyPrice.value='';renderSupplyDraft();document.getElementById('supplyItem').focus();}
+function addSupplyLine(){let sid=document.getElementById('supplySupplier').value,sup=supplierRead('suppliers_list').find(x=>x.id===sid),q=document.getElementById('supplyItem').value.trim(),it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase()),qty=Number(supplyQty.value),price=Number(supplyPrice.value);if(!sup||!q||qty<1||price<0){window.__hesabatAlert('اختر المورد وابحث عن الصنف وأدخل الكمية والسعر');return;}if(!it){openNewSupplyItem();return;}let barcode=it.barcode||it.code||'';const duplicate=supplierDraftLines.find(x=>x.supplierId===sid&&(x.itemId===it.id||(x.code&&x.code===barcode)||String(x.name).trim().toLowerCase()===String(it.name).trim().toLowerCase()));if(duplicate){duplicate.qty+=qty;duplicate.price=price;duplicate.total=duplicate.qty*price;}else supplierDraftLines.push({supplierId:sid,supplierName:sup.name,itemId:it.id,code:barcode,name:it.name,barcode,qty,price,total:qty*price});document.getElementById('supplyItem').value='';document.getElementById('supplyItemName').value='';document.getElementById('supplyBarcode').value='';supplyQty.value='';supplyPrice.value='';renderSupplyDraft();document.getElementById('supplyItem').focus();}
 function renderSupplyDraft(){document.getElementById('supplyDraftList').innerHTML='<table><thead><tr><th>الكود</th><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody>'+supplierDraftLines.map((x,i)=>`<tr><td>${escSupplier(x.code)}</td><td>${escSupplier(x.name)}</td><td>${x.qty}</td><td>${x.price}</td><td>${x.total.toFixed(2)}</td><td><button type="button" class="btn-action-sm btn-danger" onclick="removeSupplyLine(${i})">حذف</button></td></tr>`).join('')+'</tbody></table><b>إجمالي التوريد: '+supplierDraftLines.reduce((n,x)=>n+x.total,0).toFixed(2)+' ج.م</b>';}
 function removeSupplyLine(i){supplierDraftLines.splice(i,1);renderSupplyDraft();}
 async function persistInventoryQty(item,qty,price,supplier){let data={...item,qty:Number(item.qty||0)+qty,buyPrice:price,supplierId:supplier.id,supplierName:supplier.name};if(!useLocalFallback&&db&&item.id&&!String(item.id).startsWith('local_')){let id=data.id;delete data.id;await db.collection('inventory').doc(id).update(data);data.id=id;}else{let arr=supplierRead('inventory'),idx=arr.findIndex(x=>x.id===item.id);if(idx>=0)arr[idx]=data;else arr.push(data);supplierWrite('inventory',arr);}return data;}
-async function createSupplierIssueOrder(){if(!supplierDraftLines.length){alert('أضف أصنافاً مسجلة إلى التوريد أولاً');return;}let sid=document.getElementById('supplySupplier').value,lines=supplierDraftLines.filter(x=>x.supplierId===sid);if(!lines.length){alert('كل إذن توريد لمورد واحد فقط');return;}let sup=supplierRead('suppliers_list').find(x=>x.id===sid);if(!sup)return;let id='SUP-'+Date.now(),total=lines.reduce((n,x)=>n+x.total,0),o={id,orderNo:id,supplierId:sid,supplierName:sup.name,lines:lines.map(x=>({...x})),total,paid:0,remaining:total,date:new Date().toISOString(),type:'توريد'};let orders=supplierRead('supplier_issue_orders');orders.push(o);supplierWrite('supplier_issue_orders',orders);try{for(const l of lines){let it=(cachedInventory||[]).find(x=>x.id===l.itemId);if(!it)continue;let updated=await persistInventoryQty(it,l.qty,l.price,sup);let idx=cachedInventory.findIndex(x=>x.id===updated.id);if(idx>=0)cachedInventory[idx]=updated;}}catch(err){alert('تم حفظ الإذن، لكن تعذر تحديث المخزن بالكامل: '+err.message);}let ledger=supplierRead('supplier_ledger');lines.forEach(l=>ledger.push({id:'LED-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),supplierId:sid,supplierName:sup.name,orderNo:id,type:'توريد',itemCode:l.code,itemName:l.name,qty:l.qty,value:l.total,date:o.date,notes:'إذن توريد'}));supplierWrite('supplier_ledger',ledger);await Promise.all(Object.values(__supplierSyncQueues));supplierDraftLines=[];renderSupplyDraft();renderSupplierOrders();renderSupplierRecords();await loadInventoryData();printSupplierOrder(id);}
+async function createSupplierIssueOrder(){if(!supplierDraftLines.length){window.__hesabatAlert('أضف أصنافاً مسجلة إلى التوريد أولاً');return;}let sid=document.getElementById('supplySupplier').value,lines=supplierDraftLines.filter(x=>x.supplierId===sid);if(!lines.length){window.__hesabatAlert('كل إذن توريد لمورد واحد فقط');return;}let sup=supplierRead('suppliers_list').find(x=>x.id===sid);if(!sup)return;let id='SUP-'+Date.now(),total=lines.reduce((n,x)=>n+x.total,0),o={id,orderNo:id,supplierId:sid,supplierName:sup.name,lines:lines.map(x=>({...x})),total,paid:0,remaining:total,date:new Date().toISOString(),type:'توريد'};let orders=supplierRead('supplier_issue_orders');orders.push(o);supplierWrite('supplier_issue_orders',orders);try{for(const l of lines){let it=(cachedInventory||[]).find(x=>x.id===l.itemId);if(!it)continue;let updated=await persistInventoryQty(it,l.qty,l.price,sup);let idx=cachedInventory.findIndex(x=>x.id===updated.id);if(idx>=0)cachedInventory[idx]=updated;}}catch(err){window.__hesabatAlert('تم حفظ الإذن، لكن تعذر تحديث المخزن بالكامل: '+err.message);}let ledger=supplierRead('supplier_ledger');lines.forEach(l=>ledger.push({id:'LED-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),supplierId:sid,supplierName:sup.name,orderNo:id,type:'توريد',itemCode:l.code,itemName:l.name,qty:l.qty,value:l.total,date:o.date,notes:'إذن توريد'}));supplierWrite('supplier_ledger',ledger);await Promise.all(Object.values(__supplierSyncQueues));supplierDraftLines=[];renderSupplyDraft();renderSupplierOrders();renderSupplierRecords();await loadInventoryData();printSupplierOrder(id);}
 function renderSupplierOrders(){let tb=document.getElementById('supplierOrderRows');if(!tb)return;let q=(document.getElementById('issueSearch')?.value||'').toLowerCase(),a=supplierRead('supplier_issue_orders');tb.innerHTML=a.filter(x=>(x.orderNo+' '+x.supplierName).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.orderNo}</td><td>${escSupplier(x.supplierName)}</td><td>${new Date(x.date).toLocaleDateString('ar-EG')}</td><td>${x.lines.map(l=>escSupplier(l.code)+' '+escSupplier(l.name)+' × '+l.qty).join('، ')}</td><td>${Number(x.total||0).toFixed(2)}</td><td>${Number(x.paid||0).toFixed(2)}</td><td>${Number(x.remaining||0).toFixed(2)}</td><td><button class="btn-action-sm btn-primary" onclick="printSupplierOrder('${x.id}')">طباعة</button></td></tr>`).join('')||'<tr><td colspan="8">لا توجد أذونات</td></tr>';}
-function supplierOrderPayment(id){let a=supplierRead('supplier_issue_orders'),x=a.find(y=>y.id===id);if(!x)return;let v=Number(prompt('قيمة الدفعة (المتبقي '+x.remaining+')',x.remaining));if(!Number.isFinite(v)||v<=0||v>x.remaining){alert('قيمة الدفع غير صحيحة');return;}x.paid=(x.paid||0)+v;x.remaining=Math.max(0,x.total-x.paid);supplierWrite('supplier_issue_orders',a);let ledger=supplierRead('supplier_ledger');ledger.push({id:'PAY-'+Date.now(),supplierId:x.supplierId,supplierName:x.supplierName,orderNo:x.orderNo,type:'سداد',value:v,date:new Date().toISOString(),notes:'دفعة على إذن التوريد'});supplierWrite('supplier_ledger',ledger);Promise.all(Object.values(__supplierSyncQueues)).then(()=>{renderSupplierOrders();renderSupplierRecords();}).catch(console.error);}
-function printSupplierOrder(id){let x=supplierRead('supplier_issue_orders').find(y=>y.id===id);if(!x)return;let w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة للطباعة');return;}w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إذن توريد ${escSupplier(x.orderNo)}</title><style>body{font-family:Tahoma,Arial;padding:25px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #444;padding:9px;text-align:right}th{background:#eee}.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #aaa;padding:12px}footer{display:flex;justify-content:space-between;margin-top:60px}</style></head><body><h1>مركز أوتو نون (NON)</h1><h2>إذن توريد مخزني</h2><div class="meta"><div>رقم الإذن: <b>${escSupplier(x.orderNo)}</b></div><div>التاريخ: ${new Date(x.date).toLocaleString('ar-EG')}</div><div>كود المورد: ${escSupplier((supplierRead('suppliers_list').find(z=>z.id===x.supplierId)||{}).code||'')}</div><div>اسم المورد: ${escSupplier(x.supplierName)}</div></div><table><thead><tr><th>م</th><th>كود الصنف / الباركود</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${x.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${escSupplier(l.code||l.barcode||'')}</td><td>${escSupplier(l.name)}</td><td>${l.qty}</td><td>${Number(l.price).toFixed(2)}</td><td>${Number(l.total).toFixed(2)}</td></tr>`).join('')}</tbody></table><h3>الإجمالي: ${Number(x.total).toFixed(2)} ج.م | المدفوع: ${Number(x.paid||0).toFixed(2)} ج.م | المستحق: ${Number(x.remaining||0).toFixed(2)} ج.م</h3><footer><span>توقيع المورد: ...................</span><span>أمين المخزن: ...................</span><span>اعتماد الإدارة: ...................</span></footer><script>window.onload=()=>window.print()<\/script>
+async function supplierOrderPayment(id){let a=supplierRead('supplier_issue_orders'),x=a.find(y=>y.id===id);if(!x)return;let v=Number(await window.__hesabatPrompt('قيمة الدفعة (المتبقي '+x.remaining+')',x.remaining));if(!Number.isFinite(v)||v<=0||v>x.remaining){window.__hesabatAlert('قيمة الدفع غير صحيحة');return;}x.paid=(x.paid||0)+v;x.remaining=Math.max(0,x.total-x.paid);supplierWrite('supplier_issue_orders',a);let ledger=supplierRead('supplier_ledger');ledger.push({id:'PAY-'+Date.now(),supplierId:x.supplierId,supplierName:x.supplierName,orderNo:x.orderNo,type:'سداد',value:v,date:new Date().toISOString(),notes:'دفعة على إذن التوريد'});supplierWrite('supplier_ledger',ledger);Promise.all(Object.values(__supplierSyncQueues)).then(()=>{renderSupplierOrders();renderSupplierRecords();}).catch(console.error);}
+function printSupplierOrder(id){let x=supplierRead('supplier_issue_orders').find(y=>y.id===id);if(!x)return;let w=window.open('','_blank');if(!w){window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة للطباعة');return;}w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إذن توريد ${escSupplier(x.orderNo)}</title><style>body{font-family:Tahoma,Arial;padding:25px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #444;padding:9px;text-align:right}th{background:#eee}.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #aaa;padding:12px}footer{display:flex;justify-content:space-between;margin-top:60px}</style></head><body><h1>مركز أوتو نون (NON)</h1><h2>إذن توريد مخزني</h2><div class="meta"><div>رقم الإذن: <b>${escSupplier(x.orderNo)}</b></div><div>التاريخ: ${new Date(x.date).toLocaleString('ar-EG')}</div><div>كود المورد: ${escSupplier((supplierRead('suppliers_list').find(z=>z.id===x.supplierId)||{}).code||'')}</div><div>اسم المورد: ${escSupplier(x.supplierName)}</div></div><table><thead><tr><th>م</th><th>كود الصنف / الباركود</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${x.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${escSupplier(l.code||l.barcode||'')}</td><td>${escSupplier(l.name)}</td><td>${l.qty}</td><td>${Number(l.price).toFixed(2)}</td><td>${Number(l.total).toFixed(2)}</td></tr>`).join('')}</tbody></table><h3>الإجمالي: ${Number(x.total).toFixed(2)} ج.م | المدفوع: ${Number(x.paid||0).toFixed(2)} ج.م | المستحق: ${Number(x.remaining||0).toFixed(2)} ج.م</h3><footer><span>توقيع المورد: ...................</span><span>أمين المخزن: ...................</span><span>اعتماد الإدارة: ...................</span></footer><script>window.onload=()=>window.print()<\/script>
 
 
 
@@ -3115,7 +3200,7 @@ function renderSupplierReturnHistory(){
 }
 async function deleteSupplierReturn(id){
   const rec=supplierRead('supplier_returns').find(x=>String(x.id)===String(id));if(!rec)return;
-  if(!confirm(`حذف سجل ${rec.type||'المرتجع/التالف'} للصنف «${rec.itemName||''}»؟ سيتم إلغاء أثره على كمية المخزن وحذف حركته من كشف حساب المورد.`))return;
+  if(!await window.__hesabatConfirm(`حذف سجل ${rec.type||'المرتجع/التالف'} للصنف «${rec.itemName||''}»؟ سيتم إلغاء أثره على كمية المخزن وحذف حركته من كشف حساب المورد.`))return;
   try{
     if(!String(id).startsWith('local_')&&db){
       const itemId=String(rec.itemId||'');
@@ -3131,15 +3216,15 @@ async function deleteSupplierReturn(id){
     supplierWrite('supplier_returns',supplierRead('supplier_returns').filter(x=>String(x.id)!==String(id)));
     supplierWrite('supplier_ledger',supplierRead('supplier_ledger').filter(x=>String(x.id)!==String(id)));
     renderSupplierReturnHistory();renderSupplierRecords();await loadInventoryData();
-    alert('تم حذف سجل المرتجع/التالف وإرجاع الكمية إلى المخزن.');
-  }catch(err){console.error('Delete supplier return failed:',err);alert('تعذر حذف سجل المرتجع/التالف: '+(err.message||err));}
+    window.__hesabatAlert('تم حذف سجل المرتجع/التالف وإرجاع الكمية إلى المخزن.');
+  }catch(err){console.error('Delete supplier return failed:',err);window.__hesabatAlert('تعذر حذف سجل المرتجع/التالف: '+(err.message||err));}
 }
 async function saveSupplierReturn(){
   const sid=document.getElementById('supplySupplier').value,sup=supplierRead('suppliers_list').find(x=>String(x.id)===String(sid)),q=document.getElementById('supplierReturnItem').value.trim(),qty=Number(document.getElementById('supplierReturnQty').value),type=document.getElementById('supplierReturnType').value,notes=document.getElementById('supplierReturnNotes').value.trim();
-  if(!sup||!q||!Number.isFinite(qty)||qty<1){alert('اختر المورد وحدد الصنف والكمية');return;}
+  if(!sup||!q||!Number.isFinite(qty)||qty<1){window.__hesabatAlert('اختر المورد وحدد الصنف والكمية');return;}
   const it=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase());
-  if(!it){alert('الصنف غير موجود في المخزن. ابحث بالكود أو الاسم الصحيح.');return;}
-  if(Number(it.qty||0)<qty){alert('الكمية المتاحة بالمخزن أقل من الكمية المرتجعة.');return;}
+  if(!it){window.__hesabatAlert('الصنف غير موجود في المخزن. ابحث بالكود أو الاسم الصحيح.');return;}
+  if(Number(it.qty||0)<qty){window.__hesabatAlert('الكمية المتاحة بالمخزن أقل من الكمية المرتجعة.');return;}
   const value=qty*Number(it.buyPrice||0),id='RET-'+Date.now(),date=new Date().toISOString();
   const rec={id,supplierId:sid,supplierName:sup.name,itemId:it.id,itemCode:it.barcode||it.code||'',itemName:it.name,sellPrice:Number(it.sellPrice||0),qty,type,value,notes,date};
   const ledgerRec={...rec,orderNo:'',type,notes:notes||type};
@@ -3157,11 +3242,11 @@ async function saveSupplierReturn(){
     const ledger=supplierRead('supplier_ledger');ledger.push(ledgerRec);localStorage.setItem('supplier_ledger',JSON.stringify(ledger));
     document.getElementById('supplierReturnItem').value='';document.getElementById('supplierReturnQty').value='';document.getElementById('supplierReturnNotes').value='';
     renderSupplierRecords();renderSupplierReturnHistory();await loadInventoryData();
-    alert('تم تسجيل '+type+' ومزامنته مع السيرفر وتحديث كمية المخزن وكشف حساب المورد.');
-  }catch(err){console.error('Save supplier return failed:',err);alert('تعذر تسجيل المرتجع/التالف على السيرفر: '+(err.message||err));}
+    window.__hesabatAlert('تم تسجيل '+type+' ومزامنته مع السيرفر وتحديث كمية المخزن وكشف حساب المورد.');
+  }catch(err){console.error('Save supplier return failed:',err);window.__hesabatAlert('تعذر تسجيل المرتجع/التالف على السيرفر: '+(err.message||err));}
 }
 
-function sendShortagesToSupplier(){let inv=cachedInventory||[],short=inv.filter(x=>Number(x.qty||0)<=2);if(!short.length){alert('لا توجد نواقص (الكمية 2 أو أقل)');return;}let sid=document.getElementById('supplySupplier').value,sup=supplierRead('suppliers_list').find(x=>x.id===sid);if(!sup||!sup.phone){alert('اختر المورد وسجل رقم هاتفه');return;}let msg='قائمة النواقص المطلوبة من مركز أوتو نون:\n'+short.map(x=>`${x.name} (${x.barcode||x.code||'بدون كود'}): مطلوب ${Math.max(1,5-Number(x.qty||0))}`).join('\n');window.open('https://wa.me/'+sup.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank');}
+function sendShortagesToSupplier(){let inv=cachedInventory||[],short=inv.filter(x=>Number(x.qty||0)<=2);if(!short.length){window.__hesabatAlert('لا توجد نواقص (الكمية 2 أو أقل)');return;}let sid=document.getElementById('supplySupplier').value,sup=supplierRead('suppliers_list').find(x=>x.id===sid);if(!sup||!sup.phone){window.__hesabatAlert('اختر المورد وسجل رقم هاتفه');return;}let msg='قائمة النواقص المطلوبة من مركز أوتو نون:\n'+short.map(x=>`${x.name} (${x.barcode||x.code||'بدون كود'}): مطلوب ${Math.max(1,5-Number(x.qty||0))}`).join('\n');window.open('https://wa.me/'+sup.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank');}
 function toggleKmValidityField(){let cat=document.getElementById('itemCategory')?.value,wrap=document.getElementById('itemKmValidityWrap');if(wrap)wrap.style.display=categoryNeedsKm(cat)?'flex':'none';}
 window.addEventListener('load',()=>{refreshSupplierSelects();renderSupplierItemOptions();renderSupplierReturnOptions();renderSupplierReturnHistory();document.getElementById('itemCategory')?.addEventListener('change',toggleKmValidityField);toggleKmValidityField();document.querySelectorAll('#tableSuppliersCard input, #tableSuppliersCard select').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter' && !['supplyItem','supplyQty','supplyPrice'].includes(el.id) && el.tagName!=='BUTTON'){e.preventDefault();let all=[...document.querySelectorAll('#tableSuppliersCard input:not([readonly]), #tableSuppliersCard select')].filter(x=>x.offsetParent!==null);let i=all.indexOf(el);if(i>=0&&all[i+1])all[i+1].focus();}}));});
 
@@ -3180,35 +3265,35 @@ async function renderWarehouseReport(type='stock'){
 }
 function printWarehouseReport(){const title=document.getElementById('warehouseReportTable')?.querySelector('h3')?.textContent||'تقرير المخزن';const body=(document.getElementById('warehouseReportSummary')?.innerHTML||'')+(document.getElementById('warehouseReportTable')?.innerHTML||'');if(!body.trim()){renderWarehouseReport(currentWarehouseReport);setTimeout(printWarehouseReport,250);return;}printHtmlReport(title,body);}
 
-async function saveInventoryMovement(event){event.preventDefault();const storeName=document.getElementById('movStoreName').value||'مخزن المحل الرئيسي',type=document.getElementById('movType').value,q=document.getElementById('movItemQuery').value.trim(),qty=Number(document.getElementById('movQty').value),notes=document.getElementById('movNotes').value.trim();if(!q||!Number.isFinite(qty)||qty<=0){alert('راجع اسم الصنف والكمية.');return;}const item=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase());if(!item){alert('الصنف غير موجود. أدخل الاسم أو الباركود المسجل.');return;}if((item.storeName||'مخزن المحل الرئيسي')!==storeName){alert('الصنف المحدد ليس تابعًا للمخزن المختار.');return;}let newQty=Number(item.qty||0);if(type==='صرف'||type==='تالف')newQty-=qty;else if(type==='إضافة')newQty+=qty;else if(type==='جرد'){const target=qty;newQty=target;}if(newQty<0){alert('الكمية المتاحة لا تكفي لهذه الحركة.');return;}try{if(!useLocalFallback&&db&&item.id&&!String(item.id).startsWith('local_'))await db.collection('inventory').doc(item.id).update(type==='إضافة'?{qty:newQty,previousQty:(Number(item.previousQty ?? item.qty)||0)+qty}:{qty:newQty});else{let all=supplierRead('inventory'),ix=all.findIndex(x=>x.id===item.id);if(ix>=0){all[ix].qty=newQty;if(type==='إضافة')all[ix].previousQty=(Number(all[ix].previousQty ?? item.qty)||0)+qty;supplierWrite('inventory',all);}}await addData('inventory_movements',{storeName,type,itemId:item.id,itemName:item.name,itemBarcode:item.barcode||item.code||'',qty,qtyBefore:Number(item.qty||0),qtyAfter:newQty,notes,date:new Date().toISOString(),dateStr:new Date().toLocaleString('ar-EG')});document.getElementById('movItemQuery').value='';document.getElementById('movQty').value='';document.getElementById('movNotes').value='';await loadInventoryData();alert('تم تسجيل الحركة وتحديث رصيد المخزن.');}catch(err){alert('تعذر حفظ الحركة: '+(err.message||err));}}
+async function saveInventoryMovement(event){event.preventDefault();const storeName=document.getElementById('movStoreName').value||'مخزن المحل الرئيسي',type=document.getElementById('movType').value,q=document.getElementById('movItemQuery').value.trim(),qty=Number(document.getElementById('movQty').value),notes=document.getElementById('movNotes').value.trim();if(!q||!Number.isFinite(qty)||qty<=0){window.__hesabatAlert('راجع اسم الصنف والكمية.');return;}const item=(cachedInventory||[]).find(x=>String(x.barcode||x.code||'').toLowerCase()===q.toLowerCase()||String(x.name||'').toLowerCase()===q.toLowerCase());if(!item){window.__hesabatAlert('الصنف غير موجود. أدخل الاسم أو الباركود المسجل.');return;}if((item.storeName||'مخزن المحل الرئيسي')!==storeName){window.__hesabatAlert('الصنف المحدد ليس تابعًا للمخزن المختار.');return;}let newQty=Number(item.qty||0);if(type==='صرف'||type==='تالف')newQty-=qty;else if(type==='إضافة')newQty+=qty;else if(type==='جرد'){const target=qty;newQty=target;}if(newQty<0){window.__hesabatAlert('الكمية المتاحة لا تكفي لهذه الحركة.');return;}try{if(!useLocalFallback&&db&&item.id&&!String(item.id).startsWith('local_'))await db.collection('inventory').doc(item.id).update(type==='إضافة'?{qty:newQty,previousQty:(Number(item.previousQty ?? item.qty)||0)+qty}:{qty:newQty});else{let all=supplierRead('inventory'),ix=all.findIndex(x=>x.id===item.id);if(ix>=0){all[ix].qty=newQty;if(type==='إضافة')all[ix].previousQty=(Number(all[ix].previousQty ?? item.qty)||0)+qty;supplierWrite('inventory',all);}}await addData('inventory_movements',{storeName,type,itemId:item.id,itemName:item.name,itemBarcode:item.barcode||item.code||'',qty,qtyBefore:Number(item.qty||0),qtyAfter:newQty,notes,date:new Date().toISOString(),dateStr:new Date().toLocaleString('ar-EG')});document.getElementById('movItemQuery').value='';document.getElementById('movQty').value='';document.getElementById('movNotes').value='';await loadInventoryData();window.__hesabatAlert('تم تسجيل الحركة وتحديث رصيد المخزن.');}catch(err){window.__hesabatAlert('تعذر حفظ الحركة: '+(err.message||err));}}
 
 
 async function adjustPreviousStock(itemId){
   const item=(cachedInventory||[]).find(x=>x.id===itemId); if(!item)return;
   const current=Math.max(0,Number(item.qty)||0), old=Math.max(current,Number(item.previousQty ?? item.qty)||0);
-  const raw=prompt('أدخل الرصيد السابق الجديد (لا يقل عن الرصيد الحالي):',String(old));
+  const raw=await window.__hesabatPrompt('أدخل الرصيد السابق الجديد (لا يقل عن الرصيد الحالي):',String(old));
   if(raw===null)return;
   const next=Number(raw);
-  if(!Number.isInteger(next)||next<current){alert('الرصيد السابق يجب أن يكون عددًا صحيحًا ولا يقل عن الرصيد الحالي.');return;}
-  if(next<old){const pass=prompt('تقليل الرصيد السابق يتطلب كلمة المرور:');if(pass!=='123'){if(pass!==null)alert('كلمة المرور غير صحيحة.');return;}}
+  if(!Number.isInteger(next)||next<current){window.__hesabatAlert('الرصيد السابق يجب أن يكون عددًا صحيحًا ولا يقل عن الرصيد الحالي.');return;}
+  if(next<old){const pass=await window.__hesabatPrompt('تقليل الرصيد السابق يتطلب كلمة المرور:');if(pass!=='123'){if(pass!==null)window.__hesabatAlert('كلمة المرور غير صحيحة.');return;}}
   try{
     if(!useLocalFallback&&db&&item.id&&!String(item.id).startsWith('local_')) await db.collection('inventory').doc(item.id).update({previousQty:next});
     else{const a=supplierRead('inventory'),ix=a.findIndex(x=>x.id===item.id);if(ix>=0){a[ix].previousQty=next;supplierWrite('inventory',a);}}
     await loadInventoryData();
-  }catch(err){alert('تعذر تحديث الرصيد السابق: '+(err.message||err));}
+  }catch(err){window.__hesabatAlert('تعذر تحديث الرصيد السابق: '+(err.message||err));}
 }
 
-function revealWarehouseNetProfit(){
+async function revealWarehouseNetProfit(){
   const el=document.getElementById('statNetProfit'); if(!el)return;
   if(el.dataset.revealed==='1'){el.innerText='••••••';el.dataset.revealed='0';return;}
-  const pass=prompt('أدخل كلمة المرور لإظهار إجمالي صافي ربح المخزن:');
+  const pass=await window.__hesabatPrompt('أدخل كلمة المرور لإظهار إجمالي صافي ربح المخزن:');
   if(pass===null)return;
   if(pass==='123'){el.innerText=el.dataset.actual||'0.00 ج.م';el.dataset.revealed='1';}
-  else alert('كلمة المرور غير صحيحة.');
+  else window.__hesabatAlert('كلمة المرور غير صحيحة.');
 }
 
 // توليد باركود فريد متسلسل مع خيار الطباعة
-function generateRandomBarcode(askToPrint=false){
+async function generateRandomBarcode(askToPrint=false){
   const key='non_barcode_serial_counter';
   let counter=parseInt(localStorage.getItem(key)||'1000',10);
   const used=new Set((cachedInventory||[]).map(x=>String(x.barcode||x.code||x.serialNumber||'').toUpperCase()));
@@ -3219,11 +3304,11 @@ function generateRandomBarcode(askToPrint=false){
   if(field) field.value=code;
   const nameField=document.getElementById('itemName');
   if(nameField) nameField.dataset.generatedSerial=code;
-  if(askToPrint && confirm('تم توليد الباركود والسيريال نمبر: '+code+'\nهل تريد طباعة الباركود الآن؟')) printGeneratedBarcode(code);
+  if(askToPrint && await window.__hesabatConfirm('تم توليد الباركود والسيريال نمبر: '+code+'\nهل تريد طباعة الباركود الآن؟')) printGeneratedBarcode(code);
 }
 function printGeneratedBarcode(code){
   const w=window.open('','_blank','width=520,height=360');
-  if(!w){alert('اسمح بفتح النوافذ المنبثقة حتى تتمكن من طباعة الباركود.');return;}
+  if(!w){window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة حتى تتمكن من طباعة الباركود.');return;}
   let svg='';
   try{
     if(typeof JsBarcode==='function'){
@@ -3249,28 +3334,28 @@ function refreshManualShortageOptions(){
 async function manuallyAddShortage(){
   const q=(document.getElementById('manualShortageSearch')?.value||'').trim();
   const qty=Math.max(1,parseInt(document.getElementById('manualShortageQty')?.value||'1',10));
-  if(!q){alert('ابحث عن اسم الصنف أو الباركود أولاً.');return;}
+  if(!q){window.__hesabatAlert('ابحث عن اسم الصنف أو الباركود أولاً.');return;}
   const item=(cachedInventory||[]).find(x=>String(x.name||'').trim().toLowerCase()===q.toLowerCase()||String(x.barcode||x.code||'').trim().toLowerCase()===q.toLowerCase());
-  if(!item){alert('الصنف غير موجود بالمخزن. اختر صنفًا مسجلاً من نتائج البحث.');return;}
+  if(!item){window.__hesabatAlert('الصنف غير موجود بالمخزن. اختر صنفًا مسجلاً من نتائج البحث.');return;}
   const all=await getData('dept_requests');
   const existing=all.find(x=>x.requestType==='MISSING_PART'&&String(x.inventoryItemId||'')===String(item.id)&&!x.deleted);
-  if(existing){alert('هذا الصنف موجود بالفعل في قائمة النواقص. يمكنك حذف السجل القديم أولاً إذا أردت إعادة إضافته.');return;}
+  if(existing){window.__hesabatAlert('هذا الصنف موجود بالفعل في قائمة النواقص. يمكنك حذف السجل القديم أولاً إذا أردت إعادة إضافته.');return;}
   await addData('dept_requests',{requestType:'MISSING_PART',itemName:item.name,qty,department:item.category||'',inventoryItemId:item.id,itemBarcode:item.barcode||item.code||'',source:'manual_inventory_shortage',createdAt:new Date().toISOString(),clientName:'طلب مخزني يدوي',carInfo:'—'});
   document.getElementById('manualShortageSearch').value='';
   document.getElementById('manualShortageQty').value='1';
   await loadDeptRequests();
-  alert('تم تحويل الصنف إلى قائمة النواقص يدويًا.');
+  window.__hesabatAlert('تم تحويل الصنف إلى قائمة النواقص يدويًا.');
 }
 async function deleteMissingRequest(id){
-  if(!confirm('هل تريد حذف هذا الصنف من سجل النواقص نهائيًا؟'))return;
+  if(!await window.__hesabatConfirm('هل تريد حذف هذا الصنف من سجل النواقص نهائيًا؟'))return;
   try{
     if(useLocalFallback||String(id).startsWith('local_')){
       const a=JSON.parse(localStorage.getItem('dept_requests')||'[]').filter(x=>x.id!==id);
       localStorage.setItem('dept_requests',JSON.stringify(a));
     }else await db.collection('dept_requests').doc(id).delete();
     await loadDeptRequests();
-    alert('تم حذف سجل النواقص.');
-  }catch(err){alert('تعذر حذف سجل النواقص: '+(err.message||err));}
+    window.__hesabatAlert('تم حذف سجل النواقص.');
+  }catch(err){window.__hesabatAlert('تعذر حذف سجل النواقص: '+(err.message||err));}
 }
 window.addEventListener('load',()=>{refreshManualShortageOptions();});
 
@@ -3281,13 +3366,6 @@ window.addEventListener('load',()=>{refreshManualShortageOptions();});
 
 
 <style>body.supplier-portal-mode>*:not(#supplierPortalLogin){display:none!important}body.supplier-portal-mode{padding:0!important;background:#0b1f38!important}</style>
-<div class="warehouse-shift-modal" id="warehouseShiftModal" role="dialog" aria-modal="true" aria-labelledby="warehouseShiftModalTitle">
-  <div class="warehouse-shift-dialog"><h3 id="warehouseShiftModalTitle">بدء شيفت المخزن</h3><p id="warehouseShiftModalHint">سجّل اسم المسؤول وملاحظات بداية الشيفت.</p>
-    <label for="warehouseShiftEmployee">اسم المسؤول / أمين المخزن</label><input id="warehouseShiftEmployee" type="text" maxlength="100" placeholder="اكتب اسم المسؤول">
-    <label for="warehouseShiftNote">ملاحظات</label><textarea id="warehouseShiftNote" rows="3" maxlength="500" placeholder="ملاحظات اختيارية"></textarea>
-    <div class="actions"><button type="button" class="warehouse-shift-confirm" id="warehouseShiftModalConfirm" onclick="confirmWarehouseShiftAction()">تأكيد</button><button type="button" class="warehouse-shift-cancel" onclick="closeWarehouseShiftModal()">إلغاء</button></div>
-  </div>
-</div>
 <div id="supplierPortalLogin" style="display:none;position:fixed;inset:0;z-index:100000;background:#0b1f38f5;align-items:center;justify-content:center;padding:18px;direction:rtl;overflow:auto"><div id="supplierPortalLoginCard" style="width:min(430px,100%);background:#fff;border-radius:18px;padding:24px;box-shadow:0 20px 60px #0005;color:#102944"><h2 style="margin:0 0 8px;color:#f97316">بوابة الموردين والتجار</h2><p style="margin:0 0 16px;color:#64748b">تسجيل الدخول إلى حسابك لدى مركز أوتو نون</p><label style="display:block;margin:8px 0 5px;font-weight:700">اسم المستخدم</label><input id="supplierPortalUser" autocomplete="username" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><label style="display:block;margin:12px 0 5px;font-weight:700">كلمة المرور</label><input id="supplierPortalPass" type="password" autocomplete="current-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><button id="supplierPortalLoginBtn" style="width:100%;margin-top:16px;padding:12px;background:#f97316;color:white;border:0;border-radius:9px;font-weight:800;cursor:pointer">تسجيل الدخول</button><p id="supplierPortalMsg" role="status" style="margin-top:12px;color:#b91c1c;font-size:13px"></p></div><div id="supplierPortalDashboard" hidden style="width:min(1100px,100%);max-height:94vh;overflow:auto;background:#f8fafc;border-radius:18px;padding:20px;color:#102944;box-shadow:0 20px 60px #0005"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0;color:#f97316">صفحة المورد</h2><p id="supplierPortalWelcome" style="margin:6px 0;color:#475569"></p></div><button id="supplierPortalLogout" style="background:#b91c1c">تسجيل الخروج</button></div><div id="supplierPortalSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0"></div><h3>فواتير التوريد الخاصة بك</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;background:white"><thead><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>الأصناف</th><th>الإجمالي</th><th>المتبقي</th></tr></thead><tbody id="supplierPortalInvoices"></tbody></table></div><h3 style="margin-top:20px">طلبات قطع الغيار المرسلة إليك</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;background:white"><thead><tr><th>التاريخ</th><th>رقم الطلب</th><th>الصنف</th><th>الكمية</th><th>الحالة</th><th>ردك</th></tr></thead><tbody id="supplierPortalOrders"></tbody></table></div><h3 style="margin-top:20px">الإشعارات</h3><div id="supplierPortalNotifications" style="display:grid;gap:8px"></div><p id="supplierPortalDashMsg" style="color:#64748b"></p></div></div>
 <script>
 (()=>{if(!new URLSearchParams(location.search).has('supplierLogin'))return;document.body.classList.add('supplier-portal-mode');const overlay=document.getElementById('supplierPortalLogin'),msg=document.getElementById('supplierPortalMsg');overlay.style.display='flex';let signedSupplier=null;
@@ -3306,58 +3384,34 @@ window.addEventListener('load',()=>{refreshManualShortageOptions();});
  }
  async function login(){const user=document.getElementById('supplierPortalUser').value.replace(/\D/g,''),pass=document.getElementById('supplierPortalPass').value;if(!user||!pass){msg.textContent='اكتب اسم المستخدم وكلمة المرور.';return;}const btn=document.getElementById('supplierPortalLoginBtn');btn.disabled=true;try{if(!window.firebase||!firebase.auth||!firebase.firestore)throw Error('خدمة تسجيل الدخول غير متاحة');const cred=await firebase.auth().signInWithEmailAndPassword(user+'@suppliers.auto-non.local',pass);const snap=await firebase.firestore().collection('suppliers').where('portalUsername','==',user).limit(1).get();if(snap.empty)throw Error('لم يتم العثور على ملف المورد المرتبط بالحساب.');const doc=snap.docs[0],profile={id:doc.id,...doc.data()};if(profile.authUid&&profile.authUid!==cred.user.uid)throw Error('هذا الحساب غير مرتبط بملف المورد.');if(profile.portalEnabled===false||profile.active===false)throw Error('تم إيقاف حساب المورد.');await loadDashboard(profile,cred.user.uid);}catch(e){console.error(e);msg.style.color='#b91c1c';msg.textContent='تعذر تسجيل الدخول: '+(e.message||'راجع بيانات الدخول أو تواصل مع الإدارة.');try{await firebase.auth().signOut();}catch(_){}}finally{btn.disabled=false;}}
  document.getElementById('supplierPortalLoginBtn').addEventListener('click',login);document.getElementById('supplierPortalPass').addEventListener('keydown',e=>{if(e.key==='Enter')login();});document.getElementById('supplierPortalLogout').addEventListener('click',async()=>{try{await firebase.auth().signOut();}catch(_){}location.href=location.pathname;});
- document.getElementById('supplierPortalOrders').addEventListener('click',async e=>{const b=e.target.closest('[data-supplier-reply]');if(!b||!signedSupplier)return;const reply=prompt('اكتب ردك على طلب قطع الغيار:');if(reply===null||!reply.trim())return;try{await firebase.firestore().collection('supplier_messages').add({supplierId:signedSupplier.id,supplierName:signedSupplier.name,orderId:b.dataset.supplierReply,message:reply.trim(),createdAt:new Date().toISOString(),sender:'supplier'});document.getElementById('supplierPortalDashMsg').textContent='تم إرسال ردك إلى إدارة المركز.';}catch(err){document.getElementById('supplierPortalDashMsg').textContent='تعذر إرسال الرد: '+(err.message||err);}});
+ document.getElementById('supplierPortalOrders').addEventListener('click',async e=>{const b=e.target.closest('[data-supplier-reply]');if(!b||!signedSupplier)return;const reply=await window.__hesabatPrompt('اكتب ردك على طلب قطع الغيار:');if(reply===null||!reply.trim())return;try{await firebase.firestore().collection('supplier_messages').add({supplierId:signedSupplier.id,supplierName:signedSupplier.name,orderId:b.dataset.supplierReply,message:reply.trim(),createdAt:new Date().toISOString(),sender:'supplier'});document.getElementById('supplierPortalDashMsg').textContent='تم إرسال ردك إلى إدارة المركز.';}catch(err){document.getElementById('supplierPortalDashMsg').textContent='تعذر إرسال الرد: '+(err.message||err);}});
 })();
 </script>
 
 <script id="direct-maintenance-treasury-extension">
 (function(){const dbx=window.db||firebase.firestore();const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.addDirectMaintenanceService=async function(){
-  const data=await window.showAppInputModal({title:'إضافة خدمة صيانة مباشرة',submitText:'حفظ الخدمة',fields:[
-    {key:'name',label:'اسم الخدمة',required:true,placeholder:'اكتب اسم الخدمة'},
-    {key:'price',label:'السعر (ج.م)',type:'number',step:'0.01',min:0,value:'0',required:true},
-    {key:'notes',label:'ملاحظات (اختياري)',type:'textarea',placeholder:'اكتب ملاحظات الخدمة'}
-  ]});if(!data)return;const name=String(data.name||'').trim(),price=Number(data.price);if(!name)return alert('اكتب اسم الخدمة أولاً.');if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح.');
-  try{await dbx.collection('installation_services').add({serviceName:name,servicePrice:price,notes:data.notes||'',directMaintenance:true,serviceType:'direct_maintenance',createdAt:Date.now(),dateStr:new Date().toISOString()});if(typeof loadInstallationServices==='function')await loadInstallationServices();alert('تمت إضافة خدمة الصيانة المباشرة بنجاح، وأصبحت محفوظة ضمن خدمات التركيب والصيانة.');}catch(e){alert('تعذر حفظ خدمة الصيانة المباشرة: '+(e.message||e));}
+  const name=await window.__hesabatPrompt('اكتب اسم خدمة الصيانة المباشرة:');
+  if(name===null)return;
+  if(!name.trim())return window.__hesabatAlert('اكتب اسم الخدمة أولاً.');
+  const priceText=await window.__hesabatPrompt('اكتب سعر خدمة الصيانة المباشرة:','0');
+  if(priceText===null)return;
+  const price=Number(priceText);
+  if(!Number.isFinite(price)||price<0)return window.__hesabatAlert('السعر غير صحيح.');
+  const notes=await window.__hesabatPrompt('ملاحظات الخدمة (اختياري):','')||'';
+  try{
+    await dbx.collection('installation_services').add({
+      serviceName:name.trim(),servicePrice:price,notes,
+      directMaintenance:true,serviceType:'direct_maintenance',
+      createdAt:Date.now(),dateStr:new Date().toISOString()
+    });
+    if(typeof loadInstallationServices==='function')await loadInstallationServices();
+    window.__hesabatAlert('تمت إضافة خدمة الصيانة المباشرة بنجاح، وأصبحت محفوظة ضمن خدمات التركيب والصيانة.');
+  }catch(e){window.__hesabatAlert('تعذر حفظ خدمة الصيانة المباشرة: '+(e.message||e));}
 };
-window.editInstallationService=async function(id){
-  let d=await dbx.collection('installation_services').doc(id).get();if(!d.exists)return alert('الخدمة غير موجودة');const item=d.data()||{};
-  const data=await window.showAppInputModal({title:'تعديل خدمة / صيانة',submitText:'حفظ التعديل',fields:[
-    {key:'name',label:'اسم الخدمة / الصيانة',value:item.serviceName||item.name||'',required:true},
-    {key:'price',label:'السعر (ج.م)',type:'number',step:'0.01',min:0,value:item.servicePrice??item.price??0,required:true},
-    {key:'notes',label:'ملاحظات',type:'textarea',value:item.notes||''}
-  ]});if(!data)return;const name=String(data.name||'').trim(),price=Number(data.price);if(!name)return alert('اسم الخدمة مطلوب');if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح');
-  try{await dbx.collection('installation_services').doc(id).set({...item,serviceName:name,servicePrice:price,notes:data.notes||'',updatedAt:Date.now()},{merge:true});if(typeof loadInstallationServices==='function')await loadInstallationServices();alert('تم تعديل الخدمة والصيانة');}catch(e){alert('تعذر التعديل: '+e.message)}
-};
+window.editInstallationService=async function(id){let d=await dbx.collection('installation_services').doc(id).get();if(!d.exists)return window.__hesabatAlert('الخدمة غير موجودة');let item=d.data()||{},name=await window.__hesabatPrompt('اسم الخدمة / الصيانة',item.serviceName||item.name||'');if(name===null)return;let price=await window.__hesabatPrompt('السعر',item.servicePrice??item.price??0);if(price===null||!Number.isFinite(Number(price))||Number(price)<0)return window.__hesabatAlert('السعر غير صحيح');let notes=await window.__hesabatPrompt('ملاحظات',item.notes||'')??item.notes??'';try{await dbx.collection('installation_services').doc(id).set({...item,serviceName:name,servicePrice:Number(price),notes,updatedAt:Date.now()},{merge:true});if(typeof loadInstallationServices==='function')await loadInstallationServices();window.__hesabatAlert('تم تعديل الخدمة والصيانة');}catch(e){window.__hesabatAlert('تعذر التعديل: '+e.message)}};
 window.openDirectMaintenanceCatalog=function(){let p=$('directMaintenanceCatalogPanel');if(p)p.style.display=p.style.display==='none'?'block':'none';window.loadDirectMaintenanceCatalog();};window.loadDirectMaintenanceCatalog=async function(){let tb=$('directMaintenanceCatalogRows');if(!tb)return;try{let snap=await dbx.collection('inventory').get();let arr=snap.docs.map(d=>({id:d.id,...d.data()}));tb.innerHTML=arr.map(x=>`<tr><td>${esc(x.name||x.itemName||'')}</td><td>${Number(x.sellPrice??x.salePrice??x.price??0)} ج.م</td><td>${x.directMaintenance===true||/صيانة مباشرة/.test(String(x.category||x.type||''))?'<b style="color:#059669">مضاف للصيانة المباشرة</b>':'<span style="color:#64748b">غير مضاف</span>'} <button class="btn-action-sm btn-blue" onclick="editDirectMaintenanceStockItem('${x.id}')">إضافة / تعديل الصيانة</button></td></tr>`).join('')||'<tr><td colspan="3">لا توجد أصناف بالمخزن</td></tr>';}catch(e){tb.innerHTML='<tr><td colspan="3">تعذر تحميل الأصناف</td></tr>';}};
-window.editDirectMaintenanceStockItem=async function(id){let d=await dbx.collection('inventory').doc(id).get();if(!d.exists)return alert('الصنف غير موجود');let x=d.data()||{};const data=await window.showAppInputModal({title:'إضافة / تعديل سعر الصيانة',submitText:'حفظ التعديل',fields:[{key:'name',label:'اسم الصنف',value:x.name||x.itemName||'',required:true},{key:'price',label:'سعر الصيانة المباشرة (ج.م)',type:'number',step:'0.01',min:0,value:x.sellPrice??x.salePrice??x.price??0,required:true}]});if(!data)return;const name=String(data.name||'').trim(),price=Number(data.price);if(!name)return alert('اسم الصنف مطلوب');if(!Number.isFinite(price)||price<0)return alert('السعر غير صحيح');try{await dbx.collection('inventory').doc(id).set({name,directMaintenance:true},{merge:true});await dbx.collection('direct_maintenance_price_overrides').doc(id).set({price,updatedAt:Date.now(),source:'treasury'},{merge:true});alert('تم حفظ سعر الصيانة الخاص دون تغيير سعر المخزن الأصلي.');loadDirectMaintenanceCatalog();}catch(e){alert('تعذر حفظ التعديل: '+(e.message||e));}};
-})();
-</script>
-<script id="warehouse-shift-management">
-(()=>{
-  let activeWarehouseShift=null, lastClosedWarehouseShift=null, shiftAction='start';
-  const $=id=>document.getElementById(id);
-  const who=()=>localStorage.getItem('loggedUser')||localStorage.getItem('username')||localStorage.getItem('user')||'أمين المخزن';
-  const stamp=()=>new Date().toISOString();
-  const money=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const dateText=v=>v?new Date(v).toLocaleString('ar-EG'):'—';
-  async function saveShiftRecord(shift){
-    if(typeof useLocalFallback!=='undefined'&&useLocalFallback){let a=JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');if(shift.id){let i=a.findIndex(x=>x.id===shift.id);if(i>=0)a[i]=shift;else a.push(shift);}else{shift.id='local_shift_'+Date.now();a.push(shift);}localStorage.setItem('warehouse_shifts',JSON.stringify(a));return shift.id;}
-    if(typeof db!=='undefined'&&db){if(shift.id){let copy={...shift};delete copy.id;await db.collection('warehouse_shifts').doc(shift.id).set(copy,{merge:true});return shift.id;}let copy={...shift};delete copy.id;let ref=await db.collection('warehouse_shifts').add(copy);shift.id=ref.id;return ref.id;}
-    let a=JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');if(!shift.id)shift.id='local_shift_'+Date.now();a.push(shift);localStorage.setItem('warehouse_shifts',JSON.stringify(a));return shift.id;
-  }
-  async function loadShiftRecords(){try{return typeof getData==='function'?await getData('warehouse_shifts'):JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');}catch(e){return JSON.parse(localStorage.getItem('warehouse_shifts')||'[]');}}
-  async function getOpenShift(){let all=await loadShiftRecords();return all.filter(x=>x.status==='open').sort((a,b)=>String(b.startAt).localeCompare(String(a.startAt)))[0]||null;}
-  async function snapshotInventory(){let items=typeof getData==='function'?await getData('inventory'):[];return {itemCount:items.length,totalQty:items.reduce((n,x)=>n+Number(x.qty||0),0),buyValue:items.reduce((n,x)=>n+Number(x.qty||0)*Number(x.buyPrice||0),0),sellValue:items.reduce((n,x)=>n+Number(x.qty||0)*Number(x.sellPrice||0),0)};}
-  function renderShift(){let status=$('warehouseShiftStatus'),meta=$('warehouseShiftMeta'),start=$('warehouseShiftStartBtn'),close=$('warehouseShiftCloseBtn'),print=$('warehouseShiftPrintBtn');if(!status)return;if(activeWarehouseShift){status.className='warehouse-shift-status active';status.innerHTML='<i class="fa-solid fa-circle"></i><span>الشيفت مفتوح الآن</span>';meta.innerHTML='<span>المسؤول: <b>'+escapeHtml(activeWarehouseShift.employee||'—')+'</b></span><span>بداية الشيفت: <b>'+dateText(activeWarehouseShift.startAt)+'</b></span>';start.disabled=true;close.disabled=false;print.disabled=false;}else{status.className='warehouse-shift-status';status.innerHTML='<i class="fa-solid fa-circle"></i><span>لا يوجد شيفت مفتوح</span>';meta.innerHTML=lastClosedWarehouseShift?'<span>آخر شيفت: <b>'+dateText(lastClosedWarehouseShift.startAt)+'</b></span><span>تم التقفيل: <b>'+dateText(lastClosedWarehouseShift.endAt)+'</b></span>':'';start.disabled=false;close.disabled=true;print.disabled=!lastClosedWarehouseShift;}}
-  window.refreshWarehouseShift=async function(){let all=await loadShiftRecords();activeWarehouseShift=all.filter(x=>x.status==='open').sort((a,b)=>String(b.startAt).localeCompare(String(a.startAt)))[0]||null;lastClosedWarehouseShift=all.filter(x=>x.status==='closed').sort((a,b)=>String(b.endAt).localeCompare(String(a.endAt)))[0]||null;renderShift();};
-  window.openWarehouseShiftStart=function(){if(activeWarehouseShift)return alert('يوجد شيفت مفتوح بالفعل.');shiftAction='start';$('warehouseShiftModalTitle').textContent='بدء شيفت المخزن';$('warehouseShiftModalHint').textContent='سجّل اسم المسؤول وملاحظات بداية الشيفت.';$('warehouseShiftEmployee').value=who();$('warehouseShiftNote').value='';$('warehouseShiftModalConfirm').textContent='بدء الشيفت';$('warehouseShiftModal').classList.add('show');};
-  window.openWarehouseShiftClose=function(){if(!activeWarehouseShift)return alert('لا يوجد شيفت مفتوح لتقفيله.');shiftAction='close';$('warehouseShiftModalTitle').textContent='تقفيل شيفت المخزن';$('warehouseShiftModalHint').textContent='أدخل اسم مستلم الشيفت وأي ملاحظات قبل حفظ التقرير.';$('warehouseShiftEmployee').value=who();$('warehouseShiftNote').value='';$('warehouseShiftModalConfirm').textContent='تأكيد التقفيل';$('warehouseShiftModal').classList.add('show');};
-  window.closeWarehouseShiftModal=function(){$('warehouseShiftModal')?.classList.remove('show');};
-  window.confirmWarehouseShiftAction=async function(){let employee=$('warehouseShiftEmployee').value.trim(),note=$('warehouseShiftNote').value.trim();if(!employee){alert('اكتب اسم المسؤول أولاً.');$('warehouseShiftEmployee').focus();return;}try{if(shiftAction==='start'){let existing=await getOpenShift();if(existing){activeWarehouseShift=existing;renderShift();closeWarehouseShiftModal();alert('يوجد شيفت مفتوح بالفعل بواسطة '+(existing.employee||'مسؤول آخر')+'.');return;}let opening=await snapshotInventory();let shift={status:'open',employee,startAt:stamp(),startNote:note,openingSnapshot:opening,createdBy:who(),createdAt:stamp()};shift.id=await saveShiftRecord(shift);activeWarehouseShift=shift;lastClosedWarehouseShift=null;closeWarehouseShiftModal();renderShift();alert('تم بدء شيفت المخزن وحفظ رصيد البداية.');}else{let shift=activeWarehouseShift;if(!shift)return;let closing=await snapshotInventory();shift.status='closed';shift.endAt=stamp();shift.closedBy=employee;shift.endNote=note;shift.closingSnapshot=closing;shift.updatedAt=stamp();await saveShiftRecord(shift);activeWarehouseShift=null;lastClosedWarehouseShift=shift;closeWarehouseShiftModal();renderShift();alert('تم تقفيل الشيفت وحفظ بياناته. يمكنك الآن طباعة التقرير.');}}catch(e){console.error(e);alert('تعذر حفظ الشيفت: '+(e.message||e));}};
-  window.printWarehouseShiftReport=async function(){let shift=activeWarehouseShift||lastClosedWarehouseShift;if(!shift){alert('لا يوجد شيفت لعرض تقريره.');return;}let end=shift.endAt||stamp(),start=shift.startAt,from=new Date(start).getTime(),to=new Date(end).getTime();let movements=typeof getData==='function'?await getData('inventory_movements'):[];let issues=typeof getData==='function'?await getData('issue_orders'):[];let inRange=d=>{let t=new Date(d||0).getTime();return Number.isFinite(t)&&t>=from&&t<=to;};movements=movements.filter(x=>inRange(x.date||x.dateStr));issues=issues.filter(x=>inRange(x.date||x.dateStr));let add=movements.filter(x=>x.type==='إضافة').reduce((n,x)=>n+Number(x.qty||x.quantity||0),0),out=movements.filter(x=>x.type==='صرف').reduce((n,x)=>n+Number(x.qty||x.quantity||0),0),damaged=movements.filter(x=>x.type==='تالف').reduce((n,x)=>n+Number(x.qty||x.quantity||0),0),ordersTotal=issues.reduce((n,x)=>n+Number(x.total||0),0);let open=shift.openingSnapshot||{},close=shift.closingSnapshot||{};let rows=movements.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+dateText(x.date||x.dateStr)+'</td><td>'+escapeHtml(x.type||'حركة')+'</td><td>'+escapeHtml(x.itemName||x.name||'—')+'</td><td>'+Number(x.qty||x.quantity||0)+'</td><td>'+escapeHtml(x.notes||x.reason||'—')+'</td></tr>').join('');let issueRows=issues.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(x.orderNo||x.id||'—')+'</td><td>'+escapeHtml(x.clientName||'—')+'</td><td>'+escapeHtml(x.department||'—')+'</td><td>'+money(x.total)+' ج.م</td></tr>').join('');let body='<div class="summary">حالة الشيفت: '+(shift.status==='closed'?'مقفل':'مفتوح')+' | المسؤول: '+escapeHtml(shift.employee||'—')+' | بداية الشيفت: '+dateText(start)+' | نهاية الشيفت: '+(shift.endAt?dateText(shift.endAt):'حتى وقت الطباعة')+'</div><div class="summary">رصيد البداية: '+Number(open.totalQty||0)+' قطعة | رصيد النهاية: '+Number(close.totalQty??open.totalQty??0)+' قطعة | عدد أصناف البداية: '+Number(open.itemCount||0)+' | عدد أصناف النهاية: '+Number(close.itemCount??open.itemCount??0)+'</div><div class="summary">إضافات: '+add+' قطعة | صرف: '+out+' قطعة | تالف: '+damaged+' قطعة | أذونات صرف: '+issues.length+' | إجمالي قيمة الأذونات: '+money(ordersTotal)+' ج.م</div><h3>حركات المخزن خلال الشيفت</h3><table><thead><tr><th>م</th><th>التاريخ</th><th>النوع</th><th>الصنف</th><th>الكمية</th><th>ملاحظات</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">لا توجد حركات مسجلة خلال الشيفت</td></tr>')+'</tbody></table><h3 style="margin-top:22px">أذونات الصرف خلال الشيفت</h3><table><thead><tr><th>م</th><th>رقم الإذن</th><th>العميل</th><th>القسم</th><th>الإجمالي</th></tr></thead><tbody>'+(issueRows||'<tr><td colspan="5">لا توجد أذونات صرف خلال الشيفت</td></tr>')+'</tbody></table><div class="summary">ملاحظات بداية الشيفت: '+escapeHtml(shift.startNote||'—')+'<br>ملاحظات التقفيل: '+escapeHtml(shift.endNote||'—')+'<br>تم إعداد التقرير بواسطة: '+escapeHtml(who())+'</div>';if(typeof printHtmlReport==='function')printHtmlReport('تقرير شيفت المخزن',body);else alert('وظيفة الطباعة غير متاحة حالياً.');};
-  document.addEventListener('DOMContentLoaded',()=>window.refreshWarehouseShift());
-  if(document.readyState!=='loading')window.refreshWarehouseShift();
+window.editDirectMaintenanceStockItem=async function(id){let d=await dbx.collection('inventory').doc(id).get();if(!d.exists)return window.__hesabatAlert('الصنف غير موجود');let x=d.data()||{},name=await window.__hesabatPrompt('اسم الصنف',x.name||x.itemName||'');if(name===null)return;let price=await window.__hesabatPrompt('سعر الصيانة المباشرة',x.sellPrice??x.salePrice??x.price??0);if(price===null||!Number.isFinite(Number(price))||Number(price)<0)return window.__hesabatAlert('السعر غير صحيح');await dbx.collection('inventory').doc(id).set({name,directMaintenance:true},{merge:true});await dbx.collection('direct_maintenance_price_overrides').doc(id).set({price:Number(price),updatedAt:Date.now(),source:'treasury'},{merge:true});window.__hesabatAlert('تم حفظ سعر الصيانة الخاص دون تغيير سعر المخزن الأصلي.');loadDirectMaintenanceCatalog();};
 })();
 </script>
 <script id="disable-number-input-wheel">
@@ -3367,22 +3421,27 @@ document.addEventListener('wheel', function (event) {
   if (target && target.matches && target.matches('input[type="number"]')) target.blur();
 }, { capture: true, passive: true });
 </script>
-<style id="non-native-input-modal-style">
-#appInputModal{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(3px);direction:rtl;font-family:inherit}
-#appInputModal.open{display:flex}#appInputModal .aim-card{width:min(520px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 24px 70px #0005;color:#172033;animation:aimIn .18s ease-out}
-#appInputModal .aim-head{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;background:linear-gradient(110deg,#173b91,#244bb0);color:#fff;border-radius:18px 18px 0 0;font-size:19px;font-weight:800}
-#appInputModal .aim-close{border:0;background:transparent;color:#fff;font-size:26px;cursor:pointer;line-height:1}#appInputModal .aim-body{padding:22px}#appInputModal .aim-field{display:block;margin:0 0 15px;font-weight:700;color:#263449}#appInputModal .aim-field span{display:block;margin-bottom:7px}#appInputModal input,#appInputModal textarea,#appInputModal select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:12px 13px;font:inherit;font-size:16px;color:#111827;background:#fff;outline:none;transition:.15s}#appInputModal input:focus,#appInputModal textarea:focus,#appInputModal select:focus{border-color:#3157dc;box-shadow:0 0 0 3px #3157dc20}#appInputModal textarea{min-height:82px;resize:vertical}#appInputModal .aim-actions{display:flex;gap:12px;justify-content:flex-start;margin-top:20px}#appInputModal .aim-actions button{border:0;border-radius:11px;padding:11px 23px;font:inherit;font-weight:800;cursor:pointer}#appInputModal .aim-cancel{background:#fee2e2;color:#b91c1c}#appInputModal .aim-save{background:#059669;color:#fff;min-width:145px}#appInputModal .aim-hint{font-size:12px;color:#64748b;margin-top:5px}@keyframes aimIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-</style>
-<div id="appInputModal" aria-hidden="true"><div class="aim-card" role="dialog" aria-modal="true" aria-labelledby="aimTitle"><div class="aim-head"><span id="aimTitle">إدخال البيانات</span><button type="button" class="aim-close" id="aimClose" aria-label="إغلاق">×</button></div><form id="aimForm"><div class="aim-body" id="aimFields"></div><div class="aim-actions"><button type="button" class="aim-cancel" id="aimCancel">إلغاء</button><button type="submit" class="aim-save" id="aimSubmit">حفظ التعديل</button></div></form></div></div>
-<script id="non-native-input-modal">
-(function(){
- const overlay=document.getElementById('appInputModal'),form=document.getElementById('aimForm'),fieldsBox=document.getElementById('aimFields');let finish=null;
- function close(value){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');if(finish){const done=finish;finish=null;done(value);}}
- window.showAppInputModal=function(options={}){return new Promise(resolve=>{finish=resolve;document.getElementById('aimTitle').textContent=options.title||'إدخال البيانات';document.getElementById('aimSubmit').textContent=options.submitText||'حفظ التعديل';fieldsBox.innerHTML=(options.fields||[]).map((f,i)=>{const id='aimField'+i,tag=f.type==='textarea'?'textarea':f.type==='select'?'select':'input';let attrs=tag==='input'?`type="${f.type||'text'}"`:' ';let value=String(f.value??'');let control=tag==='select'?(f.options||[]).map(o=>`<option value="${String(o.value).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${String(o.value)===value?'selected':''}>${String(o.label).replace(/</g,'&lt;')}</option>`).join(''):`${tag==='textarea'?value.replace(/</g,'&lt;'):`value="${value.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"`}`;return `<label class="aim-field" for="${id}"><span>${f.label||''}</span><${tag} id="${id}" ${attrs} ${f.required?'required':''} ${f.step?`step="${f.step}"`:''} ${f.min!==undefined?`min="${f.min}"`:''} ${f.placeholder?`placeholder="${f.placeholder}"`:''}>${control}</${tag}>${f.hint?`<div class="aim-hint">${f.hint}</div>`:''}</label>`;}).join('');overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');const first=fieldsBox.querySelector('input,textarea,select');if(first)setTimeout(()=>{first.focus();if(first.select)first.select();},30);});};
- form.addEventListener('submit',e=>{e.preventDefault();const out={};(form.querySelectorAll('[id^="aimField"]')).forEach((el,i)=>out[(window.__aimFields||[])[i]?.key||el.id]=el.value);close(out);});
- const original=window.showAppInputModal;const wrapped=opts=>{window.__aimFields=opts.fields||[];return original(opts)};window.showAppInputModal=wrapped;
- document.getElementById('aimClose').onclick=()=>close(null);document.getElementById('aimCancel').onclick=()=>close(null);overlay.addEventListener('mousedown',e=>{if(e.target===overlay)close(null)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))close(null)});
-})();
+
+<div id="hesabatNativeDialog" aria-hidden="true">
+ <div class="hnd-card" role="dialog" aria-modal="true" aria-labelledby="hndTitle">
+  <button class="hnd-close" type="button" aria-label="إغلاق">×</button>
+  <div class="hnd-icon" id="hndIcon">!</div><h2 class="hnd-title" id="hndTitle">تنبيه</h2>
+  <div class="hnd-message" id="hndMessage"></div>
+  <input class="hnd-input" id="hndInput" autocomplete="off" style="display:none">
+  <div class="hnd-actions"><button class="hnd-btn hnd-secondary" id="hndCancel" type="button">إلغاء</button><button class="hnd-btn hnd-primary" id="hndOk" type="button">حسنًا</button></div>
+ </div>
+</div>
+<script id="treasury-native-dialog-runtime">
+(()=>{const init=()=>{const root=document.getElementById('hesabatNativeDialog');if(!root||root.dataset.ready)return;root.dataset.ready='1';
+const title=root.querySelector('#hndTitle'),msg=root.querySelector('#hndMessage'),input=root.querySelector('#hndInput'),ok=root.querySelector('#hndOk'),cancel=root.querySelector('#hndCancel'),close=root.querySelector('.hnd-close'),icon=root.querySelector('#hndIcon');
+let resolver=null,kind='alert',previousFocus=null,queue=[],busy=false;
+function getTitle(k,m){const t=String(m||'');if(k==='prompt')return /كلمة المرور|الرقم السري|password/i.test(t)?'تأكيد الصلاحية':/سعر|رصيد|مبلغ|اسم|أدخل|اكتب/i.test(t)?'إدخال البيانات':'إدخال مطلوب';if(k==='confirm')return /حذف|مسح|إزالة/i.test(t)?'تأكيد الحذف':/خروج|تعليق/i.test(t)?'تأكيد الخروج':/تعديل|تغيير|تسوية|ترحيل/i.test(t)?'تأكيد العملية':'هل تريد المتابعة؟';if(/تم |بنجاح|نجاح/i.test(t))return 'تمت العملية';if(/خطأ|تعذر|غير صحيح|لا يمكن|فشل/i.test(t))return 'تنبيه';if(/تحذير|⚠️|⚠/i.test(t))return 'تحذير';return 'تنبيه';}
+function finish(value){root.classList.remove('is-open');root.setAttribute('aria-hidden','true');document.body.style.overflow='';const r=resolver;resolver=null;busy=false;if(previousFocus&&previousFocus.focus)try{previousFocus.focus()}catch(_){}if(r)r(value);setTimeout(next,0);}
+function next(){if(busy||!queue.length)return;busy=true;const item=queue.shift();kind=item.kind;previousFocus=document.activeElement;title.textContent=getTitle(kind,item.message);msg.textContent=String(item.message??'');icon.textContent=kind==='prompt'?'🔐':kind==='confirm'?'؟':(/خطأ|تعذر|فشل|غير صحيح/i.test(String(item.message))?'!':'✓');input.style.display=kind==='prompt'?'block':'none';input.type=kind==='prompt'&&/كلمة المرور|كلمة سر|الرقم السري|password/i.test(String(item.message||''))?'password':'text';input.value=kind==='prompt'?(item.defaultValue==null?'':String(item.defaultValue)):'';cancel.style.display=kind==='alert'?'none':'inline-block';ok.textContent=kind==='alert'?'حسنًا':kind==='confirm'?'تأكيد':'حفظ';root.classList.add('is-open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';resolver=item.resolve;setTimeout(()=>{if(kind==='prompt')input.focus();else ok.focus();},30);}
+function show(k,message,defaultValue){return new Promise(resolve=>{queue.push({kind:k,message,defaultValue,resolve});next();});}
+ok.addEventListener('click',()=>finish(kind==='confirm'?true:kind==='prompt'?input.value:undefined));cancel.addEventListener('click',()=>finish(kind==='confirm'?false:null));close.addEventListener('click',()=>finish(kind==='confirm'?false:null));root.addEventListener('click',e=>{if(e.target===root)finish(kind==='confirm'?false:null);});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(input.value);}});document.addEventListener('keydown',e=>{if(!root.classList.contains('is-open'))return;if(e.key==='Escape'){e.preventDefault();finish(kind==='confirm'?false:null);}});
+window.__hesabatAlert=m=>show('alert',m);window.__hesabatConfirm=m=>show('confirm',m);window.__hesabatPrompt=(m,d)=>show('prompt',m,d);
+};if(document.getElementById('hesabatNativeDialog'))init();else document.addEventListener('DOMContentLoaded',init,{once:true});})();
 </script>
 
 </body>
