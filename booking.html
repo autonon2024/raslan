@@ -65,6 +65,29 @@ body.dark .status,body.dark .empty{color:inherit}
   body{padding-top:0}
 }
 
+
+/* بطاقات الاختيار الرئيسية */
+.home-choice{max-width:900px;margin:0 auto 22px!important;padding:30px 34px!important;text-align:center}
+.home-choice-heading h2{margin:0 0 9px;font-size:25px;color:var(--navy)}
+.home-choice-heading p{margin:0;color:var(--muted);font-size:14px}
+.home-choice-grid{width:min(100%,700px);margin:27px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.home-choice-card{position:relative;min-height:190px;padding:23px 18px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);font-family:Tahoma,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 8px 22px #102e520d;transition:transform .18s,box-shadow .18s,border-color .18s}
+.home-choice-card:hover{transform:translateY(-4px);box-shadow:0 14px 28px #102e5218;border-color:#b9cde1}
+.home-choice-card .home-choice-icon{width:53px;height:53px;border-radius:16px;display:grid;place-items:center;font-size:22px}
+.home-choice-card strong{font-size:19px}
+.home-choice-card small{font-size:12px;color:var(--muted);line-height:1.7}
+.booking-choice{border-top:4px solid var(--orange)}
+.booking-choice .home-choice-icon{background:#fff0f1;color:var(--orange)}
+.lookup-choice{border-top:4px solid var(--blue)}
+.lookup-choice .home-choice-icon{background:#eaf3fb;color:var(--blue)}
+.home-choice-arrow{position:absolute;left:17px;bottom:16px;color:#9aabba;font-size:13px}
+@media(max-width:600px){
+  .home-choice{padding:23px 15px!important}
+  .home-choice-heading h2{font-size:21px}
+  .home-choice-grid{grid-template-columns:1fr;gap:13px;margin-top:20px}
+  .home-choice-card{min-height:155px}
+}
+
 </style>
 </head>
 <body>
@@ -72,18 +95,6 @@ body.dark .status,body.dark .empty{color:inherit}
   <i class="fa-solid fa-moon" id="themeIcon" aria-hidden="true"></i>
 </button>
 <main class="page">
-  <section id="homeChoice" class="booking-card" style="margin-bottom:18px;text-align:center">
-    <h2>أهلاً بك في أوتو نون</h2><p>اختر الخدمة المطلوبة</p>
-    <div class="actions" style="justify-content:center;flex-wrap:wrap">
-      <button class="btn primary" type="button" onclick="showBooking()">حجز ميعاد</button>
-      <button class="btn secondary" type="button" onclick="showLookup()">استعلام عن ميعاد</button>
-    </div>
-  </section>
-  <section id="lookupPanel" class="booking-card" style="display:none;margin-bottom:18px">
-    <h3>استعلام عن ميعاد برقم الهاتف</h3><div class="fields"><div class="field"><label>رقم الهاتف</label><input id="lookupPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div></div>
-    <div class="actions"><button class="btn primary" onclick="lookupAppointments()" type="button">استعلام</button><button class="btn secondary" onclick="showHome()" type="button">رجوع</button></div><div id="lookupResults"></div>
-  </section>
-  <section class="booking-card" style="display:none" aria-hidden="true"><a href="booking-admin.html">إدارة الحجوزات</a></section>
   <header class="topbar">
     <div class="brand"><img class="brand-logo" src="non.png" alt="شعار مركز أوتو نون" onerror="this.style.display='none'"><div><h1>حجز موعد في أوتو نون <span style="color:#ff7880">(NON)</span></h1><p>مركز أوتو نون لخدمات وصيانة السيارات</p></div></div>
     <div class="top-note"><i class="fa-solid fa-shield-halved"></i><span>خدمة حجز سهلة وآمنة</span></div>
@@ -94,9 +105,50 @@ body.dark .status,body.dark .empty{color:inherit}
     <div class="steps"><span class="step"><b>1</b> بيانات العميل</span><span class="step"><b>2</b> بيانات السيارة</span><span class="step"><b>3</b> الموعد والخدمة</span></div>
   </div>
 
+  <section id="homeChoice" class="booking-card home-choice" style="margin-bottom:18px">
+    <div class="home-choice-heading">
+      <h2>أهلاً بك في أوتو نون</h2>
+      <p>اختر الخدمة المطلوبة</p>
+    </div>
+    <div class="home-choice-grid">
+      <button class="home-choice-card booking-choice" type="button" onclick="showBooking()">
+        <span class="home-choice-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+        <strong>حجز ميعاد</strong>
+        <small>احجز موعدًا جديدًا لخدمة سيارتك</small>
+        <span class="home-choice-arrow"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+      </button>
+      <button class="home-choice-card lookup-choice" type="button" onclick="showLookup()">
+        <span class="home-choice-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+        <strong>استعلام عن ميعاد</strong>
+        <small>تابع تفاصيل الحجز باستخدام رقم الهاتف</small>
+        <span class="home-choice-arrow"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+      </button>
+    </div>
+  </section>
+  <section id="lookupPanel" class="booking-card" style="display:none;margin-bottom:18px">
+    <div class="section-title">
+      <span class="section-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+      <div><h3>استعلام عن موعد</h3><p>ابحث باستخدام رقم الهاتف أو اسم العميل أو رقم السيارة</p></div>
+    </div>
+    <div class="fields">
+      <div class="field"><label for="lookupPhone">رقم الهاتف</label><input id="lookupPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+      <div class="field"><label for="lookupName">اسم العميل</label><input id="lookupName" placeholder="اكتب اسم العميل"></div>
+      <div class="field"><label for="lookupPlate">رقم السيارة</label><input id="lookupPlate" placeholder="مثال: س ص ع - 1234"></div>
+      <div class="field"><label for="lookupCode">كود الحجز</label><input id="lookupCode" inputmode="numeric" placeholder="مثال: 1000"></div>
+    </div>
+    <p class="form-tip">يمكنك الاستعلام بكود الحجز أو بأي حقل من الحقول الأخرى.</p>
+    <div class="actions"><button class="btn primary" onclick="lookupAppointments()" type="button"><i class="fa-solid fa-magnifying-glass"></i> استعلام</button><button class="btn secondary" onclick="showHome()" type="button">رجوع</button></div>
+    <div id="lookupResults" aria-live="polite"></div>
+  </section>
+  <div style="text-align:center;margin:0 0 18px"><a class="btn secondary" href="booking-admin.html" style="text-decoration:none;display:inline-flex"> <i class="fa-solid fa-user-shield"></i> دخول إدارة الحجوزات</a></div>
+
+
+
+
   <section class="booking-card" id="bookingPanel" style="display:none">
     <div class="section-title"><div class="section-icon"><i class="fa-regular fa-calendar-check"></i></div><div><h3>بيانات الحجز</h3><p>جميع الحقول مطلوبة لإتمام الحجز، ما عدا رقم الشاسيه</p></div></div>
     <div id="notice" role="status" aria-live="polite"></div>
+    <div id="bookingSuccess" class="form-section" style="display:none;padding:18px;border:1px solid #b9e5d2;background:#effaf5;border-radius:14px;margin-bottom:18px" aria-live="polite"></div>
     <form id="appointmentForm">
       <div class="form-section">
         <div class="section-label"><i class="fa-regular fa-user"></i> بيانات التواصل</div>
@@ -126,7 +178,7 @@ body.dark .status,body.dark .empty{color:inherit}
             <p class="form-tip">٣ خانات للحروف و٤ خانات للأرقام.</p>
           </div>
           <div class="field"><label for="vehicleType">نوع السيارة <span class="required">*</span></label><select id="vehicleType" required disabled><option value="ملاكي" selected>ملاكي</option></select></div>
-          <div class="field"><label for="brand">ماركة السيارة <span class="required">*</span></label>ماركة السيارة <span class="required">*</span></label><select id="brand" required><option value="" selected disabled>اختر ماركة السيارة</option><option value="__add__">＋ الماركة غير موجودة - أضف ماركة</option></select>
+          <div class="field"><label for="brand">ماركة السيارة <span class="required">*</span></label><select id="brand" required><option value="" selected disabled>اختر الماركة</option><option value="__add__">＋ الماركة غير موجودة - أضف ماركة</option></select>
             <input id="newBrand" class="catalog-add" placeholder="اكتب اسم الماركة الجديدة" maxlength="50" aria-label="اسم الماركة الجديدة" style="display:none;margin-top:8px">
             <button type="button" id="saveBrandBtn" class="catalog-save" style="display:none">حفظ الماركة وإضافتها للقائمة</button></div>
           <div class="field"><label for="model">الموديل <span class="required">*</span></label><select id="model" required disabled><option value="" selected disabled>اختر الماركة أولاً</option></select>
@@ -308,21 +360,54 @@ vehicleCatalogRef.onSnapshot(snapshot=>{
 },error=>{console.error('Vehicle catalog listener:',error);showNotice('تعذر تحميل الماركات والموديلات المحفوظة من السيرفر. يمكنك المحاولة لاحقاً.','err');});
 refreshBrandOptions();
 showHome();
-$('adminDate').addEventListener('change',loadAdminAppointments);
 
 const plateIds=['plateLetter1','plateLetter2','plateLetter3','plateNumber1','plateNumber2','plateNumber3','plateNumber4'];
+function cleanPlateChar(value,index){
+  const chars=Array.from(String(value||''));
+  for(const ch of chars){
+    if(index<3 ? !/[ء-يa-z]/i.test(ch) : !/[0-9٠-٩]/.test(ch)) continue;
+    return ch;
+  }
+  return '';
+}
 plateIds.forEach((id,index)=>{
   const input=$(id);
   input.addEventListener('input',()=>{
-    let value=input.value;
-    if(index<3)value=value.replace(/[0-9٠-٩\s\-]/g,'');
-    else value=value.replace(/[^0-9٠-٩]/g,'');
-    input.value=Array.from(value)[0]||'';
-    if(input.value && index<plateIds.length-1)$(plateIds[index+1]).focus();
+    const raw=input.value;
+    const chars=Array.from(raw);
+    const accepted=[];
+    for(const ch of chars){
+      if(index+accepted.length>=plateIds.length) break;
+      const targetIndex=index+accepted.length;
+      if(targetIndex<3 ? /[ء-يa-z]/i.test(ch) : /[0-9٠-٩]/.test(ch)) accepted.push(ch);
+    }
+    if(accepted.length>1){
+      accepted.forEach((ch,offset)=>$(plateIds[index+offset]).value=ch);
+      const next=index+accepted.length;
+      $(plateIds[Math.min(next,plateIds.length-1)]).focus();
+    }else{
+      input.value=accepted[0]||'';
+      if(input.value && index<plateIds.length-1) $(plateIds[index+1]).focus();
+    }
   });
   input.addEventListener('keydown',event=>{
-    if(event.key==='Backspace'&&!input.value&&index>0)$(plateIds[index-1]).focus();
+    if(event.key==='Backspace'&&!input.value&&index>0){event.preventDefault();$(plateIds[index-1]).focus();}
+    if(event.key==='ArrowRight'&&index>0){event.preventDefault();$(plateIds[index-1]).focus();}
+    if(event.key==='ArrowLeft'&&index<plateIds.length-1){event.preventDefault();$(plateIds[index+1]).focus();}
   });
+});
+// Enter advances through the form fields. Textareas keep Enter for writing; Ctrl+Enter advances.
+$('appointmentForm').addEventListener('keydown',event=>{
+  if(event.key!=='Enter' || event.isComposing) return;
+  const current=event.target;
+  if(current.tagName==='TEXTAREA' && !event.ctrlKey) return;
+  if(current.tagName==='BUTTON') return;
+  event.preventDefault();
+  const fields=Array.from($('appointmentForm').querySelectorAll('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled])'))
+    .filter(el=>el.offsetParent!==null);
+  const index=fields.indexOf(current);
+  if(index>=0 && index<fields.length-1) fields[index+1].focus();
+  else $('appointmentForm').querySelector('.actions .primary').focus();
 });
 
 function showNotice(message,type='ok'){const n=$('notice');n.className=type;n.textContent=message;n.style.display='block';window.scrollTo({top:0,behavior:'smooth'});}
@@ -370,6 +455,8 @@ function getFormData(){
   return {name:$('clientName').value.trim(),phone:$('phone').value.trim(),plate:plateLetters+' - '+plateNumbers,vehicleType:'ملاكي',brand:$('brand').value.trim(),model:$('model').value.trim(),color:$('color').value.trim(),year:$('year').value.trim(),chassis:$('chassis').value.trim()||'غير مدخل',appointmentDate:$('appointmentDate').value,appointmentTime:$('appointmentTime').value,department:$('department').value,complaint:$('complaint').value.trim(),notes:$('notes').value.trim()};
 }
 $('phone').addEventListener('blur',checkPhoneDuplicate);
+// Keep the last saved booking available before any booking handlers can run.
+window.lastSavedBooking = null;
 async function saveAppointment(status){
   if(!$('appointmentForm').reportValidity()) return;
   const data=getFormData();
@@ -383,27 +470,140 @@ async function saveAppointment(status){
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function closeReview(){$('reviewModal').style.display='none';}
 async function confirmReviewedBooking(){
-  if(!pendingBooking)return;const data=pendingBooking,status=data.status;closeReview();
+  if(!pendingBooking)return;
+  const data=pendingBooking,status=data.status;
+  closeReview();
   try{
     const duplicate=await findExistingPhone(data.phone);
     if(duplicate){pendingBooking=null;showNotice('رقم الهاتف ده مسجل قبل كده. لا يمكن تسجيل نفس العميل مرة أخرى بنفس الرقم.','err');return;}
     data.phoneNormalized=normalizePhone(data.phone);
     const limitDoc=await db.collection('bookingSettings').doc('capacity').get();
-    const limit=Number(limitDoc.exists?limitDoc.data().dailyLimit:0)||0;
+    const bookingSettings=limitDoc.exists?(limitDoc.data()||{}):{};
+    if(bookingSettings.bookingEnabled===false){showNotice('الحجز الإلكتروني مغلق حالياً. يرجى التواصل مع المركز.','err');return;}
+    if(bookingSettings.enabledDate && bookingSettings.enabledDate!==data.appointmentDate){showNotice('الحجز متاح حالياً في تاريخ '+dateLabel(bookingSettings.enabledDate)+' فقط.','err');return;}
+    const limit=Number(bookingSettings.dailyLimit)||0;
     const daySnap=await db.collection('appointments').where('appointmentDate','==',data.appointmentDate).get();
     const booked=daySnap.docs.filter(d=>d.data().status!=='cancelled').length;
     if(limit&&booked>=limit){showNotice('اليوم مكتمل العدد. اختر تاريخاً آخر.','err');return;}
-    const appointmentRef=db.collection('appointments').doc();const createdAt=Date.now();
+
+    const appointmentRef=db.collection('appointments').doc();
+    const counterRef=db.collection('bookingCounters').doc('public');
+    const createdAt=Date.now();
     const payload={...data,status,createdAt,updatedAt:createdAt,appointmentDateLabel:dateLabel(data.appointmentDate),appointmentTimeLabel:timeLabel(data.appointmentTime),receptionCarId:null};
-    if(status==='confirmed') await addToReception(appointmentRef,payload); else await appointmentRef.set(payload);
-    $('appointmentForm').reset();pendingBooking=null;showNotice(status==='confirmed'?`تم الحجز بنجاح يوم ${new Date(data.appointmentDate+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})} الساعة ${timeLabel(data.appointmentTime)}.`:'تم حفظ الحجز كحجز مبدئي.');showHome();
-  }catch(error){console.error(error);showNotice('تعذر حفظ الحجز: '+(error.message||error),'err');}
+
+    // Allocate the next customer-facing booking code atomically to avoid duplicates.
+    const bookingCode=await db.runTransaction(async transaction=>{
+      const counterSnap=await transaction.get(counterRef);
+      const lastCode=counterSnap.exists?Number(counterSnap.data().lastCode)||999:999;
+      const nextCode=Math.max(999,lastCode)+1;
+      transaction.set(counterRef,{lastCode:nextCode,updatedAt:Date.now()},{merge:true});
+      transaction.set(appointmentRef,{...payload,bookingCode:String(nextCode)});
+      return String(nextCode);
+    });
+
+    const savedBooking={...payload,bookingCode};
+    // المبدئي يظل محفوظاً للاستعلام ولا يدخل قائمة الاستقبال.
+    // الحجز المؤكد فقط يُضاف للاستقبال، ويحمل تاريخ الموعد المحدد ليظهر في يومه.
+    if(status==='confirmed') await addToReception(appointmentRef,savedBooking);
+    window.lastSavedBooking=savedBooking;
+    $('appointmentForm').reset();
+    $('bookingSuccess').style.display='block';
+    $('bookingSuccess').innerHTML=`
+      <div style="text-align:center">
+        <div style="font-size:18px;font-weight:bold;color:#08764f;margin-bottom:8px"><i class="fa-solid fa-circle-check"></i> تم تسجيل الحجز بنجاح</div>
+        <div style="font-size:14px;margin-bottom:8px">كود متابعة الحجز الخاص بك</div>
+        <div style="font-size:32px;font-weight:bold;letter-spacing:2px;color:#12345a;margin:8px 0 12px">${escapeHtml(bookingCode)}</div>
+        <div style="font-size:13px;line-height:2;color:#34465c">احتفظ بالكود واستخدمه في خدمة «استعلام عن ميعاد» لمتابعة حجزك.</div>
+        <button class="btn primary" type="button" style="margin-top:12px" onclick="sendBookingWhatsApp()"><i class="fa-brands fa-whatsapp"></i> إرسال تفاصيل الحجز عبر واتساب</button>
+      </div>`;
+    pendingBooking=null;
+    showNotice('تم حفظ الحجز. احتفظ بكود المتابعة: '+bookingCode,'ok');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(error){
+    console.error(error);
+    showNotice('تعذر حفظ الحجز: '+(error.message||error),'err');
+  }
 }
+
+
+function sendBookingWhatsApp(booking=null){
+  const b=booking||window.lastSavedBooking;
+  if(!b)return;
+  const phone=normalizePhone(b.phone);
+  if(phone.length<10){showNotice('رقم الهاتف غير صالح لفتح واتساب.','err');return;}
+  const international='20'+phone.replace(/^0/,'');
+  const day=new Date(b.appointmentDate+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'});
+  const date=new Date(b.appointmentDate+'T12:00:00').toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+  const message=[
+    'أهلاً '+(b.name||'')+'،',
+    'تم تسجيل حجزك في أوتو نون (Auto Non).',
+    'كود متابعة الحجز: '+b.bookingCode,
+    'السيارة: '+[b.brand,b.model].filter(Boolean).join(' '),
+    'رقم السيارة: '+(b.plate||''),
+    'اليوم: '+day,
+    'التاريخ: '+date,
+    'الساعة: '+(b.appointmentTimeLabel||timeLabel(b.appointmentTime)),
+    'القسم / الخدمة: '+(b.department||''),
+    'تفاصيل الخدمة: '+(b.complaint||''),
+    'نتشرف بخدمتك - Auto Non'
+  ].join('\n');
+  const url='https://wa.me/'+international+'?text='+encodeURIComponent(message);
+  window.open(url,'_blank','noopener');
+}
+
 function showHome(){['homeChoice'].forEach(id=>$(id).style.display='block');['bookingPanel','lookupPanel'].forEach(id=>$(id).style.display='none');}
 function showBooking(){['homeChoice','lookupPanel'].forEach(id=>$(id).style.display='none');$('bookingPanel').style.display='block';window.scrollTo(0,0);}
 function showLookup(){['homeChoice','bookingPanel'].forEach(id=>$(id).style.display='none');$('lookupPanel').style.display='block';}
 function showAdminLogin(){['homeChoice','bookingPanel','lookupPanel','adminPanel'].forEach(id=>$(id).style.display='none');$('adminLogin').style.display='block';}
-async function lookupAppointments(){const phone=$('lookupPhone').value.trim();if(!phone){$('lookupResults').textContent='اكتب رقم الهاتف أولاً.';return;}try{const snap=await db.collection('appointments').where('phone','==',phone).get();const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.appointmentDate||'').localeCompare(b.appointmentDate||''));$('lookupResults').innerHTML=rows.length?rows.map(a=>`<div class="form-section"><b>${escapeHtml(a.appointmentDate?new Date(a.appointmentDate+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'')}</b><br>الوقت: ${escapeHtml(a.appointmentTimeLabel||a.appointmentTime||'')}<br>الحالة: ${escapeHtml(a.status==='confirmed'?'مؤكد':'مبدئي')}</div>`).join(''):'لا توجد مواعيد مسجلة بهذا الرقم.';}catch(e){$('lookupResults').textContent='تعذر الاستعلام: '+e.message;}}
+function normalizeLookupText(value){
+  return String(value||'').trim().toLocaleLowerCase('ar-EG').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[\s\-ـ]/g,'');
+}
+function normalizeLookupPlate(value){
+  return normalizeLookupText(value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^a-z0-9ء-ي]/gi,'');
+}
+window.lookupBookings = {};
+function sendLookupBookingWhatsApp(bookingId){
+  const booking=window.lookupBookings[String(bookingId)];
+  if(!booking){showNotice('تعذر تحميل بيانات الحجز لإعادة إرسال الرسالة. أعد الاستعلام مرة أخرى.','err');return;}
+  sendBookingWhatsApp(booking);
+}
+async function lookupAppointments(){
+  const phone=normalizePhone($('lookupPhone').value);
+  const name=normalizeLookupText($('lookupName').value);
+  const plate=normalizeLookupPlate($('lookupPlate').value);
+  const code=String($('lookupCode').value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'').trim();
+  const results=$('lookupResults');
+  if(!phone&&!name&&!plate&&!code){results.textContent='اكتب كود الحجز أو رقم الهاتف أو اسم العميل أو رقم السيارة للبحث.';return;}
+  results.textContent='جاري البحث...';
+  try{
+    const snap=await db.collection('appointments').get();
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>{
+      if(a.status==='cancelled') return false;
+      const savedPhone=normalizePhone(a.phoneNormalized||a.phone);
+      const savedName=normalizeLookupText(a.name);
+      const savedPlate=normalizeLookupPlate(a.plate);
+      const savedCode=String(a.bookingCode||'').replace(/\D/g,'');
+      return (!phone||savedPhone.includes(phone)) &&
+             (!name||savedName.includes(name)) &&
+             (!plate||savedPlate.includes(plate)) &&
+             (!code||savedCode===code);
+    }).sort((a,b)=>(a.appointmentDate||'').localeCompare(b.appointmentDate||''));
+    window.lookupBookings = {};
+    rows.forEach(a=>{window.lookupBookings[String(a.id)] = a;});
+    results.innerHTML=rows.length?rows.map(a=>`<div class="form-section" style="padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--bg)">
+      <div style="font-weight:bold;color:var(--navy);font-size:16px;margin-bottom:7px">كود الحجز: ${escapeHtml(a.bookingCode||'غير متاح للحجوزات القديمة')}</div>
+      <b>اسم العميل: ${escapeHtml(a.name||'غير مسجل')}</b><br>
+      رقم الهاتف: ${escapeHtml(a.phone||'غير مسجل')}<br>
+      رقم السيارة: ${escapeHtml(a.plate||'غير مسجل')}<br>
+      السيارة: ${escapeHtml([a.brand,a.model].filter(Boolean).join(' ')||'غير مسجل')}<br>
+      الموعد: ${escapeHtml(a.appointmentDate?new Date(a.appointmentDate+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'}):'غير محدد')}<br>
+      الوقت: ${escapeHtml(a.appointmentTimeLabel||a.appointmentTime||'غير محدد')}<br>
+      القسم: ${escapeHtml(a.department||'غير محدد')}<br>
+      الحالة: ${escapeHtml(a.status==='confirmed'?'مؤكد':'مبدئي')}
+      ${a.status==='confirmed'?`<div style="margin-top:12px"><button class="btn primary" type="button" onclick="sendLookupBookingWhatsApp('${escapeHtml(a.id)}')"><i class="fa-brands fa-whatsapp"></i> إعادة إرسال رسالة الحجز عبر واتساب</button></div>`:''}
+    </div>`).join(''):'لا توجد مواعيد مطابقة لبيانات البحث.';
+  }catch(e){console.error(e);results.textContent='تعذر الاستعلام: '+(e.message||e);}
+}
 async function addToReception(appointmentRef,appointment){
   const carId='CAR-APT-'+appointmentRef.id;
   const carRef=db.collection('cars').doc(carId);
