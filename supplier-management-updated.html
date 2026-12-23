@@ -81,6 +81,18 @@ body{margin:0;padding:16px;background:linear-gradient(180deg,#f3f7fc,#fff);color
   <h3>إرسال طلب شراء إلى مورد</h3>
   <div class="np-grid"><div><label>المورد</label><select id="npPortalOrderSupplier"></select></div><div><label>اسم الصنف / المطلوب</label><input id="npPortalOrderItem" placeholder="مثال: فلتر زيت"></div><div><label>الكمية</label><input id="npPortalOrderQty" type="number" min="1" step="1" value="1"></div><div><label>ملاحظات الطلب</label><input id="npPortalOrderNotes" placeholder="الماركة أو المواصفات المطلوبة"></div></div>
   <button type="button" id="npPortalCreateOrder">إرسال طلب النواقص عبر التطبيق وواتساب</button>
+  <div class="np-panel" id="npAggregatePartsPanel" style="background:#eff6ff;margin-top:12px">
+   <h3>طلب قطع غيار مجمّع من أصناف المخزن</h3>
+   <div class="np-note">اختر الأصناف المسجلة بالفعل في المخزن، وحدد الكمية المطلوبة لكل صنف، ثم أرسل طلبًا واحدًا للمورد يحتوي على جميع الأصناف.</div>
+   <div class="np-grid">
+    <div><label>ابحث عن الصنف من المخزن</label><input id="npAggregateItemSearch" list="npAggregateItemOptions" placeholder="اكتب اسم الصنف أو الكود للبحث" autocomplete="off"><datalist id="npAggregateItemOptions"></datalist><select id="npAggregateItem" style="display:none"><option value="">جاري تحميل أصناف المخزن...</option></select><small class="np-note">اكتب اسم الصنف أو الباركود، ثم اختره من نتائج البحث.</small></div>
+    <div><label>الكمية المطلوبة</label><input id="npAggregateQty" type="number" min="1" step="1" value="1"></div>
+    <div><label>ملاحظات الصنف / المواصفات</label><input id="npAggregateNotes" placeholder="الماركة أو موديل السيارة أو المواصفات"></div>
+   </div>
+   <button type="button" id="npAggregateAddLine" class="secondary">إضافة الصنف إلى الطلب المجمع</button>
+   <div class="np-tablewrap" style="margin-top:10px"><table><thead><tr><th>م</th><th>كود الصنف</th><th>اسم الصنف</th><th>الرصيد الحالي</th><th>الكمية المطلوبة</th><th>ملاحظات</th><th>إجراء</th></tr></thead><tbody id="npAggregateRows"><tr><td colspan="7">لم تتم إضافة أصناف للطلب بعد.</td></tr></tbody></table></div>
+   <button type="button" id="npAggregateSendOrder" style="margin-top:10px;background:#0f766e">إرسال طلب قطع الغيار المجمع للمورد وواتساب</button>
+  </div>
   <div class="np-panel" style="background:#f8fafc;margin-top:12px"><h3>طلب قطع غيار خارجية من مورد غير مسجل</h3>
   <div class="np-grid"><div><label>اسم المورد الخارجي</label><input id="npExternalSupplierName" placeholder="اسم المورد"></div><div><label>رقم واتساب المورد</label><input id="npExternalSupplierPhone" inputmode="tel" placeholder="مثال: 01xxxxxxxxx"></div><div><label>الصنف المطلوب</label><input id="npExternalItem" placeholder="اسم قطعة الغيار"></div><div><label>الكمية</label><input id="npExternalQty" type="number" min="1" step="1" value="1"></div><div><label>تفاصيل ومواصفات</label><input id="npExternalNotes" placeholder="الماركة أو موديل السيارة أو المواصفات"></div></div>
   <button type="button" id="npExternalCreateOrder">حفظ الطلب وإرساله عبر واتساب</button></div>
@@ -233,7 +245,7 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
   const counterRef=db().collection('system_counters').doc('supplier_portal_password');
   let serial=1000;
   await withTimeout(db().runTransaction(async tx=>{const snap=await tx.get(counterRef);serial=snap.exists?Math.max(999,Number(snap.data().lastNumber)||999)+1:1000;tx.set(counterRef,{lastNumber:serial,updatedAt:new Date().toISOString()},{merge:true});}),'إنشاء رقم كلمة مرور المورد');
-  const username=phone,email=username+'@suppliers.auto-non.local',password='auto'+serial;
+  const username=phone,email=username+'@suppliers.auto-non.local',password='1000'+String(serial-1000).padStart(2,'0');
   const appName='supplier-auth-'+String(party.id).replace(/[^a-zA-Z0-9_-]/g,'_');let secondary=firebase.apps.find(a=>a.name===appName);if(!secondary)secondary=firebase.initializeApp(firebase.app().options,appName);
   let credential;try{credential=await secondary.auth().createUserWithEmailAndPassword(email,password);}catch(e){if(e.code==='auth/email-already-in-use')throw new Error('يوجد حساب دخول مسجل مسبقًا لهذا الهاتف. لا يمكن إعادة استخدام كلمة المرور تلقائيًا.');throw e;}
   const authUid=credential.user.uid;
@@ -550,12 +562,29 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
  const d=()=>window.db&&typeof window.db.collection==='function'?window.db:null;
  const fmt=v=>(Number(v)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
  const date=v=>{try{return new Date(v?.toDate?v.toDate():v).toLocaleString('ar-EG')}catch(_){return '—'}};
- let portalOrders=[],portalProducts=[],portalInvoices=[],portalMessages=[],portalRatings=[],portalParties=[];
+ let portalOrders=[],portalProducts=[],portalInvoices=[],portalMessages=[],portalRatings=[],portalParties=[],portalInventory=[],aggregateDraft=[];
  const cols={orders:'supplier_issue_orders',products:'supplier_products',invoices:'supplier_invoices',messages:'supplier_messages',ratings:'supplier_evaluations',parties:'suppliers'};
  async function read(name){const dbx=d();if(!dbx)throw Error('Firebase غير متصل');const snap=await dbx.collection(name).get();return snap.docs.map(x=>({id:x.id,...x.data()}));}
  async function patch(name,id,data){const dbx=d();if(!dbx)throw Error('Firebase غير متصل');await dbx.collection(name).doc(String(id)).set(data,{merge:true});}
  function fillSupplierSelects(){const active=portalParties.filter(x=>x.active!==false&&!x.archived);['npPortalOrderSupplier','npPortalNotifySupplier','npPortalRatingSupplier'].forEach(id=>{const el=$(id);if(!el)return;const old=el.value;el.innerHTML='<option value="">اختر المورد</option>'+active.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} - ${esc(p.phone||'')}</option>`).join('');if(old)el.value=old;});}
+ function renderAggregateItems(){
+  const el=$('npAggregateItem'),search=$('npAggregateItemSearch'),list=$('npAggregateItemOptions');if(!el||!search||!list)return;
+  const old=el.value,seen=new Set(),items=[];
+  portalInventory.forEach(x=>{const name=String(x.name||x.itemName||'').trim();if(!name)return;const key=String(x.id||'')||name.toLocaleLowerCase('ar');if(seen.has(key))return;seen.add(key);items.push(x);});
+  el.innerHTML='<option value="">اختر صنفًا</option>'+items.map(x=>`<option value="${esc(x.id)}"></option>`).join('');
+  list.innerHTML=items.map(x=>{const label=x.name||x.itemName||'صنف',code=x.barcode||x.code||'',stock=Number(x.qty??x.quantity??0);return `<option value="${esc(label)}${code?' — '+esc(code):''} (الرصيد: ${stock})"></option>`;}).join('');
+  if(old&&items.some(x=>String(x.id)===old)){el.value=old;const x=items.find(y=>String(y.id)===old),label=x.name||x.itemName||'صنف',code=x.barcode||x.code||'',stock=Number(x.qty??x.quantity??0);search.value=`${label}${code?' — '+code:''} (الرصيد: ${stock})`;}else{el.value='';if(!search.value)search.placeholder=items.length?'اكتب اسم الصنف أو الكود للبحث':'لا توجد أصناف مسجلة في المخزن';}
+ }
+ $('npAggregateItemSearch')?.addEventListener('input',()=>{
+  const typed=$('npAggregateItemSearch').value.trim(),match=portalInventory.find(x=>{const name=String(x.name||x.itemName||'').trim(),code=String(x.barcode||x.code||''),stock=Number(x.qty??x.quantity??0);return typed===`${name}${code?' — '+code:''} (الرصيد: ${stock})`;});
+  $('npAggregateItem').value=match?String(match.id):'';
+ });
+ function renderAggregateDraft(){
+  const body=$('npAggregateRows');if(!body)return;
+  body.innerHTML=aggregateDraft.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.code||'—')}</td><td>${esc(x.name)}</td><td>${Number(x.stock||0)}</td><td>${Number(x.qty||0)}</td><td>${esc(x.notes||'—')}</td><td><button type="button" class="danger" data-aggregate-remove="${i}">حذف</button></td></tr>`).join('')||'<tr><td colspan="7">لم تتم إضافة أصناف للطلب بعد.</td></tr>';
+ }
  function render(){
+  renderAggregateItems();renderAggregateDraft();
   const orders=portalOrders.filter(x=>x.type==='طلب شراء'||x.requestType==='supplier_order'||x.portalOrder===true);
   $('npPortalOrderRows').innerHTML=orders.slice().sort((a,b)=>String(b.createdAt||b.date||'').localeCompare(String(a.createdAt||a.date||''))).map(x=>`<tr><td>${date(x.createdAt||x.date)}</td><td>${esc(x.orderNo||x.id)}</td><td>${esc(x.supplierName||'')}</td><td>${esc((x.lines||x.items||[]).map(l=>(l.name||l.itemName||l.item||'صنف')+' × '+(l.qty||l.quantity||1)).join('، ')||x.itemName||'—')}</td><td>${esc(x.status||'جديد')}</td><td>${esc(x.supplierResponse||'لم يرد بعد')}</td><td><button type="button" class="secondary" data-po-status="${esc(x.id)}">تحديث الحالة</button></td></tr>`).join('')||'<tr><td colspan="7">لا توجد طلبات شراء مرسلة للموردين.</td></tr>';
   $('npPortalProductRows').innerHTML=portalProducts.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(x=>`<tr><td>${date(x.createdAt)}</td><td>${esc(x.supplierName||nameOf(x.supplierId))}</td><td>${esc(x.name)}</td><td>${esc(x.code||'—')}</td><td>${fmt(x.price)}</td><td>${esc(x.availability||'—')}</td><td>${esc(x.status||'بانتظار المراجعة')}</td><td><button type="button" class="secondary" data-product-approve="${esc(x.id)}">اعتماد</button> <button type="button" class="danger" data-product-reject="${esc(x.id)}">رفض</button></td></tr>`).join('')||'<tr><td colspan="8">لا توجد أصناف مقترحة.</td></tr>';
@@ -564,9 +593,42 @@ function renderAll(){renderParties();renderInvoiceParties();renderItems();render
   $('npPortalRatingRows').innerHTML=portalRatings.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(x=>`<tr><td>${date(x.createdAt)}</td><td>${esc(x.supplierName||nameOf(x.supplierId))}</td><td>${esc(x.deliveryRating??'—')}/5</td><td>${esc(x.qualityRating??'—')}/5</td><td>${esc(x.priceRating??'—')}/5</td><td>${esc(x.notes||'—')}</td></tr>`).join('')||'<tr><td colspan="6">لا توجد تقييمات مسجلة.</td></tr>';
  }
  function nameOf(id){return portalParties.find(p=>String(p.id)===String(id))?.name||'مورد غير معروف';}
- async function refresh(){try{const [o,p,i,m,r,s]=await Promise.all([read(cols.orders),read(cols.products),read(cols.invoices),read(cols.messages),read(cols.ratings),read(cols.parties)]);portalOrders=o;portalProducts=p;portalInvoices=i;portalMessages=m;portalRatings=r;portalParties=s;fillSupplierSelects();render();}catch(e){console.error(e);const st=$('npStatus');if(st)st.textContent='تعذر تحميل بوابة الموردين: '+(e.message||e);}}
+ async function refresh(){try{const [o,p,i,m,r,s,inv]=await Promise.all([read(cols.orders),read(cols.products),read(cols.invoices),read(cols.messages),read(cols.ratings),read(cols.parties),read('inventory')]);portalOrders=o;portalProducts=p;portalInvoices=i;portalMessages=m;portalRatings=r;portalParties=s;portalInventory=inv;fillSupplierSelects();render();}catch(e){console.error(e);const st=$('npStatus');if(st)st.textContent='تعذر تحميل بوابة الموردين: '+(e.message||e);}}
  document.querySelectorAll('#nonPartySystem [data-np-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.npTab;const map={suppliers:'npPartiesPanel',invoices:'npInvoicesPanel',lots:'npLotsPanel','portal-orders':'npPortalOrdersPanel','portal-products':'npPortalProductsPanel','portal-invoices':'npPortalInvoicesPanel','portal-messages':'npPortalMessagesPanel','portal-notify':'npPortalNotifyPanel','portal-ratings':'npPortalRatingsPanel'};Object.values(map).forEach(id=>{if($(id))$(id).hidden=true;});if(map[tab]&&$(map[tab]))$(map[tab]).hidden=false;document.querySelectorAll('#nonPartySystem [data-np-tab]').forEach(x=>x.classList.toggle('secondary',x!==b));if(tab.startsWith('portal-'))refresh();}));
  $('npPortalCreateOrder').addEventListener('click',async()=>{const supplierId=$('npPortalOrderSupplier').value,party=portalParties.find(x=>String(x.id)===String(supplierId)),item=$('npPortalOrderItem').value.trim(),qty=Number($('npPortalOrderQty').value),notes=$('npPortalOrderNotes').value.trim();if(!party||!item||!Number.isInteger(qty)||qty<1)return alert('اختر المورد واكتب الصنف والكمية بشكل صحيح.');const waWindow=window.open('about:blank','_blank');try{const dbx=d();if(!dbx)throw Error('Firebase غير متصل');const ref=dbx.collection(cols.orders).doc(),now=new Date().toISOString(),order={id:ref.id,orderNo:'REQ-'+Date.now(),supplierId:party.id,supplierName:party.name,type:'طلب شراء',requestType:'supplier_order',portalOrder:true,lines:[{name:item,itemName:item,qty,quantity:qty,price:0,total:0}],itemName:item,qty,notes,total:0,paid:0,remaining:0,status:'طلب نواقص جديد',supplierResponse:'لم يرد بعد',createdAt:now,date:now};await ref.set(order);await dbx.collection('supplier_notifications').add({supplierId:party.id,supplierName:party.name,title:'طلب قطع غيار نواقص جديد',message:'طلب قطع غيار من مركز أوتو نون: '+item+' — الكمية: '+qty+(notes?' — ملاحظات: '+notes:''),read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});const phone=String(party.phone||'').replace(/\D/g,'');if(phone){const wa='https://wa.me/'+(typeof egyptWhatsAppNumber==='function'?egyptWhatsAppNumber(phone):phone)+'?text='+encodeURIComponent('طلب قطع غيار نواقص من مركز أوتو نون — الصنف: '+item+' — الكمية: '+qty+(notes?' — المواصفات: '+notes:''));if(waWindow)waWindow.location.href=wa;else alert('تم حفظ الطلب، لكن المتصفح منع فتح واتساب. افتح واتساب يدويًا للمورد: '+phone); }else if(waWindow)waWindow.close();$('npPortalOrderItem').value='';$('npPortalOrderQty').value='1';$('npPortalOrderNotes').value='';await refresh();alert('تم حفظ الطلب وإرساله لحساب المورد، وفتح واتساب برسالة الطلب.');}catch(e){alert('تعذر إرسال الطلب: '+(e.message||e));}});
+  $('npAggregateAddLine')?.addEventListener('click',()=>{
+   const id=$('npAggregateItem').value,item=portalInventory.find(x=>String(x.id)===String(id)),qty=Number($('npAggregateQty').value),notes=$('npAggregateNotes').value.trim();
+   if(!item)return alert('اختر صنفًا من أصناف المخزن أولاً.');
+   if(!Number.isInteger(qty)||qty<1)return alert('أدخل كمية صحيحة أكبر من صفر.');
+   const name=String(item.name||item.itemName||'').trim(),code=String(item.barcode||item.code||''),stock=Number(item.qty??item.quantity??0);
+   const existing=aggregateDraft.find(x=>String(x.itemId)===String(item.id));
+   if(existing){existing.qty+=qty;if(notes)existing.notes=[existing.notes,notes].filter(Boolean).join(' | ');}
+   else aggregateDraft.push({itemId:String(item.id),name,code,stock,qty,notes});
+   $('npAggregateQty').value='1';$('npAggregateNotes').value='';$('npAggregateItemSearch').value='';$('npAggregateItem').value='';renderAggregateDraft();
+  });
+  $('npAggregateRows')?.addEventListener('click',e=>{
+   const b=e.target.closest('[data-aggregate-remove]');if(!b)return;
+   aggregateDraft.splice(Number(b.dataset.aggregateRemove),1);renderAggregateDraft();
+  });
+  $('npAggregateSendOrder')?.addEventListener('click',async()=>{
+   const supplierId=$('npPortalOrderSupplier').value,party=portalParties.find(x=>String(x.id)===String(supplierId));
+   if(!party)return alert('اختر المورد أولاً من خانة المورد أعلى طلبات الموردين.');
+   if(!aggregateDraft.length)return alert('أضف صنفًا واحدًا على الأقل إلى الطلب المجمع.');
+   const lines=aggregateDraft.map(x=>({itemId:x.itemId,productId:x.itemId,name:x.name,itemName:x.name,code:x.code,qty:x.qty,quantity:x.qty,stockAtRequest:x.stock,notes:x.notes||'',price:0,total:0}));
+   const message='طلب قطع غيار مجمع من مركز أوتو نون:\n'+lines.map((x,i)=>(i+1)+') '+x.name+' — الكمية: '+x.qty+(x.code?' — الكود: '+x.code:'')+(x.notes?' — ملاحظات: '+x.notes:'')).join('\n')+'\nبرجاء تأكيد التوافر والسعر وموعد التسليم.';
+   const waWindow=window.open('about:blank','_blank');
+   try{
+    const dbx=d();if(!dbx)throw Error('Firebase غير متصل');
+    const ref=dbx.collection(cols.orders).doc(),now=new Date().toISOString(),order={id:ref.id,orderNo:'REQ-'+Date.now(),supplierId:party.id,supplierName:party.name,type:'طلب شراء مجمع',requestType:'supplier_order',portalOrder:true,aggregate:true,lines,itemName:lines.map(x=>x.name+' × '+x.qty).join('، '),qty:lines.reduce((a,x)=>a+x.qty,0),notes:'طلب مجمع من أصناف المخزن',total:0,paid:0,remaining:0,status:'طلب قطع غيار مجمع جديد',supplierResponse:'لم يرد بعد',createdAt:now,date:now};
+    await ref.set(order);
+    await dbx.collection('supplier_notifications').add({supplierId:party.id,supplierName:party.name,title:'طلب قطع غيار مجمع جديد',message,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    const raw=String(party.phone||'').replace(/\D/g,'');
+    if(raw){const phone=typeof egyptWhatsAppNumber==='function'?egyptWhatsAppNumber(raw):raw;const wa='https://wa.me/'+phone+'?text='+encodeURIComponent(message);if(waWindow)waWindow.location.href=wa;else alert('تم حفظ الطلب، لكن المتصفح منع فتح واتساب.');}
+    else if(waWindow)waWindow.close();
+    aggregateDraft=[];renderAggregateDraft();await refresh();
+    alert('تم حفظ الطلب المجمع وإرساله إلى حساب المورد'+(party.phone?' وفتح واتساب بالطلب.':'. لا يوجد رقم واتساب مسجل للمورد.'));
+   }catch(err){if(waWindow&&!waWindow.closed)waWindow.close();alert('تعذر إرسال الطلب المجمع: '+(err.message||err));}
+  });
   $('npExternalCreateOrder').addEventListener('click',async()=>{const name=$('npExternalSupplierName').value.trim(),rawPhone=$('npExternalSupplierPhone').value.trim(),item=$('npExternalItem').value.trim(),qty=Number($('npExternalQty').value),notes=$('npExternalNotes').value.trim();if(!name||!rawPhone||!item||!Number.isInteger(qty)||qty<1)return alert('أدخل اسم المورد ورقم واتساب والصنف والكمية بشكل صحيح.');const phone=(typeof egyptWhatsAppNumber==='function'?egyptWhatsAppNumber(rawPhone):rawPhone.replace(/\D/g,''));if(!phone)return alert('رقم واتساب المورد غير صحيح.');const waWindow=window.open('about:blank','_blank');try{const dbx=d();if(!dbx)throw Error('Firebase غير متصل');const ref=dbx.collection(cols.orders).doc(),now=new Date().toISOString(),order={id:ref.id,orderNo:'EXT-'+Date.now(),supplierName:name,supplierPhone:rawPhone,type:'طلب شراء',requestType:'external_supplier_order',portalOrder:true,external:true,lines:[{name:item,itemName:item,qty,quantity:qty,price:0,total:0}],itemName:item,qty,notes,total:0,paid:0,remaining:0,status:'طلب خارجي مرسل عبر واتساب',supplierResponse:'بانتظار الرد',createdAt:now,date:now};await ref.set(order);const message='طلب قطع غيار خارجية من مركز أوتو نون — المورد: '+name+' — الصنف: '+item+' — الكمية: '+qty+(notes?' — المواصفات: '+notes:'')+' — برجاء تأكيد التوافر والسعر وموعد التسليم.';if(waWindow)waWindow.location.href='https://wa.me/'+phone+'?text='+encodeURIComponent(message);else alert('تم حفظ الطلب، لكن المتصفح منع فتح واتساب.');$('npExternalItem').value='';$('npExternalQty').value='1';$('npExternalNotes').value='';await refresh();alert('تم حفظ الطلب الخارجي وفتح واتساب لإرساله للمورد.');}catch(e){alert('تعذر إنشاء الطلب الخارجي: '+(e.message||e));}});
   $('npPortalSendNotify').addEventListener('click',async()=>{const id=$('npPortalNotifySupplier').value,p=portalParties.find(x=>String(x.id)===String(id)),title=$('npPortalNotifyTitle').value.trim(),message=$('npPortalNotifyMessage').value.trim();if(!p||!title||!message)return alert('اختر المورد واكتب عنوان الإشعار ونصه.');try{await d().collection('supplier_notifications').add({supplierId:p.id,supplierName:p.name,title,message,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('npPortalNotifyTitle').value='';$('npPortalNotifyMessage').value='';alert('تم إرسال الإشعار إلى حساب المورد.');}catch(e){alert('تعذر إرسال الإشعار: '+e.message);}});
  $('npPortalSaveRating').addEventListener('click',async()=>{const id=$('npPortalRatingSupplier').value,p=portalParties.find(x=>String(x.id)===String(id));if(!p)return alert('اختر المورد أولاً.');const rec={supplierId:p.id,supplierName:p.name,deliveryRating:Number($('npPortalDeliveryRating').value),qualityRating:Number($('npPortalQualityRating').value),priceRating:Number($('npPortalPriceRating').value),notes:$('npPortalRatingNotes').value.trim(),title:'تقييم من إدارة مركز أوتو نون',createdAt:firebase.firestore.FieldValue.serverTimestamp()};try{await d().collection('supplier_evaluations').add(rec);$('npPortalRatingNotes').value='';await d().collection('supplier_notifications').add({supplierId:p.id,supplierName:p.name,title:'تم تحديث تقييمك',message:'أضافت إدارة مركز أوتو نون تقييمًا جديدًا لأدائك.',read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});alert('تم حفظ التقييم وإشعار المورد.');await refresh();}catch(e){alert('تعذر حفظ التقييم: '+e.message);}});
