@@ -1566,6 +1566,11 @@
             const duplicate = currentItems.find(existing => normName(existing.name || existing.itemName) === normName(item.name));
             if (duplicate) {
               const choice = await window.__hesabatPrompt(`الصنف «${item.name}» موجود بالفعل في المخزن.\nاكتب رقم الاختيار:\n1 - تكرار الصنف وإضافته كصنف جديد\n2 - تعديل بيانات الصنف الموجود\n0 - تخطي هذا الصنف`, '2');
+              // زر × يعيد علامة إغلاق مستقلة لإنهاء الاستيراد بالكامل، وليس تخطي الصنف.
+              if (choice === '__DIALOG_CLOSED__') {
+                window.__hesabatAlert('تم إلغاء عملية استيراد الأصناف بالكامل.');
+                return;
+              }
               if (choice === null || String(choice).trim() === '0') { countSkipped++; continue; }
               if (String(choice).trim() === '1') {
                 const id = await addData('inventory', item);
@@ -2328,7 +2333,7 @@
           <td>${escapeMissingHtml(req.department || '—')}</td>
           <td>${escapeMissingHtml(req.clientName || '—')}<br><small>${escapeMissingHtml(req.carInfo || req.carType || '')} ${escapeMissingHtml(req.carPlate || '')}</small></td>
           <td><select class="missing-supplier-select" data-request-id="${escapeMissingHtml(req.id)}" onchange="assignMissingRequestSupplier(this)" style="max-width:190px;padding:6px;border:1px solid #dbe5f1;border-radius:7px">${supplierOptions}</select></td>
-          <td><span class="alert-badge" style="${sent?'background:#dcfce7;color:#166534':'background:#fef3c7;color:#92400e'}">${sent?'تم تسجيل الطلب':'قيد المتابعة'}</span></td>
+          <td><span class="alert-badge" style="${sent?'background:#dcfce7;color:#166534':'background:#fef3c7;color:#92400e'}">${escapeMissingHtml(req.status || (sent?'تم إرسال الطلب للمورد':'قيد المتابعة'))}</span>${req.supplierAvailability?`<br><small>${escapeMissingHtml(req.supplierAvailability)}</small>`:''}${req.availabilityReason?`<br><small style="color:#b91c1c">السبب: ${escapeMissingHtml(req.availabilityReason)}</small>`:''}</td>
           <td><button type="button" class="btn-action-sm btn-danger" onclick="deleteMissingRequest('${escapeMissingHtml(req.id)}')">حذف</button></td></tr>`;
       }).join('');
     }
@@ -2398,9 +2403,35 @@
         (groups[sid] ||= {supplier,requests:[]}).requests.push(req);
       }
       try {
-        for (const group of Object.values(groups)) await sendMissingRequestBatch(group.requests,group.supplier);
+        for (const group of Object.values(groups)) {
+          const lines = group.requests.map(r => ({
+            requestId:r.id, itemName:r.itemName||'صنف غير محدد', qty:Number(r.qty||1),
+            department:r.department||'', clientName:r.clientName||'', carInfo:r.carInfo||r.carType||'',
+            availability:'بانتظار تحديد المورد', availabilityReason:''
+          }));
+          const orderNo = 'NON-PARTS-' + Date.now().toString().slice(-8);
+          const payload = {
+            supplierId:group.supplier.id, supplierName:group.supplier.name||'',
+            supplierPhone:group.supplier.phone||'', orderNo, sourceType:'MISSING_PART_REQUEST',
+            origin:'treasury_shortages', lines, items:lines, total:0, amount:0,
+            status:'طلب جديد من المركز', centerStatus:'تم إرسال الطلب للمورد',
+            createdAt:new Date().toISOString(), createdAtServer: (typeof firebase!=='undefined' && firebase.firestore?.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : null
+          };
+          if (useLocalFallback) {
+            const local=JSON.parse(localStorage.getItem('supplier_issue_orders')||'[]');
+            local.push({id:orderNo,...payload}); localStorage.setItem('supplier_issue_orders',JSON.stringify(local));
+          } else {
+            await db.collection('supplier_issue_orders').add(payload);
+          }
+          const linesText = lines.map(x=>`• ${x.itemName} — الكمية: ${x.qty}${x.department?' — القسم: '+x.department:''}`).join('\n');
+          const phone=egyptWhatsAppNumber(group.supplier.phone);
+          if(phone) window.open(`https://wa.me/${phone}?text=${encodeURIComponent('السلام عليكم '+(group.supplier.name||'')+'\nطلب قطع غيار من مركز أوتو نون (NON):\n'+linesText+'\nبرجاء تحديد الأصناف المتوفرة وغير المتوفرة.')}`,'_blank');
+          for (const r of group.requests) {
+            await updateMissingRequestRecord(r.id,{supplierId:group.supplier.id,supplierName:group.supplier.name||'',supplierPhone:normalizeEgyptMobile(group.supplier.phone),supplierSent:true,supplierSentAt:new Date().toISOString(),status:'تم إرسال الطلب للمورد',supplierOrderNo:orderNo,supplierAvailability:'بانتظار رد المورد'});
+          }
+        }
         await loadDeptRequests();
-        window.__hesabatAlert(`تم تجهيز ${requests.length} طلب وإرسالها موزعة على ${Object.keys(groups).length} تاجر. اسمح بالنوافذ المنبثقة إذا منع المتصفح فتح رسالة لأي تاجر.`);
+        window.__hesabatAlert(`تم إرسال ${requests.length} صنف إلى ${Object.keys(groups).length} مورد، وتم تسجيل الطلبات في صفحة المورد.`);
       } catch(e) { window.__hesabatAlert('تعذر إكمال الإرسال: '+e.message); }
     }
 
@@ -3439,7 +3470,7 @@ function getTitle(k,m){const t=String(m||'');if(k==='prompt')return /كلمة ا
 function finish(value){root.classList.remove('is-open');root.setAttribute('aria-hidden','true');document.body.style.overflow='';const r=resolver;resolver=null;busy=false;if(previousFocus&&previousFocus.focus)try{previousFocus.focus()}catch(_){}if(r)r(value);setTimeout(next,0);}
 function next(){if(busy||!queue.length)return;busy=true;const item=queue.shift();kind=item.kind;previousFocus=document.activeElement;title.textContent=getTitle(kind,item.message);msg.textContent=String(item.message??'');icon.textContent=kind==='prompt'?'🔐':kind==='confirm'?'؟':(/خطأ|تعذر|فشل|غير صحيح/i.test(String(item.message))?'!':'✓');input.style.display=kind==='prompt'?'block':'none';input.type=kind==='prompt'&&/كلمة المرور|كلمة سر|الرقم السري|password/i.test(String(item.message||''))?'password':'text';input.value=kind==='prompt'?(item.defaultValue==null?'':String(item.defaultValue)):'';cancel.style.display=kind==='alert'?'none':'inline-block';ok.textContent=kind==='alert'?'حسنًا':kind==='confirm'?'تأكيد':'حفظ';root.classList.add('is-open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';resolver=item.resolve;setTimeout(()=>{if(kind==='prompt')input.focus();else ok.focus();},30);}
 function show(k,message,defaultValue){return new Promise(resolve=>{queue.push({kind:k,message,defaultValue,resolve});next();});}
-ok.addEventListener('click',()=>finish(kind==='confirm'?true:kind==='prompt'?input.value:undefined));cancel.addEventListener('click',()=>finish(kind==='confirm'?false:null));close.addEventListener('click',()=>finish(kind==='confirm'?false:null));root.addEventListener('click',e=>{if(e.target===root)finish(kind==='confirm'?false:null);});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(input.value);}});document.addEventListener('keydown',e=>{if(!root.classList.contains('is-open'))return;if(e.key==='Escape'){e.preventDefault();finish(kind==='confirm'?false:null);}});
+ok.addEventListener('click',()=>finish(kind==='confirm'?true:kind==='prompt'?input.value:undefined));cancel.addEventListener('click',()=>finish(kind==='confirm'?false:null));close.addEventListener('click',()=>{queue.length=0;finish('__DIALOG_CLOSED__');});root.addEventListener('click',e=>{if(e.target===root)finish(kind==='confirm'?false:null);});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(input.value);}});document.addEventListener('keydown',e=>{if(!root.classList.contains('is-open'))return;if(e.key==='Escape'){e.preventDefault();finish(kind==='confirm'?false:null);}});
 window.__hesabatAlert=m=>show('alert',m);window.__hesabatConfirm=m=>show('confirm',m);window.__hesabatPrompt=(m,d)=>show('prompt',m,d);
 };if(document.getElementById('hesabatNativeDialog'))init();else document.addEventListener('DOMContentLoaded',init,{once:true});})();
 </script>
