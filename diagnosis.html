@@ -371,6 +371,7 @@ body.dark-mode .modal-table-wrap th{background:#22334d;color:#dce7f7}
   <header class="engineer-modal-head"><div><span class="modal-kicker">إدارة قطع الغيار</span><h2 id="engineerPartsTitle">تعديل بضاعة السيارة</h2><p id="engineerPartsCarLabel" class="modal-hint"></p></div><button class="modal-close" onclick="closeEngineerModal('engineerPartsModal')"><i class="fa-solid fa-xmark"></i></button></header>
   <div class="form-grid"><div class="form-field"><label>اختيار منتج من المخزن</label><select id="engineerPartProduct"></select></div><div class="form-field"><label>الكمية</label><input id="engineerPartQty" type="number" min="1" value="1"></div></div>
   <div class="form-field"><label>سعر البيع للوحدة</label><input id="engineerPartPrice" type="number" min="0" step="0.01" placeholder="السعر"></div>
+  <div class="form-field"><label>مصنعية الوحدة</label><input id="engineerPartLabor" type="number" min="0" step="0.01" value="0" placeholder="مصنعية القطعة"></div>
   <button class="btn-action-sm btn-primary" onclick="engineerAddPartToCar()"><i class="fa-solid fa-plus"></i> إضافة المنتج للسيارة</button>
   <h3 style="margin-top:18px;color:#233b5d">البضاعة المسجلة على السيارة</h3><div id="engineerPartsEditorList" class="parts-editor-list"></div><div id="engineerPartsEditorTotal" class="parts-editor-total"></div>
   <footer class="transfer-actions"><button class="btn-action-sm btn-primary" onclick="saveEngineerCarParts()"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات</button><button class="btn-action-sm btn-neutral" onclick="closeEngineerModal('engineerPartsModal')">إغلاق</button></footer>
@@ -1613,12 +1614,12 @@ async function openEngineerCarReport(id,providedCar){
  const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const money=n=>(Number(n)||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
  let stock=[];try{const snap=await db.collection('inventory').get();stock=snap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){try{stock=JSON.parse(localStorage.getItem('inventory')||'[]')}catch(_){stock=[]}}
- const parts=(c.repairParts||c.requiredPartsList||[]).map(x=>{const match=stock.find(i=>i.id===(x.itemId||x.inventoryId||x.productId)||String(i.code||i.itemCode||i.barcode||'')===String(x.productCode||x.code||'')||engineerPartName(i)===engineerPartName(x));const price=Number(x.salePrice??x.sellPrice??x.price??x.unitPrice??(match?engineerPartPrice(match):0))||0;return {name:x.name||x.itemName||'صنف',qty:Number(x.quantityNeeded||x.qty||1),price}});
+ const parts=(c.repairParts||c.requiredPartsList||[]).map(x=>{const match=stock.find(i=>i.id===(x.itemId||x.inventoryId||x.productId)||String(i.code||i.itemCode||i.barcode||'')===String(x.productCode||x.code||'')||engineerPartName(i)===engineerPartName(x));const price=Number(x.salePrice??x.sellPrice??x.price??x.unitPrice??(match?engineerPartPrice(match):0))||0;const labor=(match?engineerPartLaborPrice(match):0)||Number(x.laborPrice??x.workmanshipPrice??x.craftPrice??x.installationPrice??x.installationCost??x.manufacturingCost??x.manufacturingPrice??x.manufacturePrice??x.manufacturingLabor??x.manufacturingLaborPrice??x.laborCost??x.laborAmount??x.labor??x.masnaeya??x.masna3eya??x.masnaeyaPrice??x.masna3eyaPrice??x.workmanship??x.craftsmanship??x.craftsmanshipPrice??x.laborFee??0)||0;return {name:x.name||x.itemName||'صنف',qty:Number(x.quantityNeeded||x.qty||1),price,labor}});
  const services=(c.repairServices||c.installationServicesList||[]).map(x=>({name:x.name||x.serviceName||'خدمة',qty:Number(x.qty||x.quantity||1),price:Number(x.salePrice??x.price??x.unitPrice??x.servicePrice??0)}));
- const partTotal=parts.reduce((a,x)=>a+x.qty*x.price,0),serviceTotal=services.reduce((a,x)=>a+x.qty*x.price,0);
- const table=(arr)=>arr.length?arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join(''):'<tr><td colspan="4">لا توجد بيانات مسجلة</td></tr>';
+ const partTotal=parts.reduce((a,x)=>a+x.qty*x.price,0),partsLaborTotal=parts.reduce((a,x)=>a+x.qty*x.labor,0),serviceTotal=services.reduce((a,x)=>a+x.qty*x.price,0);
+ const table=(arr,withLabor=false)=>arr.length?arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.qty}</td><td>${money(x.price)}</td>${withLabor?`<td>${money(x.labor)}</td><td>${money(x.qty*x.labor)}</td>`:''}<td>${money(x.qty*x.price+(withLabor?x.qty*x.labor:0))}</td></tr>`).join(''):`<tr><td colspan="${withLabor?6:4}">لا توجد بيانات مسجلة</td></tr>`;
  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لعرض التقرير');return;}
- w.document.write(`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>تقرير السيارة</title><style>body{font-family:Segoe UI,Tahoma;padding:24px;background:#f1f5f9;color:#0f172a}.card{background:white;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:12px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;border:1px solid #dbe3ed;text-align:right}th{background:#eaf0f7}.total{font-weight:bold;color:#0f766e;font-size:1.05rem}</style><h2>تقرير السيارة والإصلاحات</h2><div class="card"><b>العميل:</b> ${esc(c.clientName||c.name)}<br><b>السيارة:</b> ${esc((c.brand||'')+' '+(c.model||''))}<br><b>اللوحة:</b> ${esc(c.plate||c.carPlate)}<br><b>السيريال:</b> ${esc(c.serialNo||c.serial||'')}</div><div class="card"><h3>تقرير التشخيص والإصلاح</h3>${esc(c.engineerTransferReport||c.repairReport||c.diagnosisReport||c.diagnosisDetails||'لا يوجد تقرير')}</div><div class="card"><h3>البضاعة وقطع الغيار شامل السعر</h3><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${table(parts)}</tbody></table><p class="total">إجمالي البضاعة: ${money(partTotal)}</p></div><div class="card"><h3>الخدمات والإصلاحات شامل السعر</h3><table><thead><tr><th>الخدمة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${table(services)}</tbody></table><p class="total">إجمالي الخدمات: ${money(serviceTotal)}</p></div><div class="card total">الإجمالي الكلي للبضاعة والخدمات: ${money(partTotal+serviceTotal)}</div><div class="card"><b>الفني:</b> ${esc(c.repairCompletedBy||c.activeTechnician||c.assignedTechnician||'غير محدد')}</div></html>`);
+ w.document.write(`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>تقرير السيارة</title><style>body{font-family:Segoe UI,Tahoma;padding:24px;background:#f1f5f9;color:#0f172a}.card{background:white;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:12px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;border:1px solid #dbe3ed;text-align:right}th{background:#eaf0f7}.total{font-weight:bold;color:#0f766e;font-size:1.05rem}</style><h2>تقرير السيارة والإصلاحات</h2><div class="card"><b>العميل:</b> ${esc(c.clientName||c.name)}<br><b>السيارة:</b> ${esc((c.brand||'')+' '+(c.model||''))}<br><b>اللوحة:</b> ${esc(c.plate||c.carPlate)}<br><b>السيريال:</b> ${esc(c.serialNo||c.serial||'')}</div><div class="card"><h3>تقرير التشخيص والإصلاح</h3>${esc(c.engineerTransferReport||c.repairReport||c.diagnosisReport||c.diagnosisDetails||'لا يوجد تقرير')}</div><div class="card"><h3>البضاعة وقطع الغيار شامل السعر</h3><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>مصنعية الوحدة</th><th>إجمالي المصنعية</th><th>الإجمالي شامل المصنعية</th></tr></thead><tbody>${table(parts,true)}</tbody></table><p class="total">إجمالي البضاعة: ${money(partTotal)}</p><p class="total">إجمالي مصنعية قطع الغيار: ${money(partsLaborTotal)}</p><p class="total">إجمالي قطع الغيار شامل المصنعية: ${money(partTotal+partsLaborTotal)}</p></div><div class="card"><h3>الخدمات والإصلاحات شامل السعر</h3><table><thead><tr><th>الخدمة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${table(services)}</tbody></table><p class="total">إجمالي الخدمات: ${money(serviceTotal)}</p></div><div class="card total">الإجمالي الكلي للبضاعة ومصنعية قطع الغيار والخدمات: ${money(partTotal+partsLaborTotal+serviceTotal)}</div><div class="card"><b>الفني:</b> ${esc(c.repairCompletedBy||c.activeTechnician||c.assignedTechnician||'غير محدد')}</div></html>`);
  w.document.close();
 }
 
@@ -1696,6 +1697,14 @@ async function returnCarFromAccountingToEngineer(id){
 }
 function engineerPartName(x){return x.name||x.itemName||x.productName||x.title||'صنف';}
 function engineerPartPrice(x){return Number(x.salePrice??x.sellPrice??x.sellingPrice??x.price??x.unitPrice??0)||0;}
+function engineerPartLaborPrice(x){
+ const keys=['installationFee','laborPrice','workmanshipPrice','craftPrice','installationPrice','installationCost','manufacturingCost','manufacturingPrice','manufacturePrice','manufacturingLabor','manufacturingLaborPrice','laborCost','laborAmount','labor','workmanship','craftsmanship','craftsmanshipPrice','masnaeya','masna3eya','masnaeyaPrice','masna3eyaPrice','laborFee','manufacturingFee','manufacturingValue','manufacturingAmount','laborPricePerUnit','workPrice','craftPricePerUnit','masnaeyaAmount','masnaeyaValue','masna3eyaAmount','masna3eyaValue','manufactureCost','makingCost'];
+ for(const k of keys){const n=Number(x?.[k]);if(Number.isFinite(n)&&n>0)return n;}
+ return 0;
+}
+function engineerMatchInventoryPart(x){
+ return engineerInventoryItems.find(i=>i.id===(x.itemId||x.inventoryId||x.productId)||String(i.code||i.itemCode||i.barcode||'')===String(x.productCode||x.code||'')||engineerPartName(i)===engineerPartName(x));
+}
 async function loadEngineerInventory(){
  try{const snap=await db.collection('inventory').get();engineerInventoryItems=snap.docs.map(d=>({id:d.id,...d.data()}));}
  catch(e){try{engineerInventoryItems=JSON.parse(localStorage.getItem('inventory')||'[]');}catch(_){engineerInventoryItems=[];}}
@@ -1705,21 +1714,23 @@ async function openEngineerPartsEditor(id){
  const c=allCarsLocalData.find(x=>x.id===id)||engineerIncomingCars.find(x=>x.id===id)||{};engineerPartsCarId=id;
  engineerPartsDraft=JSON.parse(JSON.stringify(c.repairParts||c.requiredPartsList||[]));
  document.getElementById('engineerPartsCarLabel').textContent=(c.clientName||c.name||'عميل')+' — '+(c.brand||'')+' '+(c.model||'')+' — '+(c.plate||'');
- await loadEngineerInventory();renderEngineerPartsEditor();openEngineerModal('engineerPartsModal');
+ await loadEngineerInventory();
+ engineerPartsDraft=engineerPartsDraft.map(x=>{const inv=engineerMatchInventoryPart(x);const current=inv?engineerPartLaborPrice(inv):0;return current>0?{...x,laborPrice:current}:x;});
+ renderEngineerPartsEditor();openEngineerModal('engineerPartsModal');
 }
-document.addEventListener('change',e=>{if(e.target?.id==='engineerPartProduct'){const x=engineerInventoryItems.find(i=>i.id===e.target.value);document.getElementById('engineerPartPrice').value=x?engineerPartPrice(x):'';}});
+document.addEventListener('change',e=>{if(e.target?.id==='engineerPartProduct'){const x=engineerInventoryItems.find(i=>i.id===e.target.value);document.getElementById('engineerPartPrice').value=x?engineerPartPrice(x):'';document.getElementById('engineerPartLabor').value=x?engineerPartLaborPrice(x):0;}});
 function renderEngineerPartsEditor(){
  const list=document.getElementById('engineerPartsEditorList');if(!list)return;
- list.innerHTML=engineerPartsDraft.length?engineerPartsDraft.map((x,i)=>{const qty=Number(x.quantityNeeded||x.qty||1),price=Number(x.salePrice??x.sellPrice??x.price??x.unitPrice??0);return `<div class="parts-editor-row"><b class="part-row-name">${escapeHtml(engineerPartName(x))}</b><span>كمية: ${qty}</span><span>${(qty*price).toLocaleString('ar-EG')} ج.م</span><button class="btn-action-sm btn-danger" onclick="engineerRemovePart(${i})">إزالة</button><button class="btn-action-sm btn-lift" onclick="engineerReplacePart(${i})">استبدال</button></div>`}).join(''):'<div class="empty-table">لا توجد بضاعة مضافة للسيارة.</div>';
- const total=engineerPartsDraft.reduce((a,x)=>a+Number(x.quantityNeeded||x.qty||1)*Number(x.salePrice??x.sellPrice??x.price??x.unitPrice??0),0);document.getElementById('engineerPartsEditorTotal').textContent='إجمالي البضاعة: '+total.toLocaleString('ar-EG')+' ج.م';
+ list.innerHTML=engineerPartsDraft.length?engineerPartsDraft.map((x,i)=>{const qty=Number(x.quantityNeeded||x.qty||1),price=Number(x.salePrice??x.sellPrice??x.price??x.unitPrice??0),labor=Number(x.laborPrice??x.workmanshipPrice??0);return `<div class="parts-editor-row"><b class="part-row-name">${escapeHtml(engineerPartName(x))}</b><span>كمية: ${qty}</span><span>سعر البيع: ${(qty*price).toLocaleString('ar-EG')} ج.م</span><span>المصنعية: ${(qty*labor).toLocaleString('ar-EG')} ج.م</span><button class="btn-action-sm btn-danger" onclick="engineerRemovePart(${i})">إزالة</button><button class="btn-action-sm btn-lift" onclick="engineerReplacePart(${i})">استبدال</button></div>`}).join(''):'<div class="empty-table">لا توجد بضاعة مضافة للسيارة.</div>';
+ const total=engineerPartsDraft.reduce((a,x)=>a+Number(x.quantityNeeded||x.qty||1)*Number(x.salePrice??x.sellPrice??x.price??x.unitPrice??0),0),laborTotal=engineerPartsDraft.reduce((a,x)=>a+Number(x.quantityNeeded||x.qty||1)*Number(x.laborPrice??x.workmanshipPrice??0),0);document.getElementById('engineerPartsEditorTotal').textContent='إجمالي البضاعة: '+total.toLocaleString('ar-EG')+' ج.م — إجمالي المصنعية: '+laborTotal.toLocaleString('ar-EG')+' ج.م';
 }
 function engineerAddPartToCar(){
  const id=document.getElementById('engineerPartProduct').value,x=engineerInventoryItems.find(i=>i.id===id);if(!x){alert('اختر منتجاً من المخزن');return;}
- const qty=Math.max(1,Number(document.getElementById('engineerPartQty').value)||1),price=Math.max(0,Number(document.getElementById('engineerPartPrice').value)||0);
- engineerPartsDraft.push({itemId:id,inventoryId:id,name:engineerPartName(x),itemName:engineerPartName(x),quantityNeeded:qty,qty,salePrice:price,unitPrice:price,productCode:x.code||x.itemCode||x.barcode||''});renderEngineerPartsEditor();
+ const qty=Math.max(1,Number(document.getElementById('engineerPartQty').value)||1),price=Math.max(0,Number(document.getElementById('engineerPartPrice').value)||0),labor=Math.max(0,Number(document.getElementById('engineerPartLabor')?.value)||0);
+ engineerPartsDraft.push({itemId:id,inventoryId:id,name:engineerPartName(x),itemName:engineerPartName(x),quantityNeeded:qty,qty,salePrice:price,unitPrice:price,laborPrice:labor,productCode:x.code||x.itemCode||x.barcode||''});renderEngineerPartsEditor();
 }
 function engineerRemovePart(i){engineerPartsDraft.splice(i,1);renderEngineerPartsEditor();}
-function engineerReplacePart(i){const old=engineerPartsDraft[i];const id=document.getElementById('engineerPartProduct').value,x=engineerInventoryItems.find(a=>a.id===id);if(!x){alert('اختر المنتج البديل من قائمة المخزن أولاً');return;}const qty=Math.max(1,Number(document.getElementById('engineerPartQty').value)||Number(old.quantityNeeded||old.qty||1));const price=Math.max(0,Number(document.getElementById('engineerPartPrice').value)||engineerPartPrice(x));engineerPartsDraft[i]={itemId:id,inventoryId:id,name:engineerPartName(x),itemName:engineerPartName(x),quantityNeeded:qty,qty,salePrice:price,unitPrice:price,productCode:x.code||x.itemCode||x.barcode||''};renderEngineerPartsEditor();}
+function engineerReplacePart(i){const old=engineerPartsDraft[i];const id=document.getElementById('engineerPartProduct').value,x=engineerInventoryItems.find(a=>a.id===id);if(!x){alert('اختر المنتج البديل من قائمة المخزن أولاً');return;}const qty=Math.max(1,Number(document.getElementById('engineerPartQty').value)||Number(old.quantityNeeded||old.qty||1));const price=Math.max(0,Number(document.getElementById('engineerPartPrice').value)||engineerPartPrice(x));const labor=Math.max(0,Number(document.getElementById('engineerPartLabor')?.value??old.laborPrice??0)||0);engineerPartsDraft[i]={itemId:id,inventoryId:id,name:engineerPartName(x),itemName:engineerPartName(x),quantityNeeded:qty,qty,salePrice:price,unitPrice:price,laborPrice:labor,productCode:x.code||x.itemCode||x.barcode||''};renderEngineerPartsEditor();}
 async function saveEngineerCarParts(){
  if(!engineerPartsCarId)return;try{const now=new Date().toISOString();await db.collection('cars').doc(engineerPartsCarId).set({repairParts:engineerPartsDraft,requiredPartsList:engineerPartsDraft,engineerPartsUpdatedAt:now,engineerPartsUpdatedBy:getEngineerName(),updatedAt:now},{merge:true});
  const q=await db.collection('accounting_queue').doc(engineerPartsCarId).get();if(q.exists)await db.collection('accounting_queue').doc(engineerPartsCarId).set({requiredParts:engineerPartsDraft,updatedAt:now},{merge:true});
@@ -1736,17 +1747,23 @@ async function engineerSendAccounting(id){
   const c={id,...(snap.data()||{})};
   const parts=c.repairParts||c.requiredPartsList||[];
   const services=c.repairServices||c.installationServicesList||[];
-  const partTotal=parts.reduce((sum,x)=>{
+  if(!engineerInventoryItems.length) await loadEngineerInventory();
+  const partLines=parts.map(x=>{
    const qty=Number(x.quantityNeeded||x.qty||1)||1;
    const price=Number(x.salePrice??x.sellPrice??x.sellingPrice??x.price??x.unitPrice??0)||0;
-   return sum+qty*price;
-  },0);
+   const inv=engineerMatchInventoryPart(x);
+   const savedLabor=Number(x.laborPrice??x.workmanshipPrice??x.craftPrice??x.installationFee??0)||0;
+   const labor=savedLabor>0?savedLabor:(inv?engineerPartLaborPrice(inv):0);
+   return {name:engineerPartName(x),qty,price,labor,lineTotal:qty*(price+labor)};
+  });
+  const partTotal=partLines.reduce((sum,x)=>sum+x.qty*x.price,0);
+  const partsLaborTotal=partLines.reduce((sum,x)=>sum+x.qty*x.labor,0);
   const serviceTotal=services.reduce((sum,x)=>{
    const qty=Number(x.qty||x.quantity||1)||1;
    const price=Number(x.salePrice??x.price??x.unitPrice??x.servicePrice??0)||0;
    return sum+qty*price;
   },0);
-  const invoiceTotal=partTotal+serviceTotal;
+  const invoiceTotal=partTotal+partsLaborTotal+serviceTotal;
   const now=new Date().toISOString();
   const clientName=c.clientName||c.name||'عميلنا';
   const phone=c.phone||c.clientPhone||c.mobile||'';
@@ -1757,7 +1774,7 @@ async function engineerSendAccounting(id){
    originalDepartment:c.repairDepartment||'diagnosis',
    repairDetails:c.repairReport||c.diagnosisDetails||'',
    requiredParts:parts,repairServices:services,
-   partsTotal:partTotal,servicesTotal:serviceTotal,invoiceTotal,
+   partsTotal:partTotal,partsLaborTotal,servicesTotal:serviceTotal,invoiceTotal,
    status:'متوجه للحسابات للدفع',dateStr:now
   },{merge:true});
   await db.collection('cars').doc(id).set({
@@ -1771,7 +1788,8 @@ async function engineerSendAccounting(id){
    if(ld.exists){const lv=ld.data()||{};if(!lv.carId||lv.carId===id)await lr.update({status:'idle',active:true,carId:null,carClientName:null,busySince:null,lastUpdatedAt:now});}
   }
   if(phone){
-   const msg=`أهلاً ${clientName}،\nتم الانتهاء من العمل على سيارتكم بمركز أوتو نون.\nإجمالي الفاتورة: ${invoiceTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nإجمالي قطع الغيار: ${partTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nإجمالي الخدمات والإصلاحات: ${serviceTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nيرجى التوجه إلى الحسابات لإتمام الدفع. شكراً لثقتكم في مركز أوتو نون.`;
+   const partsText=partLines.length?partLines.map(x=>`- ${x.name} (الكمية: ${x.qty})\n  سعر القطع: ${(x.qty*x.price).toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه\n  مصنعية القطعة: ${x.labor.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه للوحدة\n  إجمالي المصنعية: ${(x.qty*x.labor).toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه\n  إجمالي الصنف شامل المصنعية: ${x.lineTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه`).join('\n'):'لا توجد قطع غيار.';
+   const msg=`أهلاً ${clientName}،\nتم الانتهاء من العمل على سيارتكم بمركز أوتو نون.\n\nتفاصيل قطع الغيار ومصنعية كل قطعة:\n${partsText}\n\nإجمالي قطع الغيار: ${partTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nإجمالي مصنعية قطع الغيار: ${partsLaborTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nإجمالي الخدمات والإصلاحات: ${serviceTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nإجمالي الفاتورة شامل المصنعية: ${invoiceTotal.toLocaleString('ar-EG',{maximumFractionDigits:2})} جنيه.\nيرجى التوجه إلى الحسابات لإتمام الدفع. شكراً لثقتكم في مركز أوتو نون.`;
    window.open('https://wa.me/'+normalizeEgyptPhone(phone)+'?text='+encodeURIComponent(msg),'_blank');
   }else{
    alert('تم توجيه السيارة للحسابات وحساب إجمالي الفاتورة، لكن رقم هاتف العميل غير متوفر لإرسال واتساب.');
