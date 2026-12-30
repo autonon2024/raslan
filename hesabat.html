@@ -1496,6 +1496,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <button class="btn-action btn-orange" id="cashierTransferShiftBtn" onclick="transferCashierShiftBalance()"><i class="fa-solid fa-arrow-right-arrow-left"></i> ترحيل رصيد الشيفت لإجمالي الخزينة العام</button>
 <button class="btn-action btn-purple" id="closeDailyRoutineBtn" onclick="closeDailyRoutine()"><i class="fa-solid fa-calendar-check"></i> تقفيل اليومية</button><button class="btn-action btn-blue" id="managerShiftArchiveBtn" onclick="openManagerShiftArchive()" style="display:none"><i class="fa-solid fa-box-archive"></i> أرشيف الشيفت</button>
 <button class="btn-action btn-purple" onclick="openAccountsProfits()"><i class="fa-solid fa-chart-line"></i> حسابات وأرباح</button>
+<button class="btn-action btn-orange" id="mainManagerReportBtn" type="button" onclick="openAutononManagerReport()"><i class="fa-solid fa-chart-pie"></i> تقرير المدير الشامل</button>
 <button class="btn-action btn-purple" onclick="toggleDarkMode()"><i class="fa-solid fa-moon" id="darkModeIcon"></i></button>
 <span id="userBadge" style="font-weight:bold; color:var(--treasury-purple); background:rgba(147,51,234,0.1); padding:6px 12px; border-radius:8px;">
 <i class="fa-solid fa-cash-register"></i> المحاسب: جاري التحقق...
@@ -1528,7 +1529,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <small style="display:block;font-size:11px;color:#64748b">ج.م — الرصيد الحالي</small>
 </div>
 <div class="stat-mini-card" onclick="showStatDetails('deferred')">
-<span>إجمالي الآجل (مديونيات)</span>
+<span>أرصدة العملاء (مدين)</span>
 <strong id="statDeferredTotal" style="color:var(--danger-red);">0</strong>
 </div>
 <div class="stat-mini-card" id="statExpensesCard">
@@ -2185,7 +2186,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <div class="card-box" style="background:var(--bg-color);">
 <div style="font-weight:bold; color:var(--treasury-purple); margin-bottom:8px;"><i class="fa-solid fa-user-plus"></i> إضافة عامل جديد وتحديد قسمه:</div>
 <div class="form-grid">
-<div class="form-field"><label>اسم العامل:</label><input id="workerNameInput" placeholder="اسم العامل..." type="text"/></div>
+<div class="form-field"><label>اسم العامل:</label><select id="workerNameInput"><option value="">جاري تحميل أسماء العمال والموظفين...</option></select><small style="color:#64748b;display:block;margin-top:4px;">يتم جلب الأسماء المسجلة في مستخدمي النظام والعمال المسجلين مسبقًا.</small></div>
 <div class="form-field">
 <label>القسم:</label>
 <select id="workerDepartmentSelect">
@@ -2198,30 +2199,41 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 </div>
 </div>
 <div class="form-grid">
+<div class="form-field"><label>الراتب الشهري (جنيه):</label><input id="workerSalaryInput" type="number" min="0" step="0.01" placeholder="مثال: 6000"/></div>
 <div class="form-field"><label>رقم الهاتف:</label><input id="workerPhoneInput" placeholder="رقم الهاتف..." type="text"/></div>
 <div class="form-field"><label>ملاحظات:</label><input id="workerNotesInput" placeholder="ملاحظات..." type="text"/></div>
 </div>
 <button class="btn-action btn-purple" onclick="addWorkerRecord()" style="margin-top:6px;"><i class="fa-solid fa-save"></i> حفظ العامل</button>
 </div>
 <div id="workersPrintArea" style="overflow-y:auto; flex:1;">
-<div style="font-weight:bold; margin-bottom:8px; color:var(--treasury-purple);">كشف تفصيلي بالعمال وأقسامهم:</div>
+<div id="workersPayrollSummary" style="font-weight:bold;margin:10px 0;padding:10px;background:rgba(124,58,237,.09);border-radius:8px;color:var(--treasury-purple);">ملخص رواتب الشهر الحالي</div>
+<div style="font-weight:bold; margin-bottom:8px; color:var(--treasury-purple);">كشف العمال والموظفين والرواتب — القبض والسلف والمتبقي للشهر الحالي:</div>
 <table>
 <thead>
 <tr>
-<th>اسم العامل</th>
-<th>القسم</th>
-<th>رقم الهاتف</th>
-<th>الملاحظات</th>
-<th>إجراءات</th>
+<th>الاسم</th><th>القسم</th><th>الهاتف</th><th>الراتب الشهري</th><th>قبض راتب</th><th>السلف</th><th>المتبقي</th><th>ملاحظات</th><th>إجراءات</th>
 </tr>
 </thead>
 <tbody id="workersTableBody">
-<tr><td colspan="5" style="text-align:center; color:#64748b;">جاري التحميل...</td></tr>
+<tr><td colspan="9" style="text-align:center; color:#64748b;">جاري التحميل...</td></tr>
 </tbody>
 </table>
+<div style="font-weight:bold;margin:18px 0 8px;color:var(--treasury-purple);">سجل قبض الرواتب والسلف</div>
+<table><thead><tr><th>التاريخ</th><th>العامل</th><th>نوع الحركة</th><th>المبلغ</th><th>ملاحظات</th><th>المسؤول</th></tr></thead>
+<tbody id="workerPaymentsTableBody"><tr><td colspan="6">جاري التحميل...</td></tr></tbody></table>
 </div>
 </div>
 </div>
+<div id="workerPaymentModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10020;align-items:center;justify-content:center;">
+<div style="background:var(--card-bg);padding:20px;border-radius:12px;width:92%;max-width:440px;border:2px solid var(--treasury-purple);">
+<h3 id="workerPaymentTitle" style="color:var(--treasury-purple);margin-top:0;">تسجيل حركة عامل</h3>
+<div class="form-field"><label>نوع الحركة</label><select id="workerPaymentType"><option value="قبض راتب">قبض راتب</option><option value="سلفة">سلفة</option></select></div>
+<div class="form-field"><label>المبلغ (جنيه)</label><input id="workerPaymentAmount" type="number" min="0.01" step="0.01" placeholder="أدخل المبلغ"/></div>
+<div class="form-field"><label>ملاحظات</label><input id="workerPaymentNotes" type="text" placeholder="اختياري"/></div>
+<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+<button class="btn-action btn-danger" onclick="document.getElementById('workerPaymentModal').style.display='none'">إلغاء</button>
+<button class="btn-action btn-green" onclick="saveWorkerPayment()">حفظ الحركة</button>
+</div></div></div>
 <!-- نافذة كشف تفصيلي بكل الحركات (الحركات والمصاريف) -->
 <div id="detailedMovementsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:10005; justify-content:center; align-items:center;">
 <div style="background:var(--card-bg); width:92%; max-width:950px; max-height:85vh; border-radius:12px; padding:20px; display:flex; flex-direction:column; border:2px solid var(--treasury-purple);">
@@ -3671,7 +3683,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       const tbody = document.getElementById('detailedTableBody');
       const money = value => {
         const n = Number(value) || 0;
-        return n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ';
+        return n.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits: 2}) + ' ';
       };
       const safe = value => String(value == null || value === '' ? '---' : value)
         .replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -3718,7 +3730,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 
           if (type === 'drawer') titleEl.textContent = 'كشف تفصيلي: خزينة الشيفت';
           if (type === 'transfers') titleEl.textContent = 'كشف تفصيلي: إجمالي التحويلات';
-          if (type === 'deferred') titleEl.textContent = 'كشف تفصيلي: إجمالي الآجل (المديونيات)';
+          if (type === 'deferred') titleEl.textContent = 'كشف تفصيلي: أرصدة العملاء (مدين)';
 
           snap.forEach(doc => {
             const d = doc.data() || {};
@@ -4106,7 +4118,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     function formatFinancialAmount(value) {
       const amount = Number(value) || 0;
       return amount.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
+        minimumFractionDigits:0,
         maximumFractionDigits: 2
       }) + ' ';
     }
@@ -4165,37 +4177,63 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 
     async function reviewGeneralTreasuryBalance() {
       if(window.nonCurrentRole!=='manager')return;
+      const money=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+      const normalize=v=>{const x=String(v??'').trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،]/g,'').replace(/٫/g,'.');const n=Number(x);if(!x||!Number.isFinite(n)||n<0)throw Error('أدخل مبلغاً صحيحاً لا يقل عن صفر.');return Math.round(n*100)/100;};
       try{
-        const ref=db.collection('treasuries').doc('summary_general_total');
-        const [snap,moves]=await Promise.all([ref.get({source:'server'}),db.collection('treasury_transactions').get({source:'server'})]);
-        const before=readGeneralTreasuryBalance(snap.data());
-        if(!snap.exists||before===null)throw Error('تعذر قراءة رصيد الخزينة العام من السيرفر.');
-        const recent=moves.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>String(b.dateStr||b.createdAt||b.date||'').localeCompare(String(a.dateStr||a.createdAt||a.date||''))).slice(0,12);
-        const info=recent.map(x=>[x.invoiceSerial||x.type||x.id,x.treasuryName||x.treasuryId||x.toTreasuryId||'خزينة غير محددة',x.direction||'',formatFinancialAmount(x.amount??x.expenseAmount??x.paidAmount??x.paymentAmount)].join(' | ')).join('\n');
-        const raw=await window.__hesabatPrompt('رصيد الخزينة العامة المحفوظ: '+formatFinancialAmount(before)+' جنيه.\nآخر حركات الخزائن للمراجعة (قد تتضمن شيفتات وتحويلات):\n'+(info||'لا توجد حركات')+'\n\nبعد جرد النقد الفعلي في الخزينة العامة فقط، أدخل الرصيد الصحيح. لا تدخل إجمالي المبيعات أو الربح أو رصيد الشيفت.');
-        if(raw===null)return;
-        const normalized=String(raw).trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,،]/g,'').replace(/٫/g,'.');
-        const target=Math.round(Number(normalized)*100)/100;
-        if(!normalized||!Number.isFinite(target)||target<0)throw Error('أدخل رصيداً نقدياً صحيحاً لا يقل عن صفر.');
-        if(target===before){await window.__hesabatAlert('الرصيد يطابق المبلغ المدخل. لا توجد تسوية.');return;}
-        const reason=await window.__hesabatPrompt('اكتب سبب التسوية بعد مراجعة دفتر الحركات والجرد النقدي:');
-        if(!reason?.trim())return;
-        if(!await window.__hesabatConfirm('تأكيد تغيير رصيد الخزينة العامة من '+formatFinancialAmount(before)+' إلى '+formatFinancialAmount(target)+' جنيه؟ سيتم تسجيل الفرق كتسوية مستقلة، بدون تعديل فواتير أو شيفتات.'))return;
-        const txRef=db.collection('treasury_transactions').doc(),stamp=new Date().toISOString(),delta=Math.round((target-before)*100)/100;
+        const generalRef=db.collection('treasuries').doc('summary_general_total');
+        const shiftRef=db.collection('treasuries').doc('shift_cashbox');
+        const settingsRef=db.collection('system_settings').doc('cashier_settlement');
+        const [generalSnap,shiftSnap,settingsSnap]=await Promise.all([generalRef.get({source:'server'}),shiftRef.get({source:'server'}),settingsRef.get({source:'server'})]);
+        const generalBefore=readGeneralTreasuryBalance(generalSnap.data());
+        const shiftBefore=Number(shiftSnap.data()?.balance)||0;
+        if(!generalSnap.exists||generalBefore===null)throw Error('تعذر قراءة رصيد الخزينة العامة من السيرفر.');
+        let savedPassword=settingsSnap.exists?String(settingsSnap.data()?.password||''):'2626';
+        if(!settingsSnap.exists)await settingsRef.set({password:'2626',updatedAt:new Date().toISOString(),createdBy:loggedUser||'المدير'},{merge:true});
+        const cashier=String(window.getActiveEmployeeShift?.()?.employeeName||loggedUser||'الكاشير');
+        const actualRaw=await window.__hesabatPrompt('مراجعة وتسوية الرصيد\n\nرصيد الخزينة الحالي: '+money(generalBefore)+' جنيه\nرصيد خزينة الشيفت: '+money(shiftBefore)+' جنيه\n\nأدخل المبلغ النقدي المستلم فعلياً من خزينة الشيفت، وسيضاف إلى رصيد الخزينة الحالي. إذا كان أقل من رصيد الشيفت يُسجل الفرق عجزاً على الكاشير.');
+        if(actualRaw===null)return;
+        const handedOver=normalize(actualRaw);
+        if(handedOver>shiftBefore)throw Error('المبلغ المستلم لا يمكن أن يزيد عن رصيد خزينة الشيفت.');
+        const reason=(await window.__hesabatPrompt('اكتب بيان التسوية أو ملاحظات الاستلام:'));
+        if(reason===null)return;
+        const pass=await window.__hesabatPrompt('أدخل كلمة مرور اعتماد التسوية:');
+        if(pass===null)return;
+        if(String(pass)!==savedPassword)throw Error('كلمة المرور غير صحيحة.');
+        const deficit=Math.max(0,Math.round((shiftBefore-handedOver)*100)/100);
+        const generalAfter=Math.round((generalBefore+handedOver)*100)/100;
+        const stamp=new Date().toISOString(),settlementRef=db.collection('cashier_settlements').doc();
+        if(!await window.__hesabatConfirm('تأكيد استلام '+money(handedOver)+' جنيه من خزينة الشيفت وإضافتها للخزينة العامة؟'+(deficit?' سيتم تسجيل عجز '+money(deficit)+' جنيه على '+cashier+'.':'')))return;
         await db.runTransaction(async tx=>{
-          const current=await tx.get(ref);
-          if(!current.exists||readGeneralTreasuryBalance(current.data())!==before)throw Error('الرصيد تغير أثناء المراجعة؛ افتح التسوية من جديد.');
-          tx.update(ref,{balance:target,updatedAt:stamp,lastGeneralBalanceAdjustmentAt:stamp});
-          tx.set(txRef,{treasuryId:ref.id,treasuryName:'إجمالي الخزينة العام',type:'تسوية رصيد الخزينة العامة',direction:delta>0?'in':'out',amount:Math.abs(delta),paidAmount:0,expenseAmount:0,method:'تسوية جرد نقدي',notes:reason.trim(),dateStr:stamp,createdAt:stamp,balanceBefore:before,balanceAfter:target,netChange:delta,ledgerType:'manual_balance_adjustment',cashier:loggedUser||'المدير'});
+          const [gNow,sNow,pNow]=await Promise.all([tx.get(generalRef),tx.get(shiftRef),tx.get(settingsRef)]);
+          if(!gNow.exists||readGeneralTreasuryBalance(gNow.data())!==generalBefore||Number(sNow.data()?.balance||0)!==shiftBefore)throw Error('تغير رصيد إحدى الخزائن أثناء التسوية. أعد فتح المراجعة.');
+          if(String(pNow.data()?.password||'')!==String(pass))throw Error('تم تغيير كلمة المرور؛ أعد المحاولة.');
+          tx.update(generalRef,{balance:generalAfter,updatedAt:stamp,lastShiftSettlementAt:stamp});
+          tx.update(shiftRef,{balance:0,updatedAt:stamp,lastSettledAt:stamp});
+          tx.set(settlementRef,{id:settlementRef.id,cashier,employeeName:cashier,generalBefore,shiftBefore,handedOver,generalAfter,deficit,reason:String(reason||'').trim(),createdAt:stamp,createdBy:loggedUser||'المدير',status:'completed',type:'تسوية واستلام نقدية الشيفت'});
+          if(handedOver>0)tx.set(db.collection('treasury_transactions').doc('cashier_settlement_'+settlementRef.id),{type:'استلام نقدية الشيفت بالتسوية',direction:'in',amount:handedOver,treasuryId:generalRef.id,treasuryName:'إجمالي الخزينة العام',fromTreasuryId:shiftRef.id,toTreasuryId:generalRef.id,cashier,employeeName:cashier,notes:String(reason||'').trim(),createdAt:stamp,dateStr:stamp,settlementId:settlementRef.id,ledgerType:'cashier_shift_settlement'});
+          if(deficit>0)tx.set(db.collection('cashier_credits').doc(settlementRef.id),{cashier,employeeName:cashier,amount:deficit,remaining: deficit,reason:'عجز تسوية خزينة الشيفت — '+String(reason||'').trim(),settlementId:settlementRef.id,createdAt:stamp,status:'outstanding',type:'رصيد مدين على الكاشير'});
         });
-        await window.__hesabatAlert('تم حفظ التسوية وتحديث الرصيد في الأقسام الثلاثة.');
-      }catch(e){await window.__hesabatAlert('تعذر مراجعة أو تسوية الرصيد: '+e.message);}
+        renderGeneralTreasuryBalance({balance:generalAfter});
+        const report={id:settlementRef.id,cashier,generalBefore,shiftBefore,handedOver,generalAfter,deficit,reason:String(reason||'').trim(),createdAt:stamp};
+        window.lastCashierSettlementReport=report;
+        const reportHtml=`<html dir="rtl"><meta charset="utf-8"><title>تقرير تسوية واستلام نقدية</title><style>body{font-family:Arial;padding:24px;color:#111}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #555;padding:10px;text-align:right}.warn{color:#b91c1c;font-weight:bold}</style><h2>مركز أوتو نون — تقرير تسوية واستلام نقدية الشيفت</h2><p>رقم التسوية: ${settlementRef.id}</p><p>التاريخ: ${new Date(stamp).toLocaleString('ar-EG')}</p><p>الكاشير: ${cashier}</p><table><tr><th>البيان</th><th>المبلغ (جنيه)</th></tr><tr><td>رصيد الخزينة الحالي قبل التسوية</td><td>${money(generalBefore)}</td></tr><tr><td>رصيد خزينة الشيفت قبل التسوية</td><td>${money(shiftBefore)}</td></tr><tr><td>النقدية المستلمة والمضافة للخزينة العامة</td><td>${money(handedOver)}</td></tr><tr><td>رصيد الخزينة العامة بعد التسوية</td><td>${money(generalAfter)}</td></tr><tr><td class="warn">عجز الكاشير المسجل كرصيد مدين</td><td class="warn">${money(deficit)}</td></tr></table><p>ملاحظات: ${String(reason||'—')}</p><p>توقيع المستلم: ____________　 توقيع المسلم: ____________</p><script>window.onload=()=>window.print()<\/script></html>`;
+        window.__cashierSettlementPrintHtml=reportHtml;
+        await window.__hesabatAlert('تمت التسوية بنجاح، وتصفير خزينة الشيفت وتحديث الخزينة العامة.'+(deficit?' وتم تسجيل العجز كرصيد مدين على الكاشير.':''));
+        if(await window.__hesabatConfirm('هل تريد طباعة تقرير التسوية واستلام النقدية الآن؟')){const w=window.open('','_blank');if(w){w.document.write(reportHtml);w.document.close();}}
+        if(await window.__hesabatConfirm('هل تريد إرسال تقرير التسوية عبر واتساب؟')){const msg='مركز أوتو نون — تقرير تسوية واستلام نقدية الشيفت\nرقم التسوية: '+settlementRef.id+'\nالكاشير: '+cashier+'\nرصيد الخزينة قبل: '+money(generalBefore)+' جنيه\nرصيد الشيفت: '+money(shiftBefore)+' جنيه\nالنقدية المستلمة: '+money(handedOver)+' جنيه\nرصيد الخزينة بعد: '+money(generalAfter)+' جنيه\nعجز الكاشير: '+money(deficit)+' جنيه\nملاحظات: '+(reason||'—');window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');}
+        await window.loadFinancialStats?.();
+      }catch(e){await window.__hesabatAlert('تعذر تنفيذ مراجعة وتسوية الرصيد: '+e.message);}
+    }
+
+    async function changeCashierSettlementPassword(){
+      if(window.nonCurrentRole!=='manager')return;
+      try{const ref=db.collection('system_settings').doc('cashier_settlement');const snap=await ref.get({source:'server'});const old=snap.exists?String(snap.data()?.password||''):'2626';const current=await window.__hesabatPrompt('أدخل كلمة المرور الحالية:');if(current===null)return;if(String(current)!==old)throw Error('كلمة المرور الحالية غير صحيحة.');const next=await window.__hesabatPrompt('أدخل كلمة المرور الجديدة (4 أحرف/أرقام على الأقل):');if(next===null)return;if(String(next).trim().length<4)throw Error('كلمة المرور قصيرة جداً.');const confirm=await window.__hesabatPrompt('أعد كتابة كلمة المرور الجديدة للتأكيد:');if(confirm===null)return;if(String(confirm)!==String(next))throw Error('كلمتا المرور غير متطابقتين.');await ref.set({password:String(next),updatedAt:new Date().toISOString(),updatedBy:loggedUser||'المدير'},{merge:true});await window.__hesabatAlert('تم تغيير كلمة مرور التسوية وحفظها على السيرفر.');}catch(e){await window.__hesabatAlert('تعذر تغيير كلمة المرور: '+e.message);}
     }
 
     function updateTreasuryBalanceCardsFromRows(rows) {
       const physical = getUniqueCashTreasuries(rows || []);
       const total = physical.reduce((sum, t) => sum + (Number(t.balance ?? t.currentBalance ?? t.current_balance ?? 0) || 0), 0);
-      const fmt = v => Number(v || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+      const fmt = v => Number(v || 0).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
       const management = document.getElementById('treasuryGrandBalance');
       if (management) management.textContent = fmt(total);
       window.salesDailyTreasuries=physical;
@@ -4243,12 +4281,27 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         return t || 0;
       };
       try {
-        const [transactionsSnap, treasuriesSnap, expensesSnap] = await Promise.all([
+        const [transactionsSnap, treasuriesSnap, expensesSnap, invoicesArchiveSnap, clientCollectionsSnap] = await Promise.all([
           db.collection('treasury_transactions').get(),
           db.collection('treasuries').get(),
-          db.collection('expenses').get()
+          db.collection('expenses').get(),
+          db.collection('invoices_archive').get(),
+          db.collection('client_collection_receipts').get()
         ]);
         let drawerTotal = 0, shiftDrawerTotal = 0, transfersTotal = 0, shiftTransfersTotal = 0, deferredTotal = 0, shiftDeferredTotal = 0, treasuryBalanceTotal = 0, expensesTotal = 0;
+        // توحيد بند الأجل مع يومية البيع: المديونية من المتبقي بالفواتير المؤرشفة
+        // ناقص التحصيلات المسجلة على أرصدة العملاء، بدلاً من جمع remaining من حركات الخزينة
+        // الذي قد يكرر المديونية أو يخلطها بحركات دفع أخرى.
+        let archivedInvoiceDue = 0, clientDebtCollections = 0;
+        invoicesArchiveSnap.forEach(doc => {
+          const inv = doc.data() || {};
+          archivedInvoiceDue += Math.max(0, toNum(inv.remainingAmount ?? inv.remaining ?? inv.debt ?? inv.balanceDue ?? 0));
+        });
+        clientCollectionsSnap.forEach(doc => {
+          const receipt = doc.data() || {};
+          clientDebtCollections += Math.max(0, toNum(receipt.paidAmount ?? receipt.amount ?? receipt.paymentAmount ?? 0));
+        });
+        deferredTotal = Math.max(0, archivedInvoiceDue - clientDebtCollections);
         const activeShift = window.getActiveEmployeeShift?.();
         const shiftOpen = !!(activeShift && activeShift.status === 'open');
         const shiftStart = shiftOpen ? (Number(activeShift.startTimestamp) || Date.parse(activeShift.startAt) || 0) : 0;
@@ -4288,7 +4341,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
               else if (/تحويل/.test(method)) transfersTotal += paid;
               else if (!isDeferred) drawerTotal += paid;
             }
-            deferredTotal += remaining;
+            // الأجل يُحسب من invoices_archive والتحصيلات أعلاه، لا من حركة الخزينة.
           }
           if (shiftOpen && belongsToShift(d)) {
             if (!outgoing) {
@@ -4553,7 +4606,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           console.warn('تم عرض الخزن، لكن تعذر تحميل إحصائيات سجل الحركات:', movementError);
         }
 
-        const fmt = v => Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const fmt = v => Number(v||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
         const grandBalanceEl = document.getElementById('treasuryGrandBalance');
         const grandInEl = document.getElementById('treasuryGrandIn');
         const grandOutEl = document.getElementById('treasuryGrandOut');
@@ -4627,7 +4680,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 
     async function refreshSelectedTreasurySummary(treasury) {
       if(!treasury) return;
-      const id=String(treasury.id), fmt=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const id=String(treasury.id), fmt=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
       let totalIn=0,totalOut=0;
       try {
         let txRows=[];
@@ -4779,7 +4832,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         const [txSnap,transferSnap]=await Promise.all([db.collection('treasury_transactions').get(),db.collection('treasury_transfers').get()]);
         const rows=[];
         const dateText=v=>{if(v&&typeof v.toDate==='function')v=v.toDate();if(v&&typeof v==='object'&&v.seconds)v=new Date(v.seconds*1000);const d=v instanceof Date?v:new Date(v||Date.now());return Number.isNaN(d.getTime())?'—':d.toLocaleString('ar-EG');};
-        const num=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const num=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
         const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         txSnap.forEach(doc=>{const d=doc.data()||{};const dir=String(d.direction||'');const amount=Math.abs(Number(d.amount??d.expenseAmount??d.paidAmount??d.value)||0);rows.push({id:doc.id,date:d.createdAt||d.dateStr||d.date,type:d.type||(dir==='in'?'إيداع':'صرف'),vault:d.treasuryName||d.cashboxName||d.treasuryId||'—',treasuryId:d.treasuryId||d.cashboxId||'',amount,before:d.balanceBefore,after:d.balanceAfter,details:[d.notes,d.cashier||d.employeeName].filter(Boolean).join(' — '),search:[d.type,d.treasuryName,d.cashboxName,d.treasuryId,d.notes,d.cashier,d.employeeName].join(' '),kind:'movement',raw:d,editable:d.ledgerType==='manual_treasury_movement'||d.ledgerType==='manual_balance_adjustment'});});
         transferSnap.forEach(doc=>{const d=doc.data()||{};const amount=Math.abs(Number(d.amount)||0);rows.push({id:doc.id,date:d.createdAt||d.dateStr||d.date,type:'تحويل بين الخزن',vault:(d.fromTreasuryName||d.fromTreasuryId||'—')+' ← '+(d.toTreasuryName||d.toTreasuryId||'—'),treasuryId:d.fromTreasuryId||'',amount,before:d.fromBalanceBefore,after:d.fromBalanceAfter,details:[d.reason,d.cashier||d.employeeName].filter(Boolean).join(' — '),search:['تحويل',d.fromTreasuryName,d.toTreasuryName,d.reason,d.cashier,d.employeeName].join(' '),kind:'transfer',raw:d,editable:false});});
@@ -4805,7 +4858,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         snap.forEach(doc=>items.push({id:doc.id,...(doc.data()||{})}));
         // اعرض كل الخزن التشغيلية بما فيها الخزينة الرئيسية وخزينة الشيفت؛ استبعد فقط خزائن الملخص ومرايا التحويل.
         const cash=items.filter(v=>!isTreasurySummaryOrMirror(v));
-        const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
         wrap.innerHTML=cash.length?cash.map(v=>`<div style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff"><div style="font-weight:700">${treasuryLedgerEscape(v.name||v.id)}</div><div style="font-size:20px;color:#0f766e;font-weight:800;margin:5px 0">${fmt(v.balance??v.currentBalance??v.current_balance)}</div><small style="color:#64748b">آخر تحديث: ${treasuryLedgerEscape(v.updatedAt?new Date(v.updatedAt).toLocaleString('ar-EG'):'—')}</small></div>`).join(''):'<div>لا توجد خزائن مسجلة.</div>';
         const previous=sel.value;sel.innerHTML='<option value="">اختر الخزينة</option>'+cash.map(v=>`<option value="${treasuryLedgerEscape(v.id)}">${treasuryLedgerEscape(v.name||v.id)} — ${fmt(v.balance??v.currentBalance??v.current_balance)}</option>`).join('');
         if(cash.some(v=>v.id===previous))sel.value=previous;
@@ -4856,7 +4909,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       if(pin===null)return;
       if(pin!=='123'){await window.__hesabatAlert('كلمة المرور غير صحيحة.');return;}
       const current=Number(selected.balance??selected.currentBalance??selected.current_balance)||0;
-      const raw=await window.__hesabatPrompt(`أدخل الرصيد الجديد لخزينة (${selected.name||id}):`,current.toFixed(2));
+      const raw=await window.__hesabatPrompt(`أدخل الرصيد الجديد لخزينة (${selected.name||id}):`,current.toFixed(0));
       if(raw===null)return;
       const target=Number(raw);
       if(!Number.isFinite(target)||target<0){await window.__hesabatAlert('أدخل رصيداً صحيحاً لا يقل عن صفر.');return;}
@@ -4908,7 +4961,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       if(pin===null)return;
       if(pin!=='123'){await window.__hesabatAlert('كلمة المرور غير صحيحة.');return;}
       const current=getUniqueCashTreasuries(treasuriesList||[]).reduce((sum,item)=>sum+(Number(item.balance??item.currentBalance??item.current_balance)||0),0);
-      const raw=await window.__hesabatPrompt('أدخل إجمالي رصيد الخزن الجديد:',String(current.toFixed(2)));
+      const raw=await window.__hesabatPrompt('أدخل إجمالي رصيد الخزن الجديد:',String(current.toFixed(0)));
       if(raw===null)return;
       const target=Number(raw);
       if(!Number.isFinite(target)||target<0){await window.__hesabatAlert('أدخل إجماليًا صحيحًا لا يقل عن صفر.');return;}
@@ -4951,7 +5004,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         await loadTreasuriesData();
         const refreshed=getUniqueCashTreasuries(treasuriesList||[]).reduce((sum,item)=>sum+(Number(item.balance??item.currentBalance??item.current_balance)||0),0);
         updateTreasuryBalanceCardsFromRows(treasuriesList||[]);
-        const grandEl=document.getElementById('treasuryGrandBalance');if(grandEl)grandEl.textContent=refreshed.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+        const grandEl=document.getElementById('treasuryGrandBalance');if(grandEl)grandEl.textContent=refreshed.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
         await loadFinancialStats();
         await window.__hesabatAlert(`تم تعديل إجمالي رصيد الخزن وحفظه على السيرفر. الإجمالي الجديد: ${refreshed.toLocaleString('ar-EG')} جنيه.`);
       }catch(e){console.error(e);await window.__hesabatAlert('تعذر تعديل إجمالي رصيد الخزن: '+treasuryQuotaFriendlyError(e));}
@@ -4983,7 +5036,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     }
     function openTreasuryLedgerMovement(index){
       const r=(window._treasuryLedgerHistoryRows||[])[index];if(!r)return;
-      const d=r.raw||{},fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const d=r.raw||{},fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
       const dateValue=d.dateStr||d.createdAt||d.date||r.date||'—';
       const detailRows=[
         ['نوع الحركة',r.type],['التاريخ',dateValue],['الخزينة',r.vault],['المبلغ',fmt(r.amount)],
@@ -5054,7 +5107,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     async function printTreasuryLedgerHistory(){
       const rows=window._treasuryLedgerHistoryRows||[];if(!rows.length){await window.__hesabatAlert('لا يوجد سجل لطباعته.');return;}
       const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const money=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const money=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
       const date=v=>{const d=new Date(v||Date.now());return Number.isNaN(d.getTime())?'—':d.toLocaleString('ar-EG');};
       const w=window.open('','_blank');if(!w){await window.__hesabatAlert('اسمح بالنوافذ المنبثقة لطباعة السجل.');return;}
       w.document.write(`<html lang="ar" dir="rtl"><meta charset="utf-8"><title>سجل حركات الخزائن</title><style>body{font-family:Tahoma,Arial;padding:18px}h2{text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:7px;text-align:right;font-size:12px}th{background:#eee}</style><h2>سجل حركات الخزائن - مركز أوتو نون</h2><table><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الخزينة</th><th>المبلغ</th><th>الرصيد قبل</th><th>الرصيد بعد</th><th>البيان / المسؤول</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(date(r.date))}</td><td>${esc(r.type)}</td><td>${esc(r.vault)}</td><td>${money(r.amount)}</td><td>${r.before===undefined?'—':money(r.before)}</td><td>${r.after===undefined?'—':money(r.after)}</td><td>${esc(r.details||'—')}</td></tr>`).join('')}</tbody></table><script>window.onload=()=>window.print();<\/script></html>`);w.document.close();
@@ -5115,7 +5168,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           setStatus(`مطابقة ناجحة: ${physical.length} خزينة، ${ledgerCount} حركة في دفتر الحركات. ${initialized?'تم تثبيت الأرصدة الافتتاحية الحالية للخزن القديمة.':'لا توجد فروق.'}`,'#15803d');
           await window.__hesabatAlert('تمت مطابقة أرصدة الخزائن بنجاح. لا توجد فروق بين الأرصدة والحركات المسجلة.');
         }else{
-          const details=issues.map(x=>`${x.name}: الرصيد الفعلي ${x.actual.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} / المتوقع ${x.expected.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} / الفرق ${x.diff.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`).join('\n');
+          const details=issues.map(x=>`${x.name}: الرصيد الفعلي ${x.actual.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})} / المتوقع ${x.expected.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})} / الفرق ${x.diff.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}`).join('\n');
           setStatus(`تم اكتشاف فرق في ${issues.length} خزينة. راجع التفاصيل.`,'#b45309');
           await window.__hesabatAlert('تم اكتشاف فروق بين الرصيد والحركات المسجلة. لم يتم تعديل أي رصيد تلقائيًا حفاظًا على الحسابات.\n\n'+details);
         }
@@ -5346,75 +5399,180 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 
     async function openWorkersModal() {
       document.getElementById('workersModal').style.display = 'flex';
+      await loadWorkerNameOptions();
       await loadWorkersData();
+    }
+
+    async function loadWorkerNameOptions() {
+      const select = document.getElementById('workerNameInput');
+      if (!select) return;
+      select.innerHTML = '<option value="">اختر اسم العامل أو الموظف...</option>';
+      const names = new Map();
+      const addName = (name, meta='') => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const key = clean.toLocaleLowerCase('ar-EG');
+        if (!names.has(key)) names.set(key, {name:clean, meta});
+      };
+      try {
+        // الأسماء الأساسية للعاملين والموظفين المسجلين في حسابات مستخدمي النظام.
+        const usersSnap = await db.collection('users').get();
+        usersSnap.forEach(doc => {
+          const d = doc.data() || {};
+          addName(d.fullName || d.employeeName || d.name || d.displayName || d.username || d.userName, d.role || d.department || '');
+        });
+      } catch (e) {
+        console.warn('تعذر تحميل أسماء المستخدمين:', e);
+      }
+      try {
+        // إضافة أي أسماء سبق تسجيلها في سجل العمال حتى لا تختفي من القائمة.
+        const workersSnap = await db.collection('workers').get();
+        workersSnap.forEach(doc => {
+          const d = doc.data() || {};
+          addName(d.name || d.fullName || d.employeeName, d.department || '');
+        });
+      } catch (e) {
+        console.warn('تعذر تحميل سجل العمال:', e);
+      }
+      [...names.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar')).forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.name;
+        option.textContent = item.meta ? `${item.name} — ${item.meta}` : item.name;
+        select.appendChild(option);
+      });
+      if (!names.size) {
+        select.innerHTML = '<option value="">لم يتم العثور على أسماء مسجلة — راجع صفحة إدارة المستخدمين</option>';
+      }
     }
 
     async function loadWorkersData() {
       const tbody = document.getElementById('workersTableBody');
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">جاري تحميل العمال...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;">جاري تحميل العمال...</td></tr>`;
       try {
-        const snap = await db.collection('workers').get();
+        const [workersSnap, paymentsSnap] = await Promise.all([
+          db.collection('workers').get(),
+          db.collection('worker_payments').get()
+        ]);
+        const monthKey = new Date().toISOString().slice(0,7);
+        const payments = [];
+        paymentsSnap.forEach(doc => payments.push({id:doc.id,...doc.data()}));
         tbody.innerHTML = '';
-        if (snap.empty) {
-          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">لا توجد عمال مسجلين.</td></tr>`;
+        let totalSalary = 0;
+        if (workersSnap.empty) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;">لا يوجد عمال مسجلون. أضف أسماء العاملين والموظفين من النموذج أعلاه.</td></tr>`;
           return;
         }
-        snap.forEach(doc => {
+        workersSnap.forEach(doc => {
           const d = doc.data();
+          const monthPayments = payments.filter(p => p.workerId === doc.id && String(p.date || p.createdAt || '').slice(0,7) === monthKey);
+          const salary = Number(d.salary || 0); totalSalary += salary;
+          const received = monthPayments.filter(p => p.type === 'قبض راتب').reduce((a,p)=>a+Number(p.amount||0),0);
+          const advances = monthPayments.filter(p => p.type === 'سلفة').reduce((a,p)=>a+Number(p.amount||0),0);
+          const remaining = salary - received - advances;
+          const safeName = String(d.name || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
           tbody.innerHTML += `
             <tr>
-              <td><b>${d.name}</b></td>
-              <td><span style="background:rgba(147,51,234,0.1); color:var(--treasury-purple); padding:2px 8px; border-radius:6px; font-weight:bold;">${d.department}</span></td>
+              <td><b>${safeName}</b></td>
+              <td>${d.department || '---'}</td>
               <td>${d.phone || '---'}</td>
+              <td>${money(salary)} ج</td>
+              <td>${money(received)} ج</td>
+              <td>${money(advances)} ج</td>
+              <td style="font-weight:bold;color:${remaining < 0 ? '#dc2626' : '#0f766e'}">${money(remaining)} ج</td>
               <td>${d.notes || '---'}</td>
               <td>
-                <button class="btn-action btn-danger" style="padding:3px 6px; font-size:0.7rem;" onclick="deleteWorker('${doc.id}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                <button class="btn-action btn-green" style="padding:3px 6px;font-size:.7rem;" onclick="openWorkerPayment('${doc.id}','${safeName.replace(/'/g,"&#39;")}','قبض راتب')">قبض</button>
+                <button class="btn-action btn-purple" style="padding:3px 6px;font-size:.7rem;" onclick="editWorkerSalary('${doc.id}',${salary})">تعديل الراتب</button>
+                <button class="btn-action btn-orange" style="padding:3px 6px;font-size:.7rem;" onclick="openWorkerPayment('${doc.id}','${safeName.replace(/'/g,"&#39;")}','سلفة')">سلفة</button>
+                <button class="btn-action btn-danger" style="padding:3px 6px;font-size:.7rem;" onclick="deleteWorker('${doc.id}')">حذف</button>
               </td>
-            </tr>
-          `;
+            </tr>`;
         });
+
+        const totalReceived = payments.filter(p=>String(p.date||p.createdAt||'').slice(0,7)===monthKey && p.type==='قبض راتب').reduce((a,p)=>a+Number(p.amount||0),0);
+        const totalAdvances = payments.filter(p=>String(p.date||p.createdAt||'').slice(0,7)===monthKey && p.type==='سلفة').reduce((a,p)=>a+Number(p.amount||0),0);
+        const summary = document.getElementById('workersPayrollSummary');
+        if(summary) summary.innerHTML = `شهر ${monthKey}: إجمالي الرواتب المسجلة ${money(totalSalary)} ج — المقبوض ${money(totalReceived)} ج — السلف ${money(totalAdvances)} ج — المتبقي بعد القبض والسلف ${money(totalSalary-totalReceived-totalAdvances)} ج`;
+        await loadWorkerPaymentsHistory(payments);
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red;">خطأ: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:red;">خطأ: ${e.message}</td></tr>`;
       }
     }
-
     async function addWorkerRecord() {
       const name = document.getElementById('workerNameInput').value.trim();
       const department = document.getElementById('workerDepartmentSelect').value;
       const phone = document.getElementById('workerPhoneInput').value.trim();
       const notes = document.getElementById('workerNotesInput').value.trim();
-
-      if (!name) { await window.__hesabatAlert("أدخل اسم العامل."); return; }
-
+      const salary = Number(document.getElementById('workerSalaryInput').value || 0);
+      if (!name) { await window.__hesabatAlert("أدخل اسم العامل أو الموظف."); return; }
+      if (salary < 0 || !Number.isFinite(salary)) { await window.__hesabatAlert("أدخل راتبًا صحيحًا."); return; }
       try {
-        await db.collection('workers').add({
-          name: name,
-          department: department,
-          phone: phone,
-          notes: notes,
-          createdAt: new Date().toISOString()
-        });
-
-        await window.__hesabatAlert("✅ تمت إضافة العامل بنجاح.");
-        document.getElementById('workerNameInput').value = '';
-        document.getElementById('workerPhoneInput').value = '';
-        document.getElementById('workerNotesInput').value = '';
+        const existingSnap = await db.collection('workers').where('name', '==', name).limit(1).get();
+        if (!existingSnap.empty) {
+          await existingSnap.docs[0].ref.update({department,phone,notes,salary,salaryUpdatedAt:new Date().toISOString()});
+          await window.__hesabatAlert("تم تحديث بيانات العامل المسجل وراتبه بدلًا من إنشاء اسم مكرر.");
+        } else {
+          await db.collection('workers').add({name,department,phone,notes,salary,createdAt:new Date().toISOString()});
+          await window.__hesabatAlert("✅ تمت إضافة العامل/الموظف وراتبه بنجاح.");
+        }
+        ['workerNameInput','workerPhoneInput','workerNotesInput','workerSalaryInput'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
         await loadWorkersData();
-      } catch (e) {
-        await window.__hesabatAlert("خطأ: " + e.message);
-      }
+      } catch (e) { await window.__hesabatAlert("خطأ: " + e.message); }
+    }
+    let activeWorkerPayment = null;
+    function openWorkerPayment(workerId,workerName,type) {
+      activeWorkerPayment={workerId,workerName,type};
+      document.getElementById('workerPaymentTitle').textContent = `${type} — ${workerName}`;
+      document.getElementById('workerPaymentType').value=type;
+      document.getElementById('workerPaymentAmount').value='';
+      document.getElementById('workerPaymentNotes').value='';
+      document.getElementById('workerPaymentModal').style.display='flex';
+    }
+    async function saveWorkerPayment() {
+      if(!activeWorkerPayment) return;
+      const amount=Number(document.getElementById('workerPaymentAmount').value);
+      const type=document.getElementById('workerPaymentType').value;
+      if(!(amount>0)){await window.__hesabatAlert('أدخل مبلغًا صحيحًا أكبر من صفر.');return;}
+      try {
+        const date=new Date().toISOString();
+        await db.collection('worker_payments').add({
+          workerId:activeWorkerPayment.workerId,workerName:activeWorkerPayment.workerName,
+          type,amount,notes:document.getElementById('workerPaymentNotes').value.trim(),
+          date,createdAt:date,cashier:loggedUser||'المحاسب'
+        });
+        document.getElementById('workerPaymentModal').style.display='none';
+        await window.__hesabatAlert('✅ تم تسجيل الحركة بنجاح.');
+        await loadWorkersData();
+      } catch(e){await window.__hesabatAlert('تعذر تسجيل الحركة: '+e.message);}
+    }
+    async function loadWorkerPaymentsHistory(existing) {
+      const body=document.getElementById('workerPaymentsTableBody');
+      if(!body)return;
+      let payments=existing;
+      if(!payments){const snap=await db.collection('worker_payments').get();payments=[];snap.forEach(d=>payments.push({id:d.id,...d.data()}));}
+      payments.sort((a,b)=>String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
+      body.innerHTML=payments.length?payments.slice(0,100).map(p=>`<tr><td>${new Date(p.date||p.createdAt).toLocaleString('ar-EG')}</td><td>${p.workerName||'---'}</td><td>${p.type||'---'}</td><td>${money(Number(p.amount||0))} ج</td><td>${p.notes||'---'}</td><td>${p.cashier||'---'}</td></tr>`).join(''):`<tr><td colspan="6" style="text-align:center">لا توجد حركات مسجلة.</td></tr>`;
+    }
+    async function editWorkerSalary(id,currentSalary) {
+      const value = await window.__hesabatPrompt('أدخل الراتب الشهري الجديد بالجنيه:', String(currentSalary || 0));
+      if (value === null || value === undefined || String(value).trim() === '') return;
+      const salary = Number(value);
+      if (!Number.isFinite(salary) || salary < 0) { await window.__hesabatAlert('أدخل قيمة راتب صحيحة.'); return; }
+      try {
+        await db.collection('workers').doc(id).update({salary, salaryUpdatedAt:new Date().toISOString()});
+        await loadWorkersData();
+        await window.__hesabatAlert('تم تحديث الراتب الشهري.');
+      } catch(e) { await window.__hesabatAlert('تعذر تحديث الراتب: '+e.message); }
     }
 
     async function deleteWorker(id) {
-      if (await window.__hesabatConfirm("هل تريد حذف هذا العامل؟")) {
-        try {
-          await db.collection('workers').doc(id).delete();
-          await loadWorkersData();
-        } catch (e) { await window.__hesabatAlert("خطأ: " + e.message); }
+      if (await window.__hesabatConfirm("هل تريد حذف هذا العامل؟ ستظل حركات القبض والسلف محفوظة في السجل.")) {
+        try { await db.collection('workers').doc(id).delete(); await loadWorkersData(); }
+        catch (e) { await window.__hesabatAlert("خطأ: " + e.message); }
       }
     }
 
-    function printElement(elementId) {
+        function printElement(elementId) {
       const el = document.getElementById(elementId);
       if (!el) return;
       const old = document.getElementById('activePrintElement');
@@ -5455,7 +5613,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">جاري تحميل جميع المدفوعات وحركات الخزينة...</td></tr>`;
       const safe = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const num = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
-      const money = v => num(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+      const money = v => num(v).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
       const dateOf = d => d.dateFormatted || d.dateStr || d.date || d.createdAt || d.timestamp || '';
       const dateSort = d => { const x = new Date(dateOf(d)).getTime(); return Number.isFinite(x) ? x : 0; };
       const rows = [];
@@ -6145,7 +6303,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       let phone=String(p.clientPhone||'').replace(/\\D/g,'');
       if(phone.startsWith('0')) phone='20'+phone.slice(1); else if(!phone.startsWith('20') && phone.length===10) phone='20'+phone;
       if(!phone) return '';
-      const msg=`مركز أوتو نون لصيانة السيارات\\nتليفون المركز: 01556004991\\nإيصال دفعة مقدمة رقم: ${p.id}\\nالعميل: ${p.clientName}\\nالمبلغ: ${advancePaymentMoney(p.amount)} جنيه\\nطريقة الدفع: ${p.method}\\nجهة تسجيل المبلغ: ${p.addToTreasury?'الخزينة وحساب العميل':'حساب العميل فقط'}\\nالخزينة: ${p.treasuryName}\\nالتاريخ: ${new Date(p.dateStr).toLocaleString('ar-EG')}\\nشكراً لثقتكم بنا.`;
+      const msg=`مركز أوتو نون لصيانة السيارات\nإيصال دفعة مقدمة رقم: ${p.id}\nالعميل: ${p.clientName}\nالمبلغ: ${advancePaymentMoney(p.amount)} جنيه\nطريقة الدفع: ${p.method}\nجهة تسجيل المبلغ: ${p.addToTreasury?'الخزينة وحساب العميل':'حساب العميل فقط'}\nالخزينة: ${p.treasuryName}\nالتاريخ: ${new Date(p.dateStr).toLocaleString('ar-EG')}\nشكراً لثقتكم بنا.\nتليفون المركز: 01500288828`;
       return 'https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
     }
     async function sendAdvancePaymentWhatsApp(){
@@ -6314,7 +6472,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       return 'client_' + encodeURIComponent(normalized || 'عميل').replace(/%/g,'_');
     }
     function clientBalanceMoney(value) {
-      return (Number(value)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      return (Number(value)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
     }
     async function getClientBalanceByName(name) {
       const id=clientBalanceDocId(name);
@@ -6405,7 +6563,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     const clientAccountEsc = v => String(v ?? '').replace(/[&<>"']/g,c=>({
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[c]));
-    const clientAccountMoney = v => (Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const clientAccountMoney = v => (Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 
     async function openClientAccountsModal() {
       document.getElementById('clientAccountsModal').style.display = 'flex';
@@ -6519,7 +6677,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
   </script>
 <script id="print-professional-v5-js">
 (function(){
-  const money=v=>{const n=parseFloat(v);return Number.isFinite(n)&&Math.abs(n)>0.000001?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):''};
+  const money=v=>{const n=parseFloat(v);return Number.isFinite(n)&&Math.abs(n)>0.000001?n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}):''};
   const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:0};
   const esc=v=>String(v??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
   function rowHasData(row){return row && [...row.cells].some(c=>{const t=(c.innerText||'').replace(/[-—–s0.]+/g,'');return t.length>0});}
@@ -6559,7 +6717,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <script id="accounts-profits-management-v2">
 (function(){
  const $=id=>document.getElementById(id), n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
- const f=v=>n(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ';
+ const f=v=>n(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ';
  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let dayDocId=null, dailyValues={gross:0,expenses:0,net:0};
@@ -6678,7 +6836,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
      const remaining=a?Math.min(total,moneyRound(firstNumber(a.remainingAmount,a.remaining,a.balance)??(total-n(firstNumber(a.paidAmount,a.amountPaid,a.paid))))):oldDue;
      const paid=a?moneyRound(total-remaining+Math.max(0,n(firstNumber(a.paidAmount,a.amountPaid,a.paid))-total)):oldPaid;
      const collections=moneyRound(oldDue-remaining);
-     const b={paid,remaining,collections,cash:Math.min(oldCash,paid),classified:0,unknown:0};
+     const b={paid,remaining,collections,cash:Math.min(oldCash,paid),baseCash:Math.min(oldCash,paid),classified:0,unknown:0};
      result.set(x,b);
      if(!a||!collections)continue;
      // كل إيصال جديد يحدد حصة كل سجل حساب؛ لا نضيف الإيصال مرة أخرى إلى المسدد.
@@ -6762,11 +6920,11 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    box.style.display='block';box.dataset.cashier=g.name;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h4 style="margin:0">كشف حساب الكاشير: ${safe(g.name)}</h4><button class="btn-action btn-danger" onclick="this.closest('#apCashierDetails').style.display='none'">إغلاق التفاصيل</button></div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0">
-   ${[['إجمالي المبيع',g.sales],['المسدد',g.paid],['النقدي',g.cash],['الآجل المتبقي',g.remaining],['المقدم',g.advance],['التحصيلات اللاحقة',g.collections],['تحصيل غير محدد الطريقة',g.unknown],['المصروفات',g.expensesTotal],['عدد الفواتير',g.count],['إجمالي الربح',g.profit]].map(([k,v])=>`<div class="card-box"><b>${k}</b><div>${typeof v==='number'&&k==='عدد الفواتير'?v:window.cashierMoney(v)}</div></div>`).join('')}</div>
+   ${[['إجمالي الفاتورة + المقدم',g.invoiceGross],['الأجل',g.debt],['الإجمالي بعد الأجل',g.afterDebt],['إجمالي التحصيلات',g.sales],['المسدد',g.paid],['النقدي',g.cash],['الآجل المتبقي',g.remaining],['المقدم',g.advance],['التحصيلات اللاحقة',g.collections],['تحصيل غير محدد الطريقة',g.unknown],['المصروفات',g.expensesTotal],['عدد الفواتير',g.count],['إجمالي الربح',g.profit]].map(([k,v])=>`<div class="card-box"><b>${k}</b><div>${typeof v==='number'&&k==='عدد الفواتير'?v:window.cashierMoney(v)}</div></div>`).join('')}</div>
    <h4>فواتير الكاشير المرتبطة بحسابات العملاء</h4><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:850px"><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>العميل</th><th>إجمالي الفاتورة</th><th>المسدد</th><th>الآجل</th><th>التفاصيل</th></tr>${rows||'<tr><td colspan="7">لا توجد فواتير</td></tr>'}</table></div><div id="cashierInvoiceDetail_${index}"></div>
    <h4>مصروفات الكاشير</h4><div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><tr><th>التاريخ</th><th>بند المصروف</th><th>المبلغ</th></tr>${expenseRows||'<tr><td colspan="3">لا توجد مصروفات مسجلة لهذا الكاشير</td></tr>'}</table></div>`;
  };
- const cashierSources=['invoices_archive','expenses','client_accounts','client_collection_receipts'];
+ const cashierSources=['invoices_archive','expenses','client_accounts','client_collection_receipts','client_advance_payments','cashier_custody','cash_shift_transfers','treasury_transactions'];
  const cashierData={},cashierErrors=new Set();
  let cashierRefreshId=0;
  function renderCashierAccounts(){
@@ -6781,18 +6939,21 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    const balances=reconcileCashierBalances(inv,cashierData.client_accounts,cashierErrors.has('client_collection_receipts')?[]:(cashierData.client_collection_receipts||[]));
    const day=x=>{let v=x.dateStr??x.date??x.createdAt??x.timestamp??'';if(v&&typeof v==='object'){if(typeof v.toDate==='function')v=v.toDate();else if(v.seconds)v=new Date(v.seconds*1000);else if(v._seconds)v=new Date(v._seconds*1000);}const d=new Date(v);return Number.isNaN(d.getTime())?String(v).slice(0,10):`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
    const inRange=x=>{const d=day(x);return(!from||d>=from)&&(!to||d<=to);};
-   const cashier=x=>{let v=x.cashierName||x.cashier||x.sellerName||x.salesPerson||x.employeeName||x.createdBy||x.userName||x.accountantName||x.receivedBy||'غير محدد';if(v&&typeof v==='object')v=v.name||v.username||v.email||'غير محدد';return String(v||'غير محدد').trim();};
-   const get=who=>groups[who]||(groups[who]={name:who,count:0,sales:0,cash:0,paid:0,advance:0,collections:0,unknown:0,expensesTotal:0,remaining:0,profit:0,invoices:[],invoicesRaw:[],expenses:[]});
+   const cashier=x=>{let v=x.cashierName||x.cashier||x.cashierUsername||x.sellerName||x.salesPerson||x.employeeName||x.createdBy||x.userName||x.username||x.accountantName||x.receivedBy||'غير محدد';if(v&&typeof v==='object')v=v.name||v.username||v.email||'غير محدد';return String(v||'غير محدد').trim();};
+   const get=who=>groups[who]||(groups[who]={name:who,count:0,sales:0,invoiceGross:0,debt:0,afterDebt:0,cash:0,transfers:0,paid:0,advance:0,collections:0,unknown:0,expensesTotal:0,supplierPayments:0,custody:0,delivered:0,deficit:0,remaining:0,profit:0,invoices:[],invoicesRaw:[],expenses:[]});
    inv.filter(inRange).forEach(raw=>{
      const b=balances.get(raw),x={...raw,_cashierPaid:b.paid,_cashierRemaining:b.remaining,_cashierCollections:b.collections,_cashierUnknown:b.unknown};
-     const d=window.cashierInvoiceBreakdown(x),who=cashier(x),z=get(who);
-     x._cashierTotal=d.total;
-     z.count++;z.sales+=d.total;z.cash+=b.cash;z.paid+=d.paid;z.advance+=d.advance;z.remaining+=d.remaining;z.collections+=b.collections;z.unknown+=b.unknown;z.profit+=d.profit;
-     z.invoices.push(x);z.invoicesRaw.push(x);
+     const d=window.cashierInvoiceBreakdown(x),who=cashier(x),z=get(who);x._cashierTotal=d.total;
+     z.count++;z.invoiceGross+=d.total+d.advance;z.debt+=d.remaining;z.afterDebt+=Math.max(0,d.total-d.remaining)+d.advance;z.cash+=b.baseCash??b.cash;const payMethod=String(x.paymentMethod||x.paymentType||x.method||'');const transferPart=n(x.transferAmount??x.bankTransferAmount??x.instapayAmount??x.paymentBreakdown?.transfer??x.paymentBreakdown?.instapay??((/تحويل|انستا|transfer/i.test(payMethod)&&!(/نقدي.*تحويل|cash.*transfer/i.test(payMethod)))?Math.max(0,d.paid-d.advance):0));z.transfers+=transferPart;z.paid+=d.paid;z.advance+=d.advance;z.remaining+=d.remaining;z.collections+=b.collections;z.unknown+=b.unknown;z.profit+=d.profit;z.invoices.push(x);z.invoicesRaw.push(x);
    });
-   expenses.filter(inRange).forEach(x=>{const who=cashier(x),z=get(who),amount=n(x.amount??x.value??x.expenseAmount);z.expensesTotal+=amount;z.expenses.push(x);});
-   const list=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ar'));window.accountsProfitCashierGroups=list;
-   $('apSellerResults').innerHTML=list.length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:850px"><thead><tr><th>الكاشير</th><th>إجمالي المبيع</th><th>المسدد</th><th>النقدي</th><th>الآجل</th><th>المصروفات</th><th>عدد الفواتير</th><th>إجمالي الربح</th></tr></thead><tbody>${list.map((v,i)=>`<tr><td><button type="button" class="btn-action btn-blue" onclick="openCashierDetails(${i})">${safe(v.name)}</button></td><td>${f(v.sales)}</td><td>${f(v.paid)}</td><td>${f(v.cash)}</td><td>${f(v.remaining)}</td><td>${f(v.expensesTotal)}</td><td>${v.count}</td><td>${f(v.profit)}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px;color:#64748b">الفترة حسب تاريخ إصدار الفاتورة؛ المسدد والآجل حسب رصيدها الحالي حتى بعد انتهاء الفترة. النقدي يشمل التحصيلات المؤكدة نقدًا فقط. اضغط على اسم الكاشير ثم «كل التفاصيل».</p>`:'<div style="padding:12px;text-align:center">لا توجد حركات مسجلة في الفترة المحددة.</div>';
+   expenses.filter(inRange).forEach(x=>{const z=get(cashier(x)),amount=n(x.amount??x.value??x.expenseAmount);z.expensesTotal+=amount;z.expenses.push(x);});
+   (cashierData.treasury_transactions||[]).filter(inRange).forEach(x=>{if(/سداد مورد/.test(String(x.type||x.notes||'')))get(cashier(x)).supplierPayments+=n(x.amount??x.expenseAmount);});
+   (cashierData.cashier_custody||[]).filter(inRange).forEach(x=>get(cashier(x)).custody+=(x.eventType==='handover'?1:-1)*n(x.amount));
+   (cashierData.cash_shift_transfers||[]).filter(inRange).forEach(x=>get(cashier(x)).delivered+=n(x.amount));
+   const list=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+   list.forEach(v=>{v.sales=v.cash+v.transfers+v.advance+v.collections;v.invoiceGross=moneyRound(v.invoiceGross);v.debt=moneyRound(v.debt);v.afterDebt=moneyRound(v.afterDebt);v.requiredRemit=Math.max(0,v.sales-v.supplierPayments);v.deficit=Math.max(0,v.requiredRemit-v.delivered);});
+   window.accountsProfitCashierGroups=list;
+   $('apSellerResults').innerHTML=list.length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:1350px"><thead><tr><th>الكاشير</th><th style="background:#dbeafe">إجمالي الفاتورة + المقدم</th><th style="background:#fef3c7">الأجل</th><th style="background:#dcfce7">الإجمالي بعد الأجل</th><th>النقدي</th><th>التحويلات</th><th>المقدم</th><th>التحصيلات اللاحقة</th><th>العُهدة</th><th>تسديد مورد</th><th>المطلوب توريده</th><th>المسلّم فعلياً</th><th style="background:#fee2e2">عجز الكاشير</th></tr></thead><tbody>${list.map((v,i)=>`<tr><td><button type="button" class="btn-action btn-blue" onclick="openCashierDetails(${i})">${safe(v.name)}</button></td><td style="background:#eff6ff;font-weight:800;color:#1d4ed8">${f(v.invoiceGross)}</td><td style="background:#fef3c7;font-weight:800">${f(v.debt)}</td><td style="background:#dcfce7;font-weight:800">${f(v.afterDebt)}</td><td>${f(v.cash)}</td><td>${f(v.transfers)}</td><td>${f(v.advance)}</td><td>${f(v.collections)}</td><td>${f(v.custody)}</td><td>${f(v.supplierPayments)}</td><td>${f(v.requiredRemit)}</td><td>${f(v.delivered)}</td><td style="background:#fef2f2;color:#b91c1c;font-weight:800">${f(v.deficit)}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px;color:#64748b">إجمالي الفاتورة + المقدم = مجموع إجمالي الفواتير قبل خصم الأجل مضافًا إليه المقدم؛ الأجل = مجموع المتبقي على العملاء؛ الإجمالي بعد الأجل = إجمالي الفاتورة + المقدم − الأجل. إجمالي التحصيل النقدي المعروض منفصل ويشمل النقدي + التحويلات + المقدم + التحصيلات اللاحقة. العجز = المطلوب توريده بعد خصم تسديد الموردين − التوريد المسجل فعلياً. العُهدة معروضة كبند مستقل ولا تدخل في المبيعات.</p>`:'<div style="padding:12px;text-align:center">لا توجد حركات مسجلة في الفترة المحددة.</div>';
    if(cashierErrors.has('client_collection_receipts')||!cashierData.client_collection_receipts)report.insertAdjacentHTML('beforeend','<p style="color:#b45309">بيانات طرق التحصيل غير متاحة حاليًا؛ المسدد والآجل من حساب العميل، وقد يكون النقدي غير مكتمل.</p>');
    if(list.some(g=>g.unknown>0))report.insertAdjacentHTML('beforeend','<p style="color:#b45309">بعض التحصيلات القديمة لا تحمل توزيعًا مؤكدًا لطريقة الدفع؛ تدخل في المسدد وتخفض الآجل، ولا تدخل في النقدي حتى يتأكد نوعها.</p>');
    details.style.display='none';
@@ -6909,8 +7070,8 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 </div>
 <p style="margin-top:8px;color:#64748b">أدخل كلمة المرور 123 لإضافة أو حذف تسوية بين بنود الملخص.</p>
 <div class="stm-grid">
-<div><label>من بند</label><select id="stmFrom"><option value="drawer">إجمالي الدرج (كاش)</option><option value="transfers">إجمالي التحويلات</option><option value="treasury">إجمالي الخزينة العام</option><option value="deferred">إجمالي الآجل (مديونيات)</option></select></div>
-<div><label>إلى بند</label><select id="stmTo"><option value="treasury">إجمالي الخزينة العام</option><option value="drawer">إجمالي الدرج (كاش)</option><option value="transfers">إجمالي التحويلات</option><option value="deferred">إجمالي الآجل (مديونيات)</option></select></div>
+<div><label>من بند</label><select id="stmFrom"><option value="drawer">إجمالي الدرج (كاش)</option><option value="transfers">إجمالي التحويلات</option><option value="treasury">إجمالي الخزينة العام</option><option value="deferred">أرصدة العملاء (مدين)</option></select></div>
+<div><label>إلى بند</label><select id="stmTo"><option value="treasury">إجمالي الخزينة العام</option><option value="drawer">إجمالي الدرج (كاش)</option><option value="transfers">إجمالي التحويلات</option><option value="deferred">أرصدة العملاء (مدين)</option></select></div>
 <div><label>المبلغ</label><input id="stmAmount" min="0.01" placeholder="المبلغ" step="0.01" type="number"/></div>
 <div><label>البيان</label><input id="stmNote" placeholder="سبب التحويل (اختياري)" type="text"/></div>
 </div>
@@ -6922,7 +7083,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 </div>
 <script id="summary-transfer-feature-v2">
 (function(){
- const $=id=>document.getElementById(id), num=v=>{const n=Number(String(v??'').replace(/,/g,''));return Number.isFinite(n)?n:0;}, names={drawer:'إجمالي الدرج (كاش)',transfers:'إجمالي التحويلات',treasury:'إجمالي الخزينة العام',deferred:'إجمالي الآجل (مديونيات)'};
+ const $=id=>document.getElementById(id), num=v=>{const n=Number(String(v??'').replace(/,/g,''));return Number.isFinite(n)?n:0;}, names={drawer:'إجمالي الدرج (كاش)',transfers:'إجمالي التحويلات',treasury:'إجمالي الخزينة العام',deferred:'أرصدة العملاء (مدين)'};
  let records=[];
  const money=v=>(Number(v)||0).toLocaleString('en-US',{maximumFractionDigits:2});
  async function getRecords(){
@@ -7461,7 +7622,7 @@ window.addEventListener('load', function () {
  const supplierCollection=()=>window.db && typeof window.db.collection==='function' ? window.db.collection('suppliers') : null;
  const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
  const n=(v)=>Number(v)||0;
- const money=(v)=>n(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const money=(v)=>n(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
  const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const suppliers=()=>read('suppliers_list'), orders=()=>read('supplier_issue_orders'), returns=()=>read('supplier_returns'), ledger=()=>read('supplier_ledger'), inventory=()=>read('inventory'), issueOrders=()=>read('issue_orders');
  let selectedSupplier=null, selectedOrder=null;
@@ -7668,7 +7829,7 @@ window.addEventListener('load', function () {
  }
  window._clientChecksRows=[];window._clientChecksFiltered=[];window._clientChecksSelected=null;
  window._ccEsc=function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));};
- window._ccMoney=function(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});};
+ window._ccMoney=function(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2});};
  window._ccDate=function(v){if(!v)return '';try{if(v&&typeof v.toDate==='function')v=v.toDate();const d=new Date(v);return isNaN(d)?String(v):d.toLocaleDateString('en-CA');}catch(e){return String(v||'');}};
  window.openClientChecks=async function(){const m=$('clientChecksModal');if(!m){createClientChecks();}const x=$('clientChecksModal');x.classList.add('is-open');x.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';await loadClientChecks();};
  window.closeClientChecks=function(){const m=$('clientChecksModal');if(m){m.classList.remove('is-open');m.setAttribute('aria-hidden','true');if(!document.querySelector('.non-service-overlay.is-open'))document.body.style.overflow='';}};
@@ -7689,7 +7850,7 @@ window.addEventListener('load', function () {
  const ssRead=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
  const ssEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const ssN=v=>Number(v)||0;
- const ssMoney=v=>ssN(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const ssMoney=v=>ssN(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
  const ssDate=x=>{let v=x?.date||x?.dateStr||x?.createdAt||x?.timestamp||'';if(v&&typeof v==='object'&&v.seconds)v=v.seconds*1000;const d=new Date(v);return isNaN(d)?null:d;};
  const ssSuppliers=()=>ssRead('suppliers_list');
  const ssTotals=s=>{const os=ssRead('supplier_issue_orders').filter(o=>String(o.supplierId)===String(s.id)),rs=ssRead('supplier_returns').filter(r=>String(r.supplierId)===String(s.id)),ls=ssRead('supplier_ledger').filter(l=>String(l.supplierId)===String(s.id));const total=os.reduce((a,o)=>a+ssN(o.total),0);let paid=os.reduce((a,o)=>a+ssN(o.paid),0);const ret=rs.filter(r=>String(r.type||'').includes('مرتجع')).reduce((a,r)=>a+ssN(r.value||ssN(r.qty)*ssN(r.buyPrice||r.price)),0);const damaged=rs.filter(r=>String(r.type||'').includes('تالف')).reduce((a,r)=>a+ssN(r.value||ssN(r.qty)*ssN(r.buyPrice||r.price)),0);const paidLedger=ls.filter(l=>/سداد|دفع|دفعة|payment/i.test(String(l.type||''))).reduce((a,l)=>a+ssN(l.value||l.amount),0);paid=Math.max(paid,paidLedger);return{orders:os,returns:rs,ledger:ls,total,paid,ret,damaged,due:Math.max(0,total-ret-damaged-paid)};};
@@ -7791,7 +7952,7 @@ window.addEventListener('load', function () {
  }
  window._supplierChecksRows=[];window._supplierChecksFiltered=[];window._supplierChecksSelected=null;
  window._scEsc=function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));};
- window._scMoney=function(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});};
+ window._scMoney=function(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2});};
  window._scDate=function(v){if(!v)return '';try{if(v&&typeof v.toDate==='function')v=v.toDate();const d=new Date(v);return isNaN(d)?String(v):d.toLocaleDateString('en-CA');}catch(e){return String(v||'');}};
  window.openSupplierChecks=async function(){if(!$('supplierChecksModal'))createSupplierChecks();const m=$('supplierChecksModal');m.classList.add('is-open');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';await loadSupplierChecks();};
  window.closeSupplierChecks=function(){const m=$('supplierChecksModal');if(m){m.classList.remove('is-open');m.setAttribute('aria-hidden','true');if(!document.querySelector('.non-service-overlay.is-open'))document.body.style.overflow='';}};
@@ -7828,7 +7989,7 @@ window.addEventListener('load', function () {
  window.closeClientSupplierReports=function(){const m=$('clientSupplierReportsModal');if(!m)return;m.classList.remove('is-open');m.setAttribute('aria-hidden','true');if(!document.querySelector('.non-service-overlay.is-open'))document.body.style.overflow='';};
  window._clientSupplierCurrentReport={title:'',rows:[],headers:[]};
  window._csrEsc=function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));};
- window._csrMoney=function(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});};
+ window._csrMoney=function(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2});};
  window._csrDate=function(v){try{if(v&&typeof v.toDate==='function')v=v.toDate();const d=new Date(v);return isNaN(d)?String(v||''):d.toLocaleDateString('ar-EG');}catch(e){return String(v||'');}};
  window.runClientSupplierReport=async function(type){
   const host=$('clientSupplierReportPreview');if(!host)return;host.innerHTML='<div style="text-align:center;padding:50px;color:#64748b">جاري تحميل التقرير...</div>';
@@ -8301,7 +8462,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
    if(btn)btn.innerHTML=hidden?'<i class="fa-solid fa-eye"></i> إظهار المجمع':'<i class="fa-solid fa-eye-slash"></i> إخفاء المجمع';
  };
  window.salesDailyShowDetail=function(key){
-   const titles={count:'عدد الفواتير',sales:'إجمالي الفواتير بعد الخصم',discount:'خصومات الفواتير',transfers:'إجمالي التحويلات',cash:'إجمالي النقدي',advance:'إجمالي المقدم',goods:'إجمالي سعر مال البضاعة',goodsAfterDue:'مال البضاعة بعد الأجل',netGoodsAfterSupplier:'صافي مال البضاعة بعد المورد',result:'النتائج',equation:'معادله',remaining:'إجمالي الأجل',paid:'إجمالي المدفوع',treasury:'الإجمالي العام للخزائن شامل التحويلات',collections:'تحصيلات مديونيات سابقة',supplier:'دفع تسديد مورد',expenses:'مصروفات الفترة',partsProfit:'ربح قطع الغيار (حسب سعر شراء)',labor:'مصنعية التركيب',services:'إجمالي الخدمات',gross:'إجمالي الربح شامل المصنعية والخدمات',net:'صافي الربح بعد المصروفات'};
+   const titles={count:'عدد الفواتير',sales:'إجمالي الفواتير بعد الخصم',discount:'خصومات الفواتير',transfers:'إجمالي التحويلات',cash:'إجمالي النقدي',advance:'إجمالي المقدم',goods:'إجمالي سعر مال البضاعة',goodsAfterDue:'مال البضاعة بعد الأجل',netGoodsAfterSupplier:'صافي مال البضاعة بعد المورد',result:'النتائج',equation:'معادله',remaining:'إجمالي الأجل',paid:'إجمالي المدفوع',treasury:'الإجمالي العام للخزائن شامل التحويلات',collections:'تحصيلات أرصدة العملاء المدينة السابقة',supplier:'دفع تسديد مورد',expenses:'مصروفات الفترة',partsProfit:'ربح قطع الغيار (حسب سعر شراء)',labor:'مصنعية التركيب',services:'إجمالي الخدمات',gross:'إجمالي الربح شامل المصنعية والخدمات',net:'صافي الربح بعد المصروفات'};
    const data=(window.salesDailyCurrentDetails||{})[key]||[];
    const esc=window.salesDailyEsc;
    const total=data.reduce((a,x)=>a+(Number(x.amount)||0),0);
@@ -8461,7 +8622,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
  };
  window.printEmployeeShiftReport=async function(report,targetWindow){
    const rows=(arr,cols)=>arr.length?arr.map((x,i)=>'<tr><td>'+(i+1)+'</td>'+cols.map(c=>'<td>'+shiftEsc(c(x))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+(cols.length+1)+'">لا توجد حركات مسجلة</td></tr>';
-   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تقفيل الشيفت</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Tahoma,Arial;color:#111}h2{text-align:center;margin:0 0 12px}.meta,.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.meta div,.totals div{border:1px solid #aaa;padding:8px;border-radius:5px}h3{margin:14px 0 6px;background:#e9eef5;padding:7px}table{width:100%;border-collapse:collapse;font-size:10px}td,th{border:1px solid #777;padding:6px;text-align:right}th{background:#eee}.amount{font-weight:bold}</style></head><body><h2>مركز أوتو نون — تقرير تقفيل الشيفت</h2><p style="text-align:center;font-weight:bold">رقم تقفيل اليومية: '+Number(report.closingNumber||1000)+'</p><div class="meta"><div><b>الموظف:</b> '+shiftEsc(report.employeeName)+'</div><div><b>بداية الشيفت:</b> '+shiftEsc(new Date(report.startAt).toLocaleString('ar-EG'))+'</div><div><b>نهاية الشيفت:</b> '+shiftEsc(new Date(report.endAt).toLocaleString('ar-EG'))+'</div></div><div class="totals"><div>إجمالي الإيداع<br><b>'+Number(report.totalDeposits||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي السحب<br><b>'+Number(report.totalWithdrawals||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي المصروفات<br><b>'+Number(report.totalExpenses||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي الكاش<br><b>'+Number(report.drawerTotal||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي التحويلات<br><b>'+Number(report.transferTotal||0).toLocaleString('ar-EG')+' جنيه</b></div><div>الرصيد المرحل للخزينة العامة<br><b>'+Number(report.transferredToGeneral||0).toLocaleString('ar-EG')+' جنيه</b></div></div><h3>الإيداعات</h3><table><tr><th>م</th><th>التاريخ</th><th>الخزينة</th><th>البيان</th><th>المبلغ</th></tr>'+rows(report.deposits||[],[x=>new Date(shiftRecordTime(x)).toLocaleString('ar-EG'),x=>x.treasuryName||'',x=>x.notes||x.type||x.invoiceSerial||'',x=>Number(x.amount??x.paidAmount??0).toLocaleString('ar-EG')])+'</table><h3>السحوبات</h3><table><tr><th>م</th><th>التاريخ</th><th>الخزينة</th><th>البيان</th><th>المبلغ</th></tr>'+rows(report.withdrawals||[],[x=>new Date(shiftRecordTime(x)).toLocaleString('ar-EG'),x=>x.treasuryName||'',x=>x.notes||x.type||x.invoiceSerial||'',x=>Number(x.amount??x.expenseAmount??x.paidAmount??0).toLocaleString('ar-EG')])+'</table><h3>المصروفات</h3><table><tr><th>م</th><th>التاريخ</th><th>البند</th><th>الخزينة</th><th>الملاحظات</th><th>المبلغ</th></tr>'+((report.expenses||[]).length?(report.expenses||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+shiftEsc(new Date(shiftRecordTime(x)).toLocaleString('ar-EG'))+'</td><td>'+shiftEsc(x.title||x.type||'مصروف')+'</td><td>'+shiftEsc(x.treasuryName||'')+'</td><td>'+shiftEsc(x.notes||'')+'</td><td>'+Number(x.amount||0).toLocaleString('ar-EG')+'</td></tr>').join(''):'<tr><td colspan="6">لا توجد مصروفات مسجلة</td></tr>')+'</table><p style="margin-top:30px">توقيع الموظف: ..............................　 توقيع المسؤول: ..............................</p><div class="no-print" style="position:sticky;top:0;background:#173753;padding:10px;text-align:center"><button onclick="window.print()" style="background:#16a34a;color:white;border:0;border-radius:8px;padding:10px 24px;font-weight:bold;font-size:16px;cursor:pointer">طباعة تقرير تقفيل الشيفت</button></div></body></html>';
+   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تقفيل الشيفت</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Tahoma,Arial;color:#111;font-size:13px;line-height:1.75;padding:4px}h2{text-align:center;margin:0 0 16px;font-size:24px;color:#173753}.meta,.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.meta div,.totals div{border:1px solid #aaa;padding:8px;border-radius:5px}h3{margin:18px 0 8px;background:#e9eef5;padding:10px;font-size:17px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #777;padding:9px;text-align:right}th{background:#eee}.amount{font-weight:bold}</style></head><body><h2>مركز أوتو نون — تقرير تقفيل الشيفت</h2><p style="text-align:center;font-weight:bold">رقم تقفيل اليومية: '+Number(report.closingNumber||1000)+'</p><div class="meta"><div><b>الموظف:</b> '+shiftEsc(report.employeeName)+'</div><div><b>بداية الشيفت:</b> '+shiftEsc(new Date(report.startAt).toLocaleString('ar-EG'))+'</div><div><b>نهاية الشيفت:</b> '+shiftEsc(new Date(report.endAt).toLocaleString('ar-EG'))+'</div></div><div class="totals"><div>إجمالي الإيداع<br><b>'+Number(report.totalDeposits||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي السحب<br><b>'+Number(report.totalWithdrawals||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي المصروفات<br><b>'+Number(report.totalExpenses||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي الكاش<br><b>'+Number(report.drawerTotal||0).toLocaleString('ar-EG')+' جنيه</b></div><div>إجمالي التحويلات<br><b>'+Number(report.transferTotal||0).toLocaleString('ar-EG')+' جنيه</b></div><div>الرصيد المرحل للخزينة العامة<br><b>'+Number(report.transferredToGeneral||0).toLocaleString('ar-EG')+' جنيه</b></div></div><h3>الإيداعات</h3><table><tr><th>م</th><th>التاريخ</th><th>الخزينة</th><th>البيان</th><th>المبلغ</th></tr>'+rows(report.deposits||[],[x=>new Date(shiftRecordTime(x)).toLocaleString('ar-EG'),x=>x.treasuryName||'',x=>x.notes||x.type||x.invoiceSerial||'',x=>Number(x.amount??x.paidAmount??0).toLocaleString('ar-EG')])+'</table><h3>السحوبات</h3><table><tr><th>م</th><th>التاريخ</th><th>الخزينة</th><th>البيان</th><th>المبلغ</th></tr>'+rows(report.withdrawals||[],[x=>new Date(shiftRecordTime(x)).toLocaleString('ar-EG'),x=>x.treasuryName||'',x=>x.notes||x.type||x.invoiceSerial||'',x=>Number(x.amount??x.expenseAmount??x.paidAmount??0).toLocaleString('ar-EG')])+'</table><h3>المصروفات</h3><table><tr><th>م</th><th>التاريخ</th><th>البند</th><th>الخزينة</th><th>الملاحظات</th><th>المبلغ</th></tr>'+((report.expenses||[]).length?(report.expenses||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+shiftEsc(new Date(shiftRecordTime(x)).toLocaleString('ar-EG'))+'</td><td>'+shiftEsc(x.title||x.type||'مصروف')+'</td><td>'+shiftEsc(x.treasuryName||'')+'</td><td>'+shiftEsc(x.notes||'')+'</td><td>'+Number(x.amount||0).toLocaleString('ar-EG')+'</td></tr>').join(''):'<tr><td colspan="6">لا توجد مصروفات مسجلة</td></tr>')+'</table><p style="margin-top:30px">توقيع الموظف: ..............................　 توقيع المسؤول: ..............................</p><div class="no-print" style="position:sticky;top:0;background:#173753;padding:10px;text-align:center"><button onclick="window.print()" style="background:#16a34a;color:white;border:0;border-radius:8px;padding:10px 24px;font-weight:bold;font-size:16px;cursor:pointer">طباعة تقرير تقفيل الشيفت</button></div></body></html>';
 
 
    const w=targetWindow||window.open('','_blank','width=1100,height=850');if(!w){await window.__hesabatAlert('تم حفظ التقرير، لكن المتصفح منع نافذة التقرير. اسمح بالنوافذ المنبثقة ثم افتح أرشيف الشيفتات لطباعة التقرير.');return;}w.document.open();w.document.write(html);w.document.close();w.focus();
@@ -8557,7 +8718,8 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
 <button class="btn-action btn-green" onclick="saveClientCollection('partial')" type="button"><i class="fa-solid fa-coins"></i> تحصيل جزء</button>
 <button class="btn-action btn-purple" onclick="saveClientCollection('full')" type="button"><i class="fa-solid fa-check-double"></i> سداد كامل</button>
-<button class="btn-action btn-blue" onclick="previewCollectionReceipt()"><i class="fa-solid fa-eye"></i> معاينة إيصال السداد</button>
+<button class="btn-action btn-blue" onclick="previewCollectionReceipt()"><i class="fa-solid fa-eye"></i> معاينة إيصال السداد</button><button class="btn-action btn-orange" onclick="previewCollectionReceipt(null,'A4')" type="button">طباعة A4</button><button class="btn-action btn-blue" onclick="previewCollectionReceipt(null,'A5')" type="button">طباعة A5</button><button class="btn-action btn-purple" onclick="previewCollectionReceipt(null,'A6')" type="button">طباعة A6</button>
+<button class="btn-action btn-purple" onclick="openCollectionArchive()"><i class="fa-solid fa-box-archive"></i> أرشيف التحصيلات</button>
 <button class="btn-action btn-green" onclick="sendCollectionWhatsApp()"><i class="fa-brands fa-whatsapp"></i> رسالة واتساب</button>
 </div>
 <small style="display:block;margin-top:8px;color:#64748b">يتم تسجيل التحصيل في حساب العميل وحركة الخزينة، مع تحديث المديونية المتبقية.</small>
@@ -8567,11 +8729,17 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
 </div>
 </div>
 </div>
+<div aria-hidden="true" class="non-service-overlay no-print" id="collectionArchiveModal" style="z-index:7100">
+ <div class="non-service-window" style="max-width:1200px">
+  <div class="non-service-window-head"><h2><i class="fa-solid fa-box-archive"></i> أرشيف التحصيلات</h2><button class="non-service-close" onclick="closeCollectionArchive()">إغلاق ✕</button></div>
+  <div style="overflow:auto;max-height:70vh"><table style="width:100%;border-collapse:collapse;min-width:850px"><thead><tr><th>رقم الإيصال</th><th>العميل</th><th>الهاتف</th><th>السيارة</th><th>التاريخ</th><th>المبلغ</th><th>طريقة السداد</th><th>الإجراء</th></tr></thead><tbody id="collectionArchiveRows"><tr><td colspan="8">اضغط أرشيف التحصيلات للتحميل</td></tr></tbody></table></div>
+ </div>
+</div>
 <script id="client-collections-feature">
 (function(){
  const $=id=>document.getElementById(id), num=v=>Math.max(0,Number(v)||0);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const money=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
  let customers=[], selected=null, lastReceipt=null;
  window.openCollectionsModal=async function(){
   $('collectionsModal').classList.add('is-open'); $('collectionsModal').setAttribute('aria-hidden','false');
@@ -8600,7 +8768,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
   const key=decodeURIComponent(encoded);selected=customers.find(c=>c.key===key);if(!selected)return;
   $('collectionSelectedPanel').style.display='block';$('collectionClientName').value=selected.name;$('collectionClientPhone').value=selected.phone;
   $('collectionCarInfo').value=selected.cars.join('، ')||'---';$('collectionOutstanding').value=money(selected.remaining)+' ';
-  $('collectionAmount').value=selected.remaining.toFixed(2);$('collectionAmount').max=selected.remaining;
+  $('collectionAmount').value=selected.remaining.toFixed(0);$('collectionAmount').max=selected.remaining;
   $('collectionHistory').innerHTML=`<div class="card-box"><b>ملخص العميل:</b> إجمالي المديونية ${money(selected.total)}  — المسدد سابقاً ${money(selected.paid)}  — المتبقي ${money(selected.remaining)} </div>`;
  };
  async function nextReceiptSerial(){
@@ -8612,7 +8780,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
   const shiftCtx=window.shiftLedger?.context(),amount=num($('collectionAmount').value), treasuryId=window.resolveCashierTreasuryId('collectionTreasury'), method=$('collectionMethod').value;
   if(!treasuryId){await window.__hesabatAlert('اختر الخزينة التي ستستقبل المبلغ');return}
   if(amount<=0){await window.__hesabatAlert('أدخل مبلغاً صحيحاً');return}
-  if(mode==='full') $('collectionAmount').value=selected.remaining.toFixed(2);
+  if(mode==='full') $('collectionAmount').value=selected.remaining.toFixed(0);
   const paid=mode==='full'?selected.remaining:amount;
   if(paid>selected.remaining+0.001){await window.__hesabatAlert('مبلغ التحصيل أكبر من المديونية المتبقية');return}
   const treasury=$('collectionTreasury'), treasuryName=treasury.options[treasury.selectedIndex]?.text.split(' — ')[0]||'الخزينة';
@@ -8653,12 +8821,14 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
    printCollectionReceipt();
   }catch(e){await window.__hesabatAlert('تعذر حفظ التحصيل: '+e.message)}
  };
-   window.previewCollectionReceipt=async function(){
-   const r=lastReceipt;
+   window.previewCollectionReceipt=async function(receiptOverride,paper='A6'){
+   const r=receiptOverride||lastReceipt;
    if(!r){await window.__hesabatAlert('سجل التحصيل أولاً لمعاينة إيصال السداد');return}
    const w=window.open('','_blank','width=900,height=800');
    if(!w){await window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة لمعاينة إيصال السداد');return}
    const receiptDate=r.dateFormatted||(r.date?new Date(r.date).toLocaleString('ar-EG'):'—');
+   paper=['A4','A5','A6'].includes(String(paper).toUpperCase())?String(paper).toUpperCase():'A6';
+   const paperWidth=paper==='A4'?'210mm':paper==='A5'?'148mm':'105mm',paperHeight=paper==='A4'?'297mm':paper==='A5'?'210mm':'148mm';
    w.document.open();
    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إيصال تحصيل رقم ${esc(r.invoiceSerial)}</title>
 <style>
@@ -8666,20 +8836,20 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
 body{margin:0;background:#edf1f6;color:var(--ink);font:13px Tahoma,Arial,sans-serif}
 .toolbar{position:sticky;top:0;z-index:10;display:flex;justify-content:center;gap:10px;padding:12px;background:var(--navy);box-shadow:0 3px 12px #0002}
 .toolbar button{border:0;border-radius:8px;padding:11px 24px;font:bold 14px Tahoma;cursor:pointer}.print{background:var(--orange);color:#fff}.close{background:#fff;color:var(--navy)}
-.sheet{width:min(148mm,calc(100% - 28px));min-height:205mm;margin:20px auto;padding:10mm;background:#fff;border:1px solid #d5dde7;border-top:6px solid var(--orange);box-shadow:0 8px 28px #17283a18}
+.sheet{width:min(97mm,calc(100% - 28px));min-height:140mm;margin:20px auto;padding:5mm;background:#fff;border:1px solid #d5dde7;border-top:6px solid var(--orange);box-shadow:0 8px 28px #17283a18}
 .brand{text-align:center;padding:2mm 0 5mm;border-bottom:2px solid var(--navy)}.brand h1{margin:0;color:var(--navy);font-size:22px;font-weight:900}.subtitle{margin:5px 0 0;color:var(--muted);font-size:12px;font-weight:bold}.contacts{margin-top:6px;color:#334155;font-size:11px;direction:ltr}
-.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6mm 0 5mm}.heading h2{margin:0;color:var(--navy);font-size:19px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:3mm 0}.heading h2{margin:0;color:var(--navy);font-size:15px}
 .serial{padding:8px 11px;border-radius:7px;background:#fff3e6;border:1px solid #f6c28e;color:#9a4d08;font-weight:900;white-space:nowrap}
 .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{min-height:43px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;overflow-wrap:anywhere}.field b{display:block;margin-bottom:5px;color:var(--navy);font-size:11px}.field span{font-weight:700;color:#172033}
-.amount-card{margin:7mm 0 5mm;padding:6mm 4mm;text-align:center;border:2px solid var(--orange);border-radius:9px;background:linear-gradient(135deg,#fffaf4,#fff1df)}.amount-card .label{display:block;color:#9a4d08;font-size:13px;font-weight:900}.amount-card strong{display:block;margin-top:5px;color:var(--navy);font-size:28px;font-weight:900}.amount-card small{font-size:13px}
+.amount-card{margin:4mm 0 3mm;padding:3mm 2mm;text-align:center;border:2px solid var(--orange);border-radius:9px;background:linear-gradient(135deg,#fffaf4,#fff1df)}.amount-card .label{display:block;color:#9a4d08;font-size:13px;font-weight:900}.amount-card strong{display:block;margin-top:5px;color:var(--navy);font-size:28px;font-weight:900}.amount-card small{font-size:13px}
 .balance-title{margin:5mm 0 2mm;color:var(--navy);font-size:13px;font-weight:900}.balance-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.balance{padding:10px;border-radius:6px;background:var(--pale);border:1px solid var(--line)}.balance b{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.balance strong{color:var(--navy);font-size:16px}
 .notes{margin-top:5mm;padding:11px;border:1px dashed #aebccc;border-radius:6px;min-height:42px;line-height:1.8}.notes b{color:var(--navy)}
-.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:17mm;padding-top:4mm;border-top:1px solid var(--line);text-align:center;font-size:11px;font-weight:bold;color:#334155}.signatures span{line-height:2}
-.footer{margin-top:9mm;padding:10px;text-align:center;background:var(--navy);color:#fff;border-radius:5px;font-size:11px}
-@page{size:A5 portrait;margin:7mm}@media print{html,body{background:#fff!important}.toolbar{display:none!important}.sheet{width:auto;min-height:0;margin:0;padding:5mm;border:0;border-top:4px solid var(--orange);box-shadow:none}}
+.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:7mm;padding-top:4mm;border-top:1px solid var(--line);text-align:center;font-size:11px;font-weight:bold;color:#334155}.signatures span{line-height:2}
+.footer{margin-top:4mm;padding:7px;text-align:center;background:var(--navy);color:#fff;border-radius:5px;font-size:11px}
+@page{size:${paper};margin:0}@media print{html,body{width:${paperWidth};height:${paperHeight};margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}.toolbar{display:none!important}.sheet{width:${paperWidth};height:${paperHeight};min-height:${paperHeight};max-height:${paperHeight};margin:0;padding:4mm;border:0;border-top:3px solid var(--orange);box-shadow:none;overflow:hidden;break-after:avoid;page-break-after:avoid}.brand{padding:0 0 2mm}.brand h1{font-size:16px}.subtitle{font-size:9px;margin-top:2px}.contacts{font-size:8px;margin-top:3px}.heading{margin:2mm 0}.heading h2{font-size:13px}.serial{font-size:9px;padding:4px 6px}.meta{gap:4px}.field{min-height:0;padding:5px;font-size:9px}.field b{font-size:8px;margin-bottom:2px}.amount-card{margin:3mm 0 2mm;padding:2mm}.amount-card .label{font-size:10px}.amount-card strong{font-size:21px}.balance-title{margin:2mm 0 1mm;font-size:10px}.balance-grid{gap:4px}.balance{padding:5px}.balance b{font-size:8px;margin-bottom:2px}.balance strong{font-size:12px}.notes{margin-top:2mm;padding:5px;min-height:0;font-size:9px}.signatures{margin-top:5mm;padding-top:2mm;font-size:8px}.footer{margin-top:3mm;padding:5px;font-size:8px}#collectionReceiptQr{width:58px!important;height:58px!important;padding:2px!important}#collectionReceiptQr img,#collectionReceiptQr canvas{width:52px!important;height:52px!important}}
 @media(max-width:520px){.sheet{padding:7mm}.heading{align-items:flex-start;flex-direction:column}}
 </style></head><body>
-<div class="toolbar"><button class="print" onclick="window.focus();window.print()">🖨 طباعة إيصال التحصيل</button><button class="close" onclick="window.close()">إغلاق المعاينة</button></div>
+<div class="toolbar"><button class="print" onclick="window.focus();window.print()">🖨 طباعة إيصال التحصيل ${paper}</button><button class="close" onclick="window.close()">إغلاق المعاينة</button></div>
 <main class="sheet">
 <header class="brand"><h1>مركز أوتو نون لصيانة السيارات</h1><div class="subtitle">الإسكندرية - المعمورة البلد - طريق أبو قير - بجوار مسجد السادات</div><div class="contacts">01556004991&nbsp; | &nbsp;01004042250&nbsp; | &nbsp;035685586</div></header>
 <div class="heading"><h2>إيصال تحصيل من حساب عميل</h2><div class="serial">رقم الإيصال: ${esc(r.invoiceSerial)}</div><div id="collectionReceiptQr" style="width:105px;height:105px;padding:4px;border:1px solid #cbd5e1;background:#fff" title="QR بيانات التحصيل"></div></div>
@@ -8700,6 +8870,15 @@ body{margin:0;background:#edf1f6;color:var(--ink);font:13px Tahoma,Arial,sans-se
    w.document.close();
   };
   window.printCollectionReceipt=window.previewCollectionReceipt;
+  window.openCollectionArchive=async function(){
+   const modal=$('collectionArchiveModal');if(!modal)return;modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');
+   const body=$('collectionArchiveRows');body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:18px">جاري تحميل أرشيف التحصيلات...</td></tr>';
+   try{const snap=await db.collection('client_collection_receipts').get();const rows=[];snap.forEach(doc=>rows.push({id:doc.id,...(doc.data()||{})}));rows.sort((a,b)=>new Date(b.date||b.createdAt||0)-new Date(a.date||a.createdAt||0));window._collectionArchiveRows=rows;
+    body.innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${esc(r.invoiceSerial||r.id)}</td><td>${esc(r.clientName||'—')}</td><td>${esc(r.clientPhone||'—')}</td><td>${esc(r.carInfo||'—')}</td><td>${esc(r.dateFormatted|| (r.date?new Date(r.date).toLocaleString('ar-EG'):'—'))}</td><td>${money(r.paidAmount??r.amount)} جنيه</td><td>${esc(r.method||'—')}</td><td><button type="button" class="btn-action btn-blue" onclick="printArchivedCollection(${i})">🖨 طباعة الفاتورة</button></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:18px">لا توجد تحصيلات محفوظة.</td></tr>';
+   }catch(e){body.innerHTML=`<tr><td colspan="8" style="color:#b91c1c">تعذر تحميل الأرشيف: ${esc(e.message)}</td></tr>`}
+  };
+  window.closeCollectionArchive=function(){const m=$('collectionArchiveModal');if(m){m.classList.remove('is-open');m.setAttribute('aria-hidden','true')}};
+  window.printArchivedCollection=function(i){const r=(window._collectionArchiveRows||[])[Number(i)];if(!r)return;window.previewCollectionReceipt(r)};
 window.sendCollectionWhatsApp=async function(){
   if(!selected){await window.__hesabatAlert('اختر العميل أولاً');return}
   let phone=String(selected.phone||'').replace(/\D/g,'');if(phone.startsWith('0'))phone='2'+phone;else if(phone.startsWith('1')&&phone.length===10)phone='20'+phone;
@@ -8733,7 +8912,7 @@ async function searchClientLifeStatement(){
  const norm=v=>String(v??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
  const val=(d,keys)=>{for(const k of keys){if(d&&d[k]!==undefined&&d[k]!==null&&d[k]!=='')return d[k]}return ''};
  const num=v=>{if(typeof v==='string')v=v.replace(/[,\sجنيه]/g,'');const n=Number(v);return Number.isFinite(n)?n:0};
- const money=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج';
+ const money=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ج';
  const esc=clientLifeEsc;
  const dateText=v=>{
    if(!v)return 'التاريخ غير مسجل';
@@ -8933,6 +9112,31 @@ async function printClientLifeStatement(){const content=document.getElementById(
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>window.addEventListener("load",function(){var el=document.getElementById("clientStatementQr");if(el&&window.QRCode)new QRCode(el,{text:'https://www.facebook.com/cars.center45?rdid=PaUP6l0HO0ap4p96&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1KHheyDG4f%2F#',width:100,height:100,correctLevel:QRCode.CorrectLevel.M});});<\/script>
 </body></html>`);w.document.close();w.focus();}
 </script>
+<style id="manager-report-and-sales-daily-toolbar">
+/* إبراز تقرير المدير الشامل في القائمة الرئيسية */
+.header-bar #mainManagerReportBtn{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
+  background:linear-gradient(135deg,#ea580c,#c2410c)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.35)!important;border-radius:10px!important;
+  padding:10px 15px!important;font-weight:900!important;box-shadow:0 3px 10px #0f172a25!important;
+  white-space:nowrap;
+}
+.header-bar #mainManagerReportBtn:hover{filter:brightness(1.08);transform:translateY(-2px)}
+#salesDailyModal .sales-daily-actions{
+  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding:12px;background:#f1f5f9;border:1px solid #dbe3ee;border-radius:12px;
+}
+#salesDailyModal .sales-daily-actions .btn-action{
+  min-height:38px;padding:9px 15px!important;border-radius:9px!important;
+  font-size:13px!important;font-weight:900!important;display:inline-flex;
+  align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 6px #0f172a12;
+}
+#salesDailyModal .sales-daily-actions .btn-action:hover{transform:translateY(-1px);filter:brightness(1.06)}
+@media(max-width:700px){
+ #salesDailyModal .sales-daily-actions{justify-content:stretch}
+ #salesDailyModal .sales-daily-actions .btn-action{flex:1 1 145px}
+}
+</style>
 <div class="non-service-overlay no-print" id="salesDailyModal" onclick="if(event.target===this)closeSalesDaily()" style="z-index:8500">
 <div class="non-service-window" style="max-width:1500px">
 <div class="non-service-window-head"><h2><i class="fa-solid fa-cash-register"></i> يومية البيع</h2><button class="non-service-close" onclick="closeSalesDaily()">إغلاق ✕</button></div>
@@ -8941,17 +9145,16 @@ async function printClientLifeStatement(){const content=document.getElementById(
 <div class="form-field"><label>من تاريخ</label><input id="salesDailyFrom" onchange="renderSalesDaily()" type="date"/></div>
 <div class="form-field"><label>إلى تاريخ</label><input id="salesDailyTo" onchange="renderSalesDaily()" type="date"/></div>
 <div class="form-field"><label>بحث باسم العميل أو رقم الفاتورة أو السيارة</label><input id="salesDailySearch" oninput="renderSalesDaily()" placeholder="اكتب كلمة البحث..."/></div>
-<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn-action btn-blue" onclick="loadSalesDaily()"><i class="fa-solid fa-rotate"></i> تحديث</button><button class="btn-action btn-green" onclick="printSalesDaily()"><i class="fa-solid fa-print"></i> طباعة اليومية</button><button class="btn-action btn-orange" id="salesDailyCombinedEyeBtn" onclick="toggleSalesDailyCombinedVisibility()" type="button"><i class="fa-solid fa-eye-slash"></i> إخفاء المجمع</button></div>
+<div class="sales-daily-actions"><button class="btn-action btn-blue" onclick="loadSalesDaily()"><i class="fa-solid fa-rotate"></i> تحديث</button><button class="btn-action btn-green" onclick="printSalesDaily()"><i class="fa-solid fa-print"></i> طباعة اليومية</button><button class="btn-action btn-orange" id="salesDailyCombinedEyeBtn" onclick="toggleSalesDailyCombinedVisibility()" type="button"><i class="fa-solid fa-eye-slash"></i> إخفاء المجمع</button></div>
 </div>
 <div id="salesDailyPrintArea">
 <div class="sales-daily-grand-head"><div class="card-box manager-general-treasury-card" id="salesDailyGeneralTreasuryCard"><small>إجمالي الخزينة العام</small><div id="salesDailyGeneralTreasuryBalance" aria-live="polite" style="font-size:18px;font-weight:900">جاري التحميل...</div><small style="font-size:11px">ج.م — الرصيد الحالي (خارج فلتر التاريخ)</small></div><div class="card-box sales-daily-treasury-stat" data-sales-detail="treasury" onclick="salesDailyShowDetail('treasury')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('treasury')}" role="button" tabindex="0"><small>الإجمالي العام للخزائن شامل التحويلات</small><div id="salesDailyTreasuryGrand" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض أرصدة كل الخزائن</em></div><div class="card-box sales-daily-result" data-sales-detail="result" id="salesDailyResultCard" onclick="salesDailyShowDetail('result')" role="button" tabindex="0"><small>النتائج</small><div id="salesDailyResult" style="font-size:18px;font-weight:900">0</div><em>إجمالي المبالغ المحصلة فعلياً</em></div></div>
 <div class="sales-daily-columns">
-<section class="sales-daily-side sales-daily-left"><h3>الأرباح والتكاليف</h3>
-<div class="sales-daily-stats-row sales-daily-left-row-one"><div class="card-box sales-daily-total-stat" data-sales-detail="discount" id="salesDailyDiscountCard" onclick="salesDailyShowDetail('discount')" role="button" tabindex="0"><small>خصومات الفواتير</small><div id="salesDailyDiscountTotal" style="font-size:18px;font-weight:900">0</div></div><div class="card-box sales-daily-total-stat" data-sales-detail="expenses" onclick="salesDailyShowDetail('expenses')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('expenses')}" role="button" tabindex="0"><small>مصروفات الفترة</small><div id="salesDailyExpensesTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="net" onclick="salesDailyShowDetail('net')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('net')}" role="button" tabindex="0"><small>صافي الربح بعد المصروفات</small><div id="salesDailyNetProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="netGoodsAfterSupplier" onclick="salesDailyShowDetail('netGoodsAfterSupplier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('netGoodsAfterSupplier')}" role="button" tabindex="0"><small>صافي مال البضاعة بعد المورد</small><div id="salesDailyNetGoodsAfterSupplier" style="font-size:18px;font-weight:900">0</div><em>مال البضاعة بعد الأجل − دفع تسديد مورد</em></div></div>
-<div class="sales-daily-stats-row sales-daily-left-row-two"><div class="card-box sales-daily-profit-stat" data-sales-detail="partsProfit" onclick="salesDailyShowDetail('partsProfit')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('partsProfit')}" role="button" tabindex="0"><small>ربح قطع الغيار (حسب سعر شراء)</small><div id="salesDailyPartsProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="labor" onclick="salesDailyShowDetail('labor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('labor')}" role="button" tabindex="0"><small>مصنعية التركيب</small><div id="salesDailyInstallationLabor" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="services" onclick="salesDailyShowDetail('services')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('services')}" role="button" tabindex="0"><small>إجمالي الخدمات</small><div id="salesDailyServicesProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><!-- تم حذف كارت المعادلة حسب طلب الإدارة --></div><div class="sales-daily-stats-row sales-daily-left-row-three" id="salesDailyGrossRow"><div class="card-box sales-daily-profit-stat" data-sales-detail="gross" onclick="salesDailyShowDetail('gross')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('gross')}" role="button" tabindex="0"><small>إجمالي الربح شامل المصنعية والخدمات</small><div id="salesDailyGross" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div></section>
-<section class="sales-daily-side sales-daily-right"><h3>المبيعات والتحصيلات</h3>
+<section class="sales-daily-side sales-daily-left"><h3>تقرير الأرباح والتكاليف</h3>
+<div class="sales-daily-stats-row sales-daily-left-row-one"><div class="card-box sales-daily-profit-stat" data-sales-detail="partsProfit" onclick="salesDailyShowDetail('partsProfit')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('partsProfit')}" role="button" tabindex="0"><small>ربح قطع الغيار (حسب سعر شراء)</small><div id="salesDailyPartsProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="labor" onclick="salesDailyShowDetail('labor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('labor')}" role="button" tabindex="0"><small>مصنعية التركيب</small><div id="salesDailyInstallationLabor" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="services" onclick="salesDailyShowDetail('services')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('services')}" role="button" tabindex="0"><small>إجمالي الخدمات</small><div id="salesDailyServicesProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="gross" onclick="salesDailyShowDetail('gross')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('gross')}" role="button" tabindex="0"><small>إجمالي الربح شامل المصنعية والخدمات</small><div id="salesDailyGross" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div><div class="sales-daily-stats-row sales-daily-left-row-two"><div class="card-box sales-daily-total-stat" data-sales-detail="discount" id="salesDailyDiscountCard" onclick="salesDailyShowDetail('discount')" role="button" tabindex="0"><small>خصومات الفواتير</small><div id="salesDailyDiscountTotal" style="font-size:18px;font-weight:900">0</div></div><div class="card-box sales-daily-total-stat" data-sales-detail="expenses" onclick="salesDailyShowDetail('expenses')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('expenses')}" role="button" tabindex="0"><small>مصروفات الفترة</small><div id="salesDailyExpensesTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="net" onclick="salesDailyShowDetail('net')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('net')}" role="button" tabindex="0"><small>صافي الربح بعد المصروفات</small><div id="salesDailyNetProfit" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-profit-stat" data-sales-detail="netGoodsAfterSupplier" onclick="salesDailyShowDetail('netGoodsAfterSupplier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('netGoodsAfterSupplier')}" role="button" tabindex="0"><small>صافي مال البضاعة بعد المورد</small><div id="salesDailyNetGoodsAfterSupplier" style="font-size:18px;font-weight:900">0</div><em>مال البضاعة بعد الأجل − دفع تسديد مورد</em></div></div></section>
+<section class="sales-daily-side sales-daily-right"><h3>تقرير المبيعات والتحصيلات</h3>
 <div class="sales-daily-stats-row sales-daily-right-row-one"><div class="card-box sales-daily-total-stat" data-sales-detail="sales" onclick="salesDailyShowDetail('sales')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('sales')}" role="button" tabindex="0"><small>إجمالي الفواتير</small><div id="salesDailyTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="transfers" onclick="salesDailyShowDetail('transfers')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('transfers')}" role="button" tabindex="0"><small>إجمالي التحويلات</small><div id="salesDailyTransfersTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="cash" onclick="salesDailyShowDetail('cash')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('cash')}" role="button" tabindex="0"><small>إجمالي النقدي</small><div id="salesDailyCashTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="advance" onclick="salesDailyShowDetail('advance')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('advance')}" role="button" tabindex="0"><small>إجمالي المقدم</small><div id="salesDailyAdvanceTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-paid-stat" data-sales-detail="paid" onclick="salesDailyShowDetail('paid')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('paid')}" role="button" tabindex="0"><small>إجمالي المدفوع</small><div id="salesDailyPaid" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div>
-<div class="sales-daily-stats-row sales-daily-right-row-two"><div class="card-box sales-daily-derived" data-sales-detail="goodsAfterDue" onclick="salesDailyShowDetail('goodsAfterDue')" role="button" tabindex="0"><small>مال البضاعة بعد الأجل</small><div id="salesDailyGoodsAfterDue" style="font-size:18px;font-weight:900">0</div><em>سعر مال البضاعة − إجمالي الأجل</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="remaining" onclick="salesDailyShowDetail('remaining')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('remaining')}" role="button" tabindex="0"><small>إجمالي الأجل</small><div id="salesDailyRemaining" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><!-- تم إخفاء كارت إجمالي سعر مال البضاعة حسب طلب الإدارة مع الإبقاء على الحسابات الداخلية اللازمة للمؤشرات الأخرى --><div class="card-box sales-daily-total-stat" data-sales-detail="count" onclick="salesDailyShowDetail('count')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('count')}" role="button" tabindex="0"><small>عدد الفواتير</small><div id="salesDailyCount" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="collections" onclick="salesDailyShowDetail('collections')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('collections')}" role="button" tabindex="0"><small>تحصيلات مديونيات سابقة</small><div id="salesDailyCollectionsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="supplier" onclick="salesDailyShowDetail('supplier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('supplier')}" role="button" tabindex="0"><small>دفع تسديد مورد</small><div id="salesDailySupplierPaymentsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div></section></div>
+<div class="sales-daily-stats-row sales-daily-right-row-two"><div class="card-box sales-daily-derived" data-sales-detail="goodsAfterDue" onclick="salesDailyShowDetail('goodsAfterDue')" role="button" tabindex="0"><small>مال البضاعة بعد الأجل</small><div id="salesDailyGoodsAfterDue" style="font-size:18px;font-weight:900">0</div><em>سعر مال البضاعة − إجمالي الأجل</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="remaining" onclick="salesDailyShowDetail('remaining')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('remaining')}" role="button" tabindex="0"><small>إجمالي الأجل</small><div id="salesDailyRemaining" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><!-- تم إخفاء كارت إجمالي سعر مال البضاعة حسب طلب الإدارة مع الإبقاء على الحسابات الداخلية اللازمة للمؤشرات الأخرى --><div class="card-box sales-daily-total-stat" data-sales-detail="count" onclick="salesDailyShowDetail('count')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('count')}" role="button" tabindex="0"><small>عدد الفواتير</small><div id="salesDailyCount" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="collections" onclick="salesDailyShowDetail('collections')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('collections')}" role="button" tabindex="0"><small>تحصيلات أرصدة العملاء المدينة السابقة</small><div id="salesDailyCollectionsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div><div class="card-box sales-daily-total-stat" data-sales-detail="supplier" onclick="salesDailyShowDetail('supplier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();salesDailyShowDetail('supplier')}" role="button" tabindex="0"><small>دفع تسديد مورد</small><div id="salesDailySupplierPaymentsTotal" style="font-size:18px;font-weight:900">0</div><em>اضغط لعرض البيان والطباعة</em></div></div></section></div>
 </div>
 <div class="table-responsive"><table style="min-width:900px;width:100%"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>العميل</th><th>السيارة / اللوحة</th><th>البيان</th><th>إجمالي الفاتورة بعد الخصم</th><th>خصم الفاتورة</th><th>الدفعة المقدمة</th><th>ربح قطع الغيار</th><th>مصنعية التركيب</th><th>ربح الخدمات</th><th>إجمالي الربح شامل المصنعية</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody id="salesDailyBody"><tr><td colspan="14">جاري التحميل...</td></tr></tbody></table></div>
 </div>
@@ -8976,7 +9179,7 @@ async function printClientLifeStatement(){const content=document.getElementById(
 <div style="padding:14px;display:grid;gap:12px">
 
 <section class="manager-general-treasury-card" id="apGeneralTreasuryCard" style="background:#ecfdf5;border:1px solid #86bca7;border-radius:8px;padding:12px">
-<div class="card-box" style="margin:0;text-align:center"><b>إجمالي الخزينة العام</b><div id="apGeneralTreasuryBalance" aria-live="polite" style="font-size:22px;font-weight:900;color:var(--btn-green)">جاري التحميل...</div><small>ج.م — الرصيد الحالي (خارج فلتر التاريخ)</small><div style="margin-top:8px"><button type="button" class="btn-action btn-blue" onclick="reviewGeneralTreasuryBalance()">مراجعة وتسوية الرصيد</button></div></div>
+<div class="card-box" style="margin:0;text-align:center"><b>إجمالي الخزينة العام</b><div id="apGeneralTreasuryBalance" aria-live="polite" style="font-size:22px;font-weight:900;color:var(--btn-green)">جاري التحميل...</div><small>ج.م — الرصيد الحالي (خارج فلتر التاريخ)</small><div style="margin-top:8px"><button type="button" class="btn-action btn-blue" onclick="reviewGeneralTreasuryBalance()">مراجعة وتسوية الرصيد</button> <button type="button" class="btn-action btn-orange" onclick="changeCashierSettlementPassword()">تغيير كلمة مرور التسوية</button></div></div>
 </section>
 <section style="background:#fff4e8;border:1px solid #f3c99e;border-radius:8px;padding:12px">
 <h3 style="margin:0 0 10px;font-size:16px">إجمالي الأرباح من بداية البرنامج حتى الآن</h3>
@@ -9088,7 +9291,7 @@ async function printClientLifeStatement(){const content=document.getElementById(
 (function(){
  const $=id=>document.getElementById(id), num=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
  const read=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(x)?x:[]}catch(_){return[]}};
- const fmt=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ';
+ const fmt=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ';
  const norm=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
  const getQty=x=>num(x.quantityNeeded??x.qty??x.quantity??x.count??1)||1;
  const dateOf=x=>{const raw=x.dateStr??x.date??x.createdAt??x.timestamp??'';if(!raw)return '';const d=new Date(raw);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10);};
@@ -9227,7 +9430,7 @@ async function printClientLifeStatement(){const content=document.getElementById(
 <script id="summary-transfer-runtime-fix">
 (function(){
  const $=id=>document.getElementById(id);
- const labels={drawer:'إجمالي الدرج (كاش)',transfers:'إجمالي التحويلات',treasury:'إجمالي الخزينة العام',deferred:'إجمالي الآجل (مديونيات)'};
+ const labels={drawer:'إجمالي الدرج (كاش)',transfers:'إجمالي التحويلات',treasury:'إجمالي الخزينة العام',deferred:'أرصدة العملاء (مدين)'};
  function dbReady(){return window.db&&typeof window.db.collection==='function';}
  async function records(){if(!dbReady())throw Error('قاعدة البيانات غير متصلة');const snap=await window.db.collection('financial_summary_transfers').get();const a=[];snap.forEach(d=>a.push({id:d.id,...(d.data()||{})}));return a;}
  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -9773,7 +9976,7 @@ async function printClientLifeStatement(){const content=document.getElementById(
 (function(){
 const dbx=window.db||firebase.firestore();
 const $=id=>document.getElementById(id);
-const fmt=n=>(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=n=>(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let docs=[];
 async function loadDirectMaintenanceTreasuries(){
@@ -10421,7 +10624,7 @@ body.archive-invoice-print #printableInvoiceArea{
 <script id="accounts-profits-daily-and-filters-v2">
 (function(){
  const $=id=>document.getElementById(id), n=v=>{const x=Number(v);return Number.isFinite(x)?x:0;};
- const fmt=v=>n(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const fmt=v=>n(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const localDay=x=>{let raw=x instanceof Date?x:(x?.dateStr??x?.date??x?.createdAt??x?.timestamp??'');if(!raw)return '';let d=new Date(raw);if(Number.isNaN(d.getTime()))return String(raw).slice(0,10);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
  const inventory=()=>Array.isArray(window.accountsProfitCache?.inventory)?window.accountsProfitCache.inventory:[];
@@ -11047,14 +11250,14 @@ window.previewInvoiceSize=async function(){
    stockItems=[];ss.forEach(d=>stockItems.push({id:d.id,...(d.data()||{})}));
    const available=stockItems.filter(x=>qtyOf(x)>0);
    $('iqsItem').innerHTML='<option value="">اختر الصنف</option>'+available.map(x=>`<option value="${esc(x.id)}">${esc(nameOf(x))} — المتاح: ${qtyOf(x)}</option>`).join('');
-   $('iqsTreasury').innerHTML='<option value="">اختر الخزينة</option>';ts.forEach(d=>{const t=d.data()||{};$('iqsTreasury').insertAdjacentHTML('beforeend',`<option value="${esc(d.id)}">${esc(t.name||'خزينة')} — الرصيد: ${num(t.balance??t.currentBalance).toFixed(2)}</option>`);});
+   $('iqsTreasury').innerHTML='<option value="">اختر الخزينة</option>';ts.forEach(d=>{const t=d.data()||{};$('iqsTreasury').insertAdjacentHTML('beforeend',`<option value="${esc(d.id)}">${esc(t.name||'خزينة')} — الرصيد: ${num(t.balance??t.currentBalance).toFixed(0)}</option>`);});
    if(!available.length)$('iqsMessage').textContent='لا توجد أصناف متاحة للبيع في المخزن.';
    inventoryQuickSaleItemChanged();inventoryQuickSalePaymentChanged();
   }catch(e){$('iqsMessage').textContent='تعذر تحميل البيانات: '+(e.message||e);}
  };
  window.closeInventoryQuickSale=function(){const m=$('inventoryQuickSaleModal');if(m){m.style.display='none';m.setAttribute('aria-hidden','true');}};
- window.inventoryQuickSaleItemChanged=function(){const x=stockItems.find(z=>z.id===$('iqsItem').value);$('iqsPrice').value=x?priceOf(x):'';$('iqsStockInfo').textContent=x?`الرصيد المتاح: ${qtyOf(x)} | سعر البيع المسجل: ${priceOf(x).toFixed(2)} ج.م`:'';calculateInventoryQuickSale();};
- window.calculateInventoryQuickSale=function(){const total=num($('iqsQty')?.value)*num($('iqsPrice')?.value);if($('iqsTotal'))$('iqsTotal').textContent=total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return total;};
+ window.inventoryQuickSaleItemChanged=function(){const x=stockItems.find(z=>z.id===$('iqsItem').value);$('iqsPrice').value=x?priceOf(x):'';$('iqsStockInfo').textContent=x?`الرصيد المتاح: ${qtyOf(x)} | سعر البيع المسجل: ${priceOf(x).toFixed(0)} ج.م`:'';calculateInventoryQuickSale();};
+ window.calculateInventoryQuickSale=function(){const total=num($('iqsQty')?.value)*num($('iqsPrice')?.value);if($('iqsTotal'))$('iqsTotal').textContent=total.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});return total;};
  window.inventoryQuickSalePaymentChanged=function(){const deferred=$('iqsPayment')?.value==='آجل';$('iqsTreasuryWrap').style.display=deferred?'none':'block';};
  window.saveInventoryQuickSale=async function(){
   const btn=$('iqsSaveBtn'),item=stockItems.find(x=>x.id===$('iqsItem').value),qty=num($('iqsQty').value),price=num($('iqsPrice').value),total=qty*price,method=$('iqsPayment').value,deferred=method==='آجل',shiftCtx=window.shiftLedger?.context(),treasuryId=deferred?'':window.resolveCashierTreasuryId('iqsTreasury');
@@ -11127,7 +11330,7 @@ body.non-role-manager #salesDailyModal .sales-daily-grand-head{grid-template-col
  'use strict';
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=v=>(Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const money=v=>(Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 
  // Selecting a car opens the invoices/work-orders window automatically,
  // then brings the selected car's invoice into view.
@@ -11367,7 +11570,7 @@ body.non-role-manager #salesDailyModal .sales-daily-grand-head{grid-template-col
 (function(){
   const $=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money=v=>(Number(v)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money=v=>(Number(v)||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2});
   let shiftRows=[], selectedShift=null;
 
   function ensureArchiveUI(){
@@ -11519,7 +11722,7 @@ body.non-role-manager #salesDailyModal .sales-daily-grand-head{grid-template-col
 <script id="autonon-cashier-custody-v1">
 (function(){
  const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=v=>(Number(v)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const money=v=>(Number(v)||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2});
  const user=()=>window.nonGetCurrentUser?window.nonGetCurrentUser():(()=>{try{return JSON.parse(localStorage.getItem('currentUser')||'{}')}catch(_){return {name:localStorage.getItem('currentUser')||''}}})();
  const role=()=>String(window.nonCurrentRole||localStorage.getItem('currentRole')||'').toLowerCase();
  const identity=()=>{const u=user();return String(localStorage.getItem('currentUsername')||u.username||u.userName||u.email||u.fullName||u.name||localStorage.getItem('currentUser')||'').trim().toLowerCase()};
@@ -11528,10 +11731,10 @@ body.non-role-manager #salesDailyModal .sales-daily-grand-head{grid-template-col
  let cachedEvents=[];
  async function loadEvents(){const snap=await col().get();cachedEvents=snap.docs.map(d=>({id:d.id,...(d.data()||{})}));return cachedEvents;}
  function balanceFor(rows,key){return rows.filter(x=>String(x.cashierUsername||'').toLowerCase()===key).reduce((a,x)=>a+(x.eventType==='handover'?Number(x.amount)||0:-(Number(x.amount)||0)),0);}
- function ensureModal(){if($('cashierCustodyModal'))return;const m=document.createElement('div');m.id='cashierCustodyModal';m.className='non-service-overlay no-print';m.style.cssText='display:none;position:fixed;inset:0;z-index:13000;background:#0f172acc;align-items:center;justify-content:center;padding:12px';m.innerHTML=`<div style="width:min(900px,98vw);max-height:94vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-main,#111);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0006"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">إدارة عُهدة الكاشير</h2><button class="btn-action btn-danger" onclick="closeCashierCustody()">إغلاق ✕</button></div><div id="custodyManagerArea" style="margin-top:14px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;align-items:end"><label>اختيار الكاشير<select id="custodyCashierSelect" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>الخزينة التي سيتم الخصم منها<select id="custodyHandoverTreasury" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>مبلغ العُهدة<input id="custodyHandoverAmount" type="number" min="0.01" step="0.01" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="المبلغ"></label><label style="grid-column:1/-1">بيان العُهدة<input id="custodyHandoverNote" type="text" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="مثال: عهدة تشغيل ومصروفات اليوم"></label></div><button class="btn-action btn-green" style="margin-top:9px" onclick="saveCashierCustodyHandover()">تسليم العُهدة وحفظ البيان</button><div id="custodyManagerStatus" style="margin:9px 0;color:#475569"></div></div><h3 style="margin:16px 0 8px">أرصدة العُهد الحالية وسجل الحركة</h3><div id="custodyManagerTable" style="overflow:auto">جاري التحميل...</div></div>`;document.body.appendChild(m);}
+ function ensureModal(){if($('cashierCustodyModal'))return;const m=document.createElement('div');m.id='cashierCustodyModal';m.className='non-service-overlay no-print';m.style.cssText='display:none;position:fixed;inset:0;z-index:13000;background:#0f172acc;align-items:center;justify-content:center;padding:12px';m.innerHTML=`<div style="width:min(900px,98vw);max-height:94vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-main,#111);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0006"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">إدارة عُهدة الكاشير</h2><button class="btn-action btn-danger" onclick="closeCashierCustody()">إغلاق ✕</button></div><div id="custodyManagerArea" style="margin-top:14px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;align-items:end"><label>اختيار الكاشير / حساب الحسابات<select id="custodyCashierSelect" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>الخزينة التي سيتم الخصم منها<select id="custodyHandoverTreasury" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px"></select></label><label>مبلغ العُهدة<input id="custodyHandoverAmount" type="number" min="0.01" step="0.01" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="المبلغ"></label><label style="grid-column:1/-1">بيان العُهدة<input id="custodyHandoverNote" type="text" style="width:100%;padding:9px;border:1px solid #bbb;border-radius:7px" placeholder="مثال: عهدة تشغيل ومصروفات اليوم"></label></div><button class="btn-action btn-green" style="margin-top:9px" onclick="saveCashierCustodyHandover()">تسليم العُهدة وحفظ البيان</button><div id="custodyManagerStatus" style="margin:9px 0;color:#475569"></div></div><h3 style="margin:16px 0 8px">أرصدة العُهد الحالية وسجل الحركة</h3><div id="custodyManagerTable" style="overflow:auto">جاري التحميل...</div></div>`;document.body.appendChild(m);}
  function ensureCashierBanner(){if($('cashierCustodyBanner'))return;const roleNow=role();if(roleNow!=='cashier')return;const h=document.querySelector('.header-bar')||document.querySelector('header');if(!h)return;const b=document.createElement('div');b.id='cashierCustodyBanner';b.className='no-print';b.style.cssText='margin:8px 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:9px;background:#fffbeb;color:#78350f;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700';b.innerHTML='<span id="custodyCashierSummary">جاري تحميل بيانات العُهدة...</span><button class="btn-action btn-orange" onclick="openCashierCustodyReturn()">إرجاع جزء من العُهدة للمدير</button>';h.insertAdjacentElement('afterend',b);}
  async function renderManager(){const rows=await loadEvents();const grouped={};rows.forEach(x=>{const k=String(x.cashierUsername||'').toLowerCase();if(!k)return;const g=grouped[k]||(grouped[k]={name:x.cashierName||k,balance:0,events:[]});g.balance+=(x.eventType==='handover'?1:-1)*(Number(x.amount)||0);g.events.push(x);});const names=Object.keys(grouped);$('custodyManagerTable').innerHTML=names.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th>الكاشير</th><th>إجمالي التسليم</th><th>إجمالي الإرجاع</th><th>المتبقي بالعُهدة</th><th>آخر بيان</th></tr></thead><tbody>${names.map(k=>{const g=grouped[k],given=g.events.filter(x=>x.eventType==='handover').reduce((a,x)=>a+(Number(x.amount)||0),0),returned=g.events.filter(x=>x.eventType==='return').reduce((a,x)=>a+(Number(x.amount)||0),0),last=g.events.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))[0];return `<tr><td>${esc(g.name)}</td><td>${money(given)}</td><td>${money(returned)}</td><td><b>${money(g.balance)}</b></td><td>${esc(last?.note||'—')}</td></tr>`}).join('')}</tbody></table>`:'لا توجد عُهد مسجلة حتى الآن';const log=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,100);$('custodyManagerTable').innerHTML+=`<h4>آخر الحركات</h4><table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>الكاشير</th><th>الحركة</th><th>المبلغ</th><th>الخزينة</th><th>البيان</th><th>المسؤول</th><th>طباعة الإذن</th></tr></thead><tbody>${log.length?log.map(x=>`<tr><td>${esc(new Date(x.createdAt||Date.now()).toLocaleString('ar-EG'))}</td><td>${esc(x.cashierName||x.cashierUsername)}</td><td>${x.eventType==='handover'?'تسليم':'إرجاع للمدير'}</td><td>${money(x.amount)}</td><td>${esc(x.treasuryName||'—')}</td><td>${esc(x.note||'—')}</td><td>${esc(x.createdByName||'—')}</td><td>${x.eventType==='handover'?`<button class="btn-action btn-orange" onclick="printCashierCustodyHandover('${esc(x.id)}','A6')">طباعة A6</button> <button class="btn-action btn-green" onclick="printCashierCustodyHandover('${esc(x.id)}','A5')">طباعة A5</button>`:'—'}</td></tr>`).join(''):'<tr><td colspan="8">لا توجد حركات</td></tr>'}</tbody></table>`;}
- async function populateCashiers(){const sel=$('custodyCashierSelect');const snap=await db.collection('users').get();const arr=[];snap.forEach(d=>{const x=d.data()||{},r=String(x.role||x.accountType||'').toLowerCase();if(['manager','admin','administrator','مدير','مدير النظام'].includes(r))return;const username=String(x.username||x.userName||x.email||d.id).trim();const name=String(x.fullName||x.name||x.username||x.userName||username);if(username)arr.push({username:username.toLowerCase(),name});});sel.innerHTML=arr.length?arr.map(x=>`<option value="${esc(x.username)}" data-name="${esc(x.name)}">${esc(x.name)} — ${esc(x.username)}</option>`).join(''):'<option value="">لم يتم العثور على حسابات كاشير في users</option>';}
+ async function populateCashiers(){const sel=$('custodyCashierSelect');const snap=await db.collection('users').get();const arr=[];snap.forEach(d=>{const x=d.data()||{},r=String(x.role||x.accountType||x.userRole||'').trim().toLowerCase(),username=String(x.username||x.userName||x.email||d.id).trim(),name=String(x.fullName||x.name||x.username||x.userName||username),isManager=['manager','admin','administrator','مدير','مدير النظام'].includes(r),isAccounts=['accountant','accounting','accounts','finance','محاسب','الحسابات','حسابات'].includes(r)||/حسابات|محاسب/.test(name+' '+username);if(isManager)return;if(username)arr.push({username:username.toLowerCase(),name,isAccounts});});arr.sort((a,b)=>(a.isAccounts===b.isAccounts?String(a.name).localeCompare(String(b.name),'ar'):a.isAccounts?-1:1));sel.innerHTML=arr.length?arr.map(x=>`<option value="${esc(x.username)}" data-name="${esc(x.name)}">${x.isAccounts?'حساب الحسابات — ':''}${esc(x.name)} — ${esc(x.username)}</option>`).join(''):'<option value="">لم يتم العثور على حسابات كاشير أو حسابات في users</option>';}
  async function populateCustodyTreasuries(){const sel=$('custodyHandoverTreasury');if(!sel)return;const snap=await db.collection('treasuries').get(),all=[];snap.forEach(d=>{const x=d.data()||{};if(x.isArchived)return;all.push({id:d.id,...x});});const canonical={general:'summary_general_total',goods:'summary_goods_total',profit:'summary_profit_total'};const classify=x=>{const n=String(x.name||'').replace(/[\u0640\s]/g,'');const k=String(x.summaryKey||'').toLowerCase();if(k==='general'||/إجماليالخزينةالعام|إجماليالخزينةالعامة/.test(n))return'general';if(k==='goods'||/إجماليمالالبضاعة|خزينةمالالبضاعة/.test(n))return'goods';if(k==='profit'||/إجماليالأرباح|خزينةالأرباح/.test(n))return'profit';return'';};const seen=new Set(),rows=all.filter(x=>{if(x.isShiftTreasury||x.id==='shift_cashbox')return false;const sk=classify(x);if(sk&&x.id!==canonical[sk])return false;const key=sk?'summary:'+sk:'name:'+String(x.name||'').replace(/[\u0640\s]/g,'').toLowerCase();if(seen.has(key))return false;seen.add(key);return true;});rows.sort((a,b)=>(a.id==='summary_general_total'?-1:b.id==='summary_general_total'?1:0)||String(a.name||'').localeCompare(String(b.name||''),'ar'));sel.innerHTML=rows.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'خزينة')} — الرصيد ${money(x.balance||0)}</option>`).join('')||'<option value="">لا توجد خزائن متاحة</option>';if(rows.some(x=>x.id==='summary_general_total'))sel.value='summary_general_total'; }
  window.printCashierCustodyHandover=async function(eventId,paperSize='A6'){paperSize=String(paperSize).toUpperCase()==='A5'?'A5':'A6';const w=window.open('','_blank','width=800,height=900');if(!w){await window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة لطباعة الإذن.');return;}try{const rows=await loadEvents(),x=rows.find(r=>r.id===eventId);if(!x||x.eventType!=='handover')throw new Error('إذن التسليم غير موجود.');const date=new Date(x.createdAt||Date.now()).toLocaleString('ar-EG');w.document.open();w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إذن تسليم عُهدة للكاشير</title><style>@page{size:${paperSize} portrait;margin:8mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial;padding:0;color:#111;font-size:${paperSize==='A5'?'12px':'10px'}}h2{text-align:center;margin:0 0 5px;font-size:${paperSize==='A5'?'18px':'15px'}}.sub{text-align:center;color:#555;margin-bottom:14px;font-size:${paperSize==='A5'?'12px':'10px'}}.box{border:1px solid #333;padding:${paperSize==='A5'?'12px':'8px'};border-radius:6px}table{width:100%;border-collapse:collapse}td{padding:${paperSize==='A5'?'8px':'5px'};border-bottom:1px solid #ddd}td:first-child{font-weight:bold;width:35%}.amount{text-align:center;font-size:${paperSize==='A5'?'20px':'16px'};font-weight:bold;margin:16px 0}.sign{display:flex;justify-content:space-between;gap:15px;margin-top:${paperSize==='A5'?'42px':'28px'}}.sign div{width:45%;border-top:1px solid #333;text-align:center;padding-top:7px;font-size:${paperSize==='A5'?'11px':'9px'}}@media screen{body{width:${paperSize==='A5'?'148mm':'105mm'};min-height:${paperSize==='A5'?'210mm':'148mm'};margin:15px auto;padding:8mm;box-shadow:0 0 8px #aaa}}</style></head><body><h2>مركز أونو نون (NON)</h2><div class="sub">إذن تسليم عُهدة للكاشير — مقاس ${paperSize}</div><div class="box"><table><tr><td>رقم الإذن</td><td>${esc(x.id)}</td></tr><tr><td>التاريخ</td><td>${esc(date)}</td></tr><tr><td>اسم الكاشير</td><td>${esc(x.cashierName||x.cashierUsername||'—')}</td></tr><tr><td>الخزينة مصدر العُهدة</td><td>${esc(x.treasuryName||'—')}</td></tr><tr><td>بيان العُهدة</td><td>${esc(x.note||'—')}</td></tr><tr><td>المسؤول عن التسليم</td><td>${esc(x.createdByName||x.createdBy||'—')}</td></tr></table><div class="amount">المبلغ المسلم: ${money(x.amount)} جنيه</div></div><div class="sign"><div>توقيع المسؤول عن التسليم</div><div>توقيع الكاشير بالاستلام</div></div><script>window.onload=()=>window.print()<\/script>
 
@@ -11644,7 +11847,7 @@ const $=id=>document.getElementById(id), role=()=>String(window.nonCurrentRole||
 const dbx=()=>window.db, col=n=>dbx().collection(n), boxRef=()=>col('treasuries').doc('shift_cashbox');
 const round=v=>Math.round((Number(v)||0)*100)/100;
 const now=()=>new Date().toISOString(), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=v=>round(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=v=>round(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 const user=()=>{const raw=localStorage.getItem('currentUser')||'المحاسب';try{const x=JSON.parse(raw);return typeof x==='string'?{name:x,username:x}:(x||{});}catch(_){return {name:raw,username:raw};}};
 const name=()=>{const u=user();return String(u.name||u.username||u.userName||u.email||u.fullName||'المحاسب').trim();};
 const username=()=>String(localStorage.getItem('currentUsername')||user().username||user().userName||name()).trim().toLowerCase();
@@ -11946,3 +12149,168 @@ function awaitReady(){if(isManaged())window.restoreActiveEmployeeShift().then(pi
  body.shift-report-open #cashierClosedShiftReport thead{display:table-header-group}body.shift-report-open #cashierClosedShiftReport tr{break-inside:avoid}
 }
 </style>
+
+
+<style id="autonon-manager-report-and-payroll-style">
+#autononManagerReport{display:none;position:fixed;inset:0;z-index:100500;background:#0f172acc;align-items:center;justify-content:center;padding:12px}
+#autononManagerReport .amr-card{width:min(1100px,98vw);max-height:94vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-main,#172033);border-radius:14px;padding:16px}
+#autononManagerReport input,#autononManagerReport select{padding:9px;border:1px solid #cbd5e1;border-radius:7px;min-width:0;background:var(--input-bg,#fff);color:inherit}
+#autononManagerReport .amr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px;margin:12px 0}
+#autononManagerReport .amr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+#autononManagerReport .amr-kpi{border:1px solid #cbd5e1;border-radius:9px;padding:11px;background:#f8fafc;color:#172033}
+#autononManagerReport table{width:100%;border-collapse:collapse;margin-top:10px}
+#autononManagerReport th,#autononManagerReport td{border:1px solid #cbd5e1;padding:8px;text-align:right}
+#autononManagerReport th{background:#e8eef5}
+@media print{#autononManagerReport .no-print{display:none!important}}
+</style>
+<div id="autononManagerReport" class="no-print" aria-hidden="true">
+ <div class="amr-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+   <h2 style="margin:0;color:#173753">التقرير المالي الشامل — حساب المدير</h2>
+   <button class="btn-action btn-danger" onclick="closeAutononManagerReport()">إغلاق</button>
+  </div>
+  <div class="amr-grid">
+   <label>نوع التقرير<select id="amrPeriod" onchange="autononSetReportPeriod()"><option value="daily">يومي</option><option value="weekly">أسبوعي (آخر 7 أيام)</option><option value="monthly">شهري</option><option value="yearly">سنوي</option><option value="custom">فترة مخصصة</option></select></label>
+   <label>من تاريخ<input id="amrFrom" type="date"/></label>
+   <label>إلى تاريخ<input id="amrTo" type="date"/></label>
+   <button class="btn-action btn-green" onclick="autononBuildManagerReport()">إنشاء التقرير</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+   <button class="btn-action btn-blue" onclick="autononPrintManagerReport()">طباعة التقرير</button>
+   <button class="btn-action btn-green" onclick="autononShareManagerReport()">إرسال عبر واتساب</button>
+  </div>
+  <div id="amrStatus" style="font-size:13px;color:#64748b;margin:8px 0">اختر الفترة ثم أنشئ التقرير.</div>
+  <div id="amrOutput"></div>
+ </div>
+</div>
+<script id="autonon-manager-report-and-payroll">
+(function(){
+ const $=id=>document.getElementById(id), n=v=>{const x=Number(v);return Number.isFinite(x)?x:0;};
+ const money=v=>n(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+' ج.م';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const dateOf=x=>{let v=x.date??x.dateStr??x.createdAt??x.timestamp??x.paidAt??'';if(v&&typeof v==='object'){if(typeof v.toDate==='function')v=v.toDate();else if(v.seconds)v=new Date(v.seconds*1000);else if(v._seconds)v=new Date(v._seconds*1000);}const d=new Date(v);return Number.isNaN(d.getTime())?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+ const range=(x,a,b)=>{const d=dateOf(x);return !!d&&(!a||d>=a)&&(!b||d<=b);};
+ let latest=null;
+ function localDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+ window.autononSetReportPeriod=function(){
+  const type=$('amrPeriod').value,now=new Date();let from=new Date(now),to=new Date(now);
+  if(type==='weekly')from.setDate(now.getDate()-6);
+  if(type==='monthly')from=new Date(now.getFullYear(),now.getMonth(),1);
+  if(type==='yearly')from=new Date(now.getFullYear(),0,1);
+  if(type==='custom')return;
+  $('amrFrom').value=localDate(from);$('amrTo').value=localDate(to);
+ };
+ window.openAutononManagerReportFromSalesDaily=function(){
+  const from=$('salesDailyFrom')?.value||'',to=$('salesDailyTo')?.value||'';
+  const m=$('autononManagerReport');
+  if(!m){window.__hesabatAlert('نافذة تقرير المدير غير متاحة.');return;}
+  $('amrPeriod').value='custom';$('amrFrom').value=from;$('amrTo').value=to;
+  window.openAutononManagerReport();
+ };
+ window.openAutononManagerReport=function(){
+  if(!['manager','admin','administrator'].includes(String(window.nonCurrentRole||'').toLowerCase())){window.__hesabatAlert('التقرير المالي الشامل متاح لحساب المدير فقط.');return;}
+  const m=$('autononManagerReport');m.style.display='flex';m.setAttribute('aria-hidden','false');window.autononSetReportPeriod();window.autononBuildManagerReport();
+ };
+ window.closeAutononManagerReport=function(){const m=$('autononManagerReport');m.style.display='none';m.setAttribute('aria-hidden','true');};
+ async function getRows(name){const snap=await db.collection(name).get(),a=[];snap.forEach(d=>a.push({id:d.id,...(d.data()||{})}));return a;}
+ window.autononBuildManagerReport=async function(){
+  const from=$('amrFrom').value,to=$('amrTo').value;if(from&&to&&from>to){await window.__hesabatAlert('تاريخ البداية يجب أن يكون قبل تاريخ النهاية.');return;}
+  $('amrStatus').textContent='جاري تحميل بيانات التقرير من قاعدة البيانات...';
+  try{
+   // تقرير المدير يعتمد نفس مصدر السجلات الذي تستخدمه يومية البيع، لضمان تطابق الفلاتر والإجماليات.
+   if(typeof window.loadSalesDaily==='function')await window.loadSalesDaily();
+   const names=['treasury_transactions','client_accounts','supplier_issue_orders','treasuries','inventory'];
+   const vals=await Promise.all(names.map(getRows));const data=Object.fromEntries(names.map((k,i)=>[k,vals[i]]));
+   const dailyInvoices=Array.isArray(window.salesDailyRows)?window.salesDailyRows:(await getRows('invoices_archive'));
+   const dailyExpenses=Array.isArray(window.salesDailyExpenses)?window.salesDailyExpenses:(await getRows('expenses'));
+   const dailyCollections=Array.isArray(window.salesDailyCollections)?window.salesDailyCollections:[];
+   const inv=dailyInvoices.filter(x=>range(x,from,to)),exp=dailyExpenses.filter(x=>range(x,from,to)),tx=data.treasury_transactions.filter(x=>range(x,from,to));
+   const collections=dailyCollections.filter(x=>range(x,from,to));
+   // مدفوعات الموردين تُقرأ من أرشيف السداد المستخدم في شاشة الموردين، وبنفس نطاق يومية البيع.
+   const supplierPaymentsRows=(()=>{try{return JSON.parse(localStorage.getItem('supplier_payment_archive')||'[]').filter(x=>range(x,from,to));}catch(_){return[];}})();
+   const clientDebtPayments=collections.reduce((a,x)=>a+n(x.amount??x.paidAmount??x.collectionAmount??x.receivedAmount??x.paymentAmount),0);
+   const supplierDebtPayments=supplierPaymentsRows.reduce((a,x)=>a+n(x.amount??x.paidAmount??x.paymentAmount),0);
+   // ربط الفاتورة بحساب العميل الفعلي؛ التحصيل الآجل يحدّث client_accounts
+   // وقد لا يحدّث نسخة الفاتورة القديمة في invoices_archive.
+   const accountRowsByInvoice=new Map();
+   data.client_accounts.forEach(a=>{
+    const key=String(a.invoiceSerial??a.invoiceNumber??'').trim();
+    if(!key)return;
+    if(!accountRowsByInvoice.has(key))accountRowsByInvoice.set(key,[]);
+    accountRowsByInvoice.get(key).push(a);
+   });
+   const invoiceRemaining=x=>{
+    const key=String(x.invoiceSerial??x.invoiceNumber??'').trim();
+    const linked=key?accountRowsByInvoice.get(key):null;
+    if(linked?.length)return linked.reduce((sum,a)=>sum+Math.max(0,n(a.remainingAmount??a.balance??(n(a.totalAmount??a.grandTotal??a.total)-n(a.paidAmount??a.amountPaid??a.paid)))),0);
+    const total=n(x.totalAmount??x.grandTotal??x.total??x.invoiceTotal);
+    const p=n(x.paidAmount??x.amountPaid??x.paid??x.receivedAmount);
+    return Math.max(0,n(x.remainingAmount??x.remaining??(total-p)));
+   };
+   let sales=0,paid=0,advance=0,cash=0,transfer=0,debt=0,gross=0,cost=0,discount=0;
+   inv.forEach(x=>{
+    const total=n(x.totalAmount??x.grandTotal??x.total??x.invoiceTotal);const p=n(x.paidAmount??x.amountPaid??x.paid??x.receivedAmount);const adv=n(x.advancePaid??x.advanceAmount??x.depositAmount??x.prepayment);
+    sales+=total;paid+=p;advance+=adv;debt+=invoiceRemaining(x);
+    discount+=n(x.managerDiscount??x.discount);
+    const method=String(x.paymentMethod??x.paymentType??x.method??'').toLowerCase();
+    let tr=n(x.transferAmount??x.bankTransferAmount??x.instapayAmount??x.paymentBreakdown?.transfer??x.paymentBreakdown?.instapay);
+    if(!tr&&/تحويل|انستا|transfer|instapay|bank/.test(method)&&!/نقدي.*تحويل|cash.*transfer/.test(method))tr=Math.max(0,p-adv);
+    transfer+=tr;
+    cash+=Math.max(0,p-adv-tr);
+    if(typeof window.accountsProfitCalculateInvoiceProfit==='function'){const pr=window.accountsProfitCalculateInvoiceProfit(x);gross+=n(pr.gross);cost+=n(pr.cost);}
+   });
+   const expenses=exp.reduce((a,x)=>a+n(x.amount??x.value??x.expenseAmount),0);
+   const priorCollections=collections.reduce((a,x)=>a+n(x.amount??x.paidAmount??x.collectionAmount??x.receivedAmount),0);
+   let clientDebt=0;data.client_accounts.forEach(x=>{const total=n(x.totalAmount??x.grandTotal??x.total??x.invoiceTotal),p=n(x.paidAmount??x.amountPaid??x.paid??x.receivedAmount);clientDebt+=Math.max(0,n(x.remainingAmount??x.balance??(total-p)));});
+   let supplierDebt=0;data.supplier_issue_orders.forEach(x=>{const total=n(x.total??x.totalAmount??x.grandTotal??x.amount),p=n(x.paid??x.paidAmount??x.amountPaid);supplierDebt+=Math.max(0,n(x.remainingAmount??x.balance??(total-p)));});
+   const treasury=data.treasuries.reduce((a,x)=>a+n(x.balance??x.currentBalance??x.current_balance??x.amount),0);
+   const net=gross-expenses, transferTx=tx.filter(x=>/تحويل|transfer|instapay/i.test(String(x.type??x.method??x.paymentMethod??''))).reduce((a,x)=>a+Math.abs(n(x.amount??x.value)),0);
+   latest={from,to,inv,exp,tx,collections,supplierPaymentsRows,sales,paid,advance,cash,transfer,debt,gross,cost,discount,expenses,priorCollections,clientDebt,supplierDebt,clientDebtPayments,supplierDebtPayments,treasury,net,transferTx,createdAt:new Date().toLocaleString('ar-EG')};
+   const kpis=[['إجمالي المبيعات',sales],['إجمالي المدفوع',paid],['النقدي',cash],['التحويلات',transfer],['الدفعات المقدمة',advance],['رصيد العملاء المدين خلال الفترة',debt],['تحصيلات أرصدة العملاء السابقة / تسديد مديونيات العملاء خلال الفترة',priorCollections],['تسديد مديونيات الموردين خلال الفترة',supplierDebtPayments],['إجمالي ربح الفواتير',gross],['تكلفة البضاعة',cost],['المصروفات',expenses],['صافي الربح بعد المصروفات',net],['أرصدة العملاء (مدين)',clientDebt],['أرصدة الموردين (دائن)',supplierDebt],['رصيد الخزائن الحالي',treasury],['الخصومات',discount]];
+   const invoiceRows=inv.map(x=>{const p=n(x.paidAmount??x.amountPaid??x.paid??x.receivedAmount),total=n(x.totalAmount??x.grandTotal??x.total??x.invoiceTotal),pr=typeof window.accountsProfitCalculateInvoiceProfit==='function'?window.accountsProfitCalculateInvoiceProfit(x):{gross:0};return `<tr><td>${esc(dateOf(x))}</td><td>${esc(x.invoiceSerial||x.invoiceNumber||x.id||'—')}</td><td>${esc(x.clientName||x.customerName||x.customer||'—')}</td><td>${money(total)}</td><td>${money(p)}</td><td>${money(invoiceRemaining(x))}</td><td>${money(pr.gross)}</td></tr>`;}).join('');
+   const expenseRows=exp.map(x=>`<tr><td>${esc(dateOf(x))}</td><td>${esc(x.title||x.name||x.description||x.reason||'مصروف')}</td><td>${money(x.amount??x.value??x.expenseAmount)}</td><td>${esc(x.cashierName||x.createdBy||x.employeeName||'—')}</td></tr>`).join('');
+   const clientCollectionRows=collections.map(x=>`<tr><td>${esc(dateOf(x))}</td><td>${esc(x.clientName||x.customerName||x.name||'—')}</td><td>${esc(x.invoiceSerial||x.invoiceNumber||x.id||'—')}</td><td>${money(x.amount??x.paidAmount??x.collectionAmount??x.receivedAmount??x.paymentAmount)}</td><td>${esc(x.method||x.paymentMethod||'—')}</td></tr>`).join('');
+   const supplierPaymentRows=supplierPaymentsRows.map(x=>`<tr><td>${esc(dateOf(x))}</td><td>${esc(x.supplierName||x.name||x.traderName||'—')}</td><td>${esc(x.id||x.paymentNumber||'—')}</td><td>${money(x.amount??x.paidAmount??x.paymentAmount)}</td><td>${esc(x.method||'—')}</td></tr>`).join('');
+   $('amrOutput').innerHTML=`<div class="amr-kpis">${kpis.map(([k,v])=>`<div class="amr-kpi"><b>${k}</b><div style="font-size:19px;font-weight:900;margin-top:5px">${money(v)}</div></div>`).join('')}</div>
+   <h3 style="margin:15px 0 5px">ملخص الفترة</h3><p>من ${esc(from||'بداية السجلات')} إلى ${esc(to||'حتى الآن')} — عدد الفواتير: <b>${inv.length}</b> — عدد المصروفات: <b>${exp.length}</b> — عدد حركات الخزينة: <b>${tx.length}</b> — تحصيلات أرصدة العملاء السابقة: <b>${money(priorCollections)}</b></p>
+   <h3>تفاصيل الفواتير والتحصيل</h3><div style="overflow:auto"><table><thead><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الربح</th></tr></thead><tbody>${invoiceRows||'<tr><td colspan="7">لا توجد فواتير في الفترة</td></tr>'}</tbody></table></div>
+   <h3>تحصيلات أرصدة العملاء السابقة — تسديد مديونيات العملاء خلال الفترة</h3><p><b>الإجمالي: ${money(priorCollections)}</b></p><div style="overflow:auto"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>رقم الإيصال</th><th>المبلغ</th><th>طريقة السداد</th></tr></thead><tbody>${clientCollectionRows||'<tr><td colspan="5">لا توجد تحصيلات مديونيات للعملاء في الفترة</td></tr>'}</tbody></table></div>
+   <h3>تسديد مديونيات الموردين خلال الفترة</h3><p><b>الإجمالي: ${money(supplierDebtPayments)}</b></p><div style="overflow:auto"><table><thead><tr><th>التاريخ</th><th>المورد</th><th>رقم العملية</th><th>المبلغ</th><th>طريقة السداد</th></tr></thead><tbody>${supplierPaymentRows||'<tr><td colspan="5">لا توجد تسديدات للموردين في الفترة</td></tr>'}</tbody></table></div>
+   <h3>تفاصيل المصروفات</h3><div style="overflow:auto"><table><thead><tr><th>التاريخ</th><th>بند المصروف</th><th>المبلغ</th><th>المسؤول</th></tr></thead><tbody>${expenseRows||'<tr><td colspan="4">لا توجد مصروفات في الفترة</td></tr>'}</tbody></table></div>
+   <p style="color:#9a3412">تنبيه: أرصدة الخزائن والأرصدة المدينة والدائنة للعملاء والموردين معروضة كأرصدة حالية وقت إعداد التقرير، وليست أرصدة تاريخية عند نهاية الفترة.</p>`;
+   $('amrStatus').textContent='تم إنشاء التقرير بنجاح.';
+  }catch(e){$('amrStatus').textContent='تعذر إنشاء التقرير: '+(e.message||e);}
+ };
+ window.autononPrintManagerReport=function(){
+  if(!latest){window.__hesabatAlert('أنشئ التقرير أولاً.');return;}
+  const w=window.open('','_blank','width=1100,height=850');if(!w){window.__hesabatAlert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
+  const content=$('amrOutput').innerHTML;
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقرير المالي الشامل</title><style>@page{size:A4;margin:12mm}body{font:13px Tahoma,Arial;color:#172033;line-height:1.7}h1{color:#173753;text-align:center}.amr-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.amr-kpi{border:1px solid #cbd5e1;border-radius:8px;padding:9px;break-inside:avoid}.amr-kpi div{font-size:16px!important}p{margin:8px 0}</style></head><body><h1>مركز أوتو نون — التقرير المالي الشامل</h1><p>الفترة: ${esc(latest.from)} إلى ${esc(latest.to)} | تاريخ الإصدار: ${esc(latest.createdAt)}</p>${content}<script>window.onload=()=>setTimeout(()=>window.print(),250)<\\/script></body></html>`);w.document.close();
+ };
+ window.autononShareManagerReport=function(){
+  if(!latest){window.__hesabatAlert('أنشئ التقرير أولاً.');return;}
+  const r=latest,msg=`مركز أوتو نون — التقرير المالي الشامل\nالفترة: ${r.from} إلى ${r.to}\nالمبيعات: ${money(r.sales)}\nالمدفوع: ${money(r.paid)}\nالنقدي: ${money(r.cash)}\nالتحويلات: ${money(r.transfer)}\nرصيد العملاء المدين خلال الفترة: ${money(r.debt)}\nتحصيلات أرصدة العملاء السابقة خلال الفترة: ${money(r.priorCollections)}\nتسديد مديونيات الموردين خلال الفترة: ${money(r.supplierDebtPayments)}\nالأرباح: ${money(r.gross)}\nالمصروفات: ${money(r.expenses)}\nصافي الربح: ${money(r.net)}\nأرصدة العملاء (مدين): ${money(r.clientDebt)}\nأرصدة الموردين (دائن): ${money(r.supplierDebt)}\nرصيد الخزائن الحالي: ${money(r.treasury)}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+ };
+ // إضافة شاشة الرواتب لحسابات الكاشير، مع حفظ راتب شهري مستقل لكل اسم كاشير.
+ const managerReportButton=document.querySelector('[onclick="openAutononManagerReport()"]');if(managerReportButton&&!['manager','admin','administrator'].includes(String(window.nonCurrentRole||'').toLowerCase()))managerReportButton.style.display='none';
+ const originalCalc=window.calculateSellerAccounts;
+ window.calculateSellerAccounts=async function(){
+  await originalCalc();
+  try{
+   const groups=window.accountsProfitCashierGroups||[];
+   const snap=await db.collection('cashier_salaries').get(),salaries={};
+   snap.forEach(d=>salaries[d.id]={...(d.data()||{})});
+   const box=$('apSellerResults');if(!box)return;
+   const rows=groups.map(g=>{const key=encodeURIComponent(g.name).replace(/'/g,'%27');const sal=n(salaries[key]?.monthlySalary);return `<tr><td>${esc(g.name)}</td><td>${money(g.deficit)}</td><td><input type="number" min="0" step="0.01" id="salary_${key}" value="${sal}" style="width:120px;padding:7px;border:1px solid #cbd5e1;border-radius:6px"/></td><td><button class="btn-action btn-green" onclick="autononSaveCashierSalary('${esc(key)}')">حفظ الراتب</button></td></tr>`;}).join('');
+   const old=$('autononCashierSalaryPanel');if(old)old.remove();
+   box.insertAdjacentHTML('beforeend',`<section id="autononCashierSalaryPanel" style="margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#172033"><h3 style="margin:0 0 8px">حسابات الكاشير والرواتب الشهرية</h3><p style="font-size:12px;color:#64748b">العجز محسوب من التوريد المطلوب ناقص المبلغ المسلّم، والراتب الشهري يُحفظ لكل كاشير في قاعدة البيانات.</p><div style="overflow:auto"><table><thead><tr><th>الكاشير</th><th>العجز خلال الفترة</th><th>الراتب الشهري (ج.م)</th><th>إجراء</th></tr></thead><tbody>${rows||'<tr><td colspan="4">لا توجد حسابات كاشير في الفترة المحددة.</td></tr>'}</tbody></table></div></section>`);
+  }catch(e){console.warn('تعذر تحميل رواتب الكاشير',e);}
+ };
+ window.autononSaveCashierSalary=async function(key){
+  const name=decodeURIComponent(key),input=$('salary_'+key),salary=n(input?.value);if(!input||salary<0){await window.__hesabatAlert('أدخل راتباً صحيحاً.');return;}
+  try{await db.collection('cashier_salaries').doc(key).set({cashierName:name,monthlySalary:salary,updatedAt:new Date().toISOString(),updatedBy:localStorage.getItem('currentUser')||'المدير'},{merge:true});await window.__hesabatAlert('تم حفظ الراتب الشهري للكاشير '+name);}
+  catch(e){await window.__hesabatAlert('تعذر حفظ الراتب: '+e.message);}
+ };
+})();
+</script>
