@@ -88,6 +88,11 @@ body.dark .status,body.dark .empty{color:inherit}
   .home-choice-card{min-height:155px}
 }
 
+
+.location-route-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 15px;border-radius:12px;background:#fff;color:#12345a;text-decoration:none;font-weight:800;font-size:13px;border:1px solid #ffffff70;box-shadow:0 5px 14px #071b3420;transition:transform .2s,background .2s;white-space:nowrap}
+.location-route-btn:hover{background:#f0f6fc;transform:translateY(-1px)}
+.location-route-btn i{color:#e4474f;font-size:16px}
+@media(max-width:640px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{width:100%;justify-content:space-between!important}.location-route-btn{flex:1}}
 </style>
 </head>
 <body>
@@ -97,7 +102,12 @@ body.dark .status,body.dark .empty{color:inherit}
 <main class="page">
   <header class="topbar">
     <div class="brand"><img class="brand-logo" src="non.png" alt="شعار مركز أوتو نون" onerror="this.style.display='none'"><div><h1>حجز موعد في أوتو نون <span style="color:#ff7880">(NON)</span></h1><p>مركز أوتو نون لخدمات وصيانة السيارات</p></div></div>
-    <div class="top-note"><i class="fa-solid fa-shield-halved"></i><span>خدمة حجز سهلة وآمنة</span></div>
+    <div class="top-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end">
+      <a class="location-route-btn" href="https://maps.app.goo.gl/69T8zxBSaVVmz7jg9" target="_blank" rel="noopener noreferrer" aria-label="فتح موقع مركز أوتو نون وعرض الاتجاهات">
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>العنوان </span><i class="fa-solid fa-route" aria-hidden="true"></i>
+      </a>
+      <div class="top-note"><i class="fa-solid fa-shield-halved"></i><span>خدمة حجز سهلة وآمنة</span></div>
+    </div>
   </header>
 
   <div class="intro">
