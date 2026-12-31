@@ -5,7 +5,8 @@
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>أوتو نون - الصيانة السريعة</title>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script>
 const QUICK_TIMER_FIELDS={total:"quickMaintenanceTimerTotalSeconds",started:"quickMaintenanceTimerStartedAt",startedBy:"quickMaintenanceTimerStartedBy",last:"quickMaintenanceTimerLastAction",updated:"quickMaintenanceTimerUpdatedAt",finished:"quickMaintenanceTimerFinishedAt"};
 let quickMaintenanceTimerInterval=null;
 function getQuickMaintenanceElapsed(c){if(!c)return 0;const t=Math.max(0,Number(c[QUICK_TIMER_FIELDS.total]||0));if(!c[QUICK_TIMER_FIELDS.started])return Math.floor(t);return Math.floor(t+Math.max(0,(Date.now()-new Date(c[QUICK_TIMER_FIELDS.started]).getTime())/1000));}
@@ -156,6 +157,33 @@ body.dept-quick_maintenance .department-identity small {display:block;color:#fff
  </div><small style="display:block;text-align:center;color:#64748b;margin-top:7px">الوقت محفوظ مع السيارة ويستمر بعد تحديث الصفحة أو فتحها من جهاز آخر.</small>
 </div>
 
+<section class="panel" style="margin:12px 0">
+<h2>صور السيارة قبل وبعد الصيانة</h2>
+<div class="photo-stage">
+ <div class="photo-stage-card"><b>قبل الصيانة</b><div class="buttons"><button class="blue" type="button" onclick="captureStagePhoto('before')">تصوير قبل</button></div><input type="file" accept="image/*" capture="environment" multiple id="beforeMaintenanceInput" style="display:none" onchange="handleStagePhotos(this,'before')"><div class="photo-grid" id="beforeMaintenancePreview"></div></div>
+ <div class="photo-stage-card"><b>بعد الصيانة</b><div class="buttons"><button class="green" type="button" onclick="captureStagePhoto('after')">تصوير بعد</button></div><input type="file" accept="image/*" capture="environment" multiple id="afterMaintenanceInput" style="display:none" onchange="handleStagePhotos(this,'after')"><div class="photo-grid" id="afterMaintenancePreview"></div></div>
+</div>
+<div class="buttons"><button type="button" class="blue" onclick="document.getElementById('quickAttachmentsInput').click()">إرفاق صور إضافية</button><button type="button" class="blue" onclick="openPhotoDataPage()">فتح ملف الصور</button><button type="button" class="green" onclick="sendPhotoPageWhatsAppLink()">إرسال رابط الصور واتساب</button></div>
+<input type="file" accept="image/*" multiple id="quickAttachmentsInput" style="display:none" onchange="handleQuickAttachments(this)"><div class="photo-grid" id="quickAttachmentsPreview"></div>
+</section>
+<section class="panel" id="quickPartsSection" style="margin:12px 0;border:1px solid var(--btn-green)">
+ <h2 style="color:var(--primary-orange)"><i class="fa-solid fa-boxes-stacked"></i> قطع الغيار وطلبات المخزن</h2>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end">
+  <div class="field"><label for="quickPartName">اسم الصنف (من المخزن أو خارجه)</label><input id="quickPartName" list="quickInventoryDatalist" placeholder="ابحث أو اكتب اسم صنف جديد"><datalist id="quickInventoryDatalist"></datalist></div>
+  <div class="field"><label for="quickPartQty">الكمية المطلوبة</label><input id="quickPartQty" type="number" min="1" step="1" value="1"></div>
+ </div>
+ <div class="buttons"><button class="green" type="button" onclick="sendQuickPartRequest()"><i class="fa-solid fa-paper-plane"></i> إرسال طلب جديد للمخزن</button><button type="button" class="blue" onclick="resumeQuickWork()"><i class="fa-solid fa-play"></i> استكمال بعد وصول البضاعة</button></div>
+ <small class="muted">كل إرسال له رقم مستقل، ويمكن طلب نفس الصنف مجدداً بعد الصرف أو الاستبدال. لا يعاد إرسال الطلبات القديمة تلقائياً.</small>
+ <div id="quickRequestedParts" style="margin-top:10px"></div>
+ <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:bold;color:var(--danger-red)">مرتجع / استبدال بضاعة</summary>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px">
+  <div class="field"><label>اسم الصنف من المخزن</label><input id="quickReturnName" list="quickInventoryDatalist" placeholder="اختر صنفاً مسجلاً"></div>
+  <div class="field"><label>الكمية</label><input id="quickReturnQty" type="number" min="1" step="1" value="1"></div>
+  <div class="field"><label>نوع الطلب</label><select id="quickReturnType"><option value="استبدال بقطعة أخرى">استبدال بقطعة أخرى</option><option value="مرتجع نهائي وإلغاء">مرتجع نهائي</option></select></div>
+ </div><div class="field"><label>السبب</label><input id="quickReturnNotes" placeholder="سبب المرتجع أو الاستبدال"></div>
+ <div class="buttons"><button type="button" class="orange" onclick="sendQuickReturn()">إرسال طلب المرتجع / الاستبدال</button></div>
+ </details>
+</section>
 <div class="buttons"><button class="orange" onclick="startWork()">بدء الصيانة</button><button class="blue" onclick="saveQuickData().then(()=&gt;alert('تم حفظ البيانات والصور'))">حفظ التحديثات</button><button class="green" onclick="finishWork()">إنهاء الصيانة وإعادة السيارة للتشخيص</button><button class="blue" onclick="whatsapp()">واتساب العميل</button></div></div>
 <div class="muted" id="msg">القائمة مرتبطة مباشرة بقاعدة بيانات Firebase الخاصة بالمركز.</div></section></div>
 <script>
@@ -179,7 +207,7 @@ function toggleDarkMode(){document.body.classList.toggle("dark-mode");localStora
 if(localStorage.getItem("non_quick_dark")==="1")document.body.classList.add("dark-mode");
 function captureStagePhoto(stage){if(!selected)return alert("اختر سيارة أولاً.");document.getElementById(stage==="before"?"beforeMaintenanceInput":"afterMaintenanceInput").click()}
 async function uploadQuickImages(files,folder){const urls=[];for(const file of files){if(!file.type.startsWith("image/"))continue;const name=Date.now()+"_"+Math.random().toString(36).slice(2)+".jpg";const ref=storage.ref().child("quick_maintenance_media/"+selected+"/"+folder+"/"+name);const snap=await ref.put(file);urls.push(await snap.ref.getDownloadURL())}return urls}
-async function saveQuickData(){if(!selected)return;await db.collection("cars").doc(selected).set({quickMaintenanceNotes:document.getElementById("notes").value,quickMaintenanceBeforePhotos:beforePhotos,quickMaintenanceAfterPhotos:afterPhotos,quickMaintenanceAttachments:extraPhotos,quickMaintenanceTechnician:tech(),requiredPartsList:(cars.find(x=>x.id===selected)?.requiredPartsList||[]),updatedAt:new Date().toISOString()},{merge:true})}
+async function saveQuickData(){if(!selected)return;await db.collection("cars").doc(selected).set({quickMaintenanceNotes:document.getElementById("notes").value,quickMaintenanceBeforePhotos:beforePhotos,quickMaintenanceAfterPhotos:afterPhotos,quickMaintenanceAttachments:extraPhotos,quickMaintenanceTechnician:tech(),updatedAt:new Date().toISOString()},{merge:true})}
 async function handleStagePhotos(input,stage){if(!selected)return alert("اختر سيارة أولاً.");const files=[...input.files];try{const urls=await uploadQuickImages(files,stage);if(stage==="before")beforePhotos.push(...urls);else afterPhotos.push(...urls);await saveQuickData();renderQuickPhotos()}catch(e){alert("تعذر رفع الصور: "+e.message)}finally{input.value=""}}
 async function handleQuickAttachments(input){if(!selected)return alert("اختر سيارة أولاً.");try{extraPhotos.push(...await uploadQuickImages([...input.files],"attachments"));await saveQuickData();renderQuickPhotos()}catch(e){alert("تعذر رفع المرفقات: "+e.message)}finally{input.value=""}}
 function renderPhotoList(id,arr,stage){document.getElementById(id).innerHTML=arr.length?arr.map((u,i)=>`<div class="photo-item"><a href="${esc(u)}" target="_blank"><img src="${esc(u)}"></a><button onclick="removeQuickPhoto('${stage}',${i})">×</button></div>`).join(""):'<small class="muted">لا توجد صور.</small>'}
@@ -207,17 +235,18 @@ function loadCars(){
   render();if(selected){const c=cars.find(x=>x.id===selected);if(c)show(c);else clearDetails()}
  },e=>{console.error(e);document.getElementById("list").textContent="تعذر تحميل البيانات. تحقق من الاتصال والصلاحيات."});
 }
-function render(){const q=(document.getElementById("search").value||"").toLowerCase();const filtered=cars.filter(c=>[c.clientName,c.name,c.plate,c.carPlate,c.brand,c.model,c.serviceType,c.queueNo].join(" ").toLowerCase().includes(q));document.getElementById("total").textContent=cars.length;document.getElementById("working").textContent=cars.filter(c=>c.status==="IN_PROGRESS").length;document.getElementById("waiting").textContent=cars.filter(c=>c.status!=="IN_PROGRESS").length;document.getElementById("list").innerHTML=filtered.length?filtered.map(c=>`<div class="car ${selected===c.id?"active":""}" onclick="choose('${c.id}')"><b>${esc(c.clientName||c.name||"عميل")} — ${esc((c.brand||"")+" "+(c.model||""))}</b><div class="muted">اللوحة: ${esc(c.plate||c.carPlate||"—")} | الدور: ${esc(c.queueNo||"—")}</div><div class="muted">الخدمة: ${esc(c.serviceType||"غير محددة")}</div>
+function render(){const wc=document.getElementById("waitingCustomersCount");if(wc)wc.textContent=cars.filter(isCustomerWaitingCar).length;const q=(document.getElementById("search").value||"").toLowerCase();const filtered=cars.filter(c=>[c.clientName,c.name,c.plate,c.carPlate,c.brand,c.model,c.serviceType,c.queueNo].join(" ").toLowerCase().includes(q));document.getElementById("total").textContent=cars.length;document.getElementById("working").textContent=cars.filter(c=>c.status==="IN_PROGRESS").length;document.getElementById("waiting").textContent=cars.filter(c=>c.status!=="IN_PROGRESS").length;document.getElementById("list").innerHTML=filtered.length?filtered.map(c=>`<div class="car ${selected===c.id?"active":""}" onclick="choose('${c.id}')"><b>${esc(c.clientName||c.name||"عميل")} — ${esc((c.brand||"")+" "+(c.model||""))}</b><div class="muted">اللوحة: ${esc(c.plate||c.carPlate||"—")} | الدور: ${esc(c.queueNo||"—")}</div><div class="muted">الخدمة: ${esc(c.serviceType||"غير محددة")}</div>
 <div class="muted">الكوريك: ${esc(c.assignedLift||c.liftName||c.liftNumber||c.lift||"غير محدد")} | الفني: ${esc(c.activeTechnician||c.assignedTechnician||c.quickMaintenanceTechnician||"لم يبدأ")}</div>
 ${c.claimedByUser && c.claimedByUser!==tech() ? `<b style="color:#dc2626">🔒 محجوز للفني ${esc(c.claimedByUser)}</b>` : ''}<b class="muted">${esc(c.statusLabel||"محولة للقسم")}</b></div>`).join(""):'<div class="empty">لا توجد سيارات محولة إلى الصيانة السريعة حالياً.</div>'}
 async function choose(id){
  localStorage.setItem('non_quick_maintenance_selected_car', id);
  try{const snap=await db.collection("cars").doc(id).get();if(snap.exists){const fresh={id:snap.id,...snap.data()};const i=cars.findIndex(x=>x.id===id);if(i>=0)cars[i]=fresh;else cars.push(fresh);}}catch(e){console.warn("تعذر تحديث بيانات السيارة:",e);}
- const c=cars.find(x=>x.id===id);if(c?.claimedByUser && c.claimedByUser!==tech()){alert("السيارة محجوزة بالفعل للفني: "+c.claimedByUser);return;}selected=id;if(c)show(c);render()}
+ const c=cars.find(x=>x.id===id);if(c?.claimedByUser && c.claimedByUser!==tech()){alert("السيارة محجوزة بالفعل للفني: "+c.claimedByUser);return;}if(selected!==id){["quickPartName","quickReturnName","quickReturnNotes"].forEach(k=>document.getElementById(k).value="");["quickPartQty","quickReturnQty"].forEach(k=>document.getElementById(k).value="1");}selected=id;if(c)show(c);render()}
 function show(c){document.getElementById("empty").hidden=true;document.getElementById("details").hidden=false;const vals={client:c.clientName||c.name||"—",phone:c.phone||c.clientPhone||"—",vehicle:((c.brand||"")+" "+(c.model||"")).trim()||c.carInfo||"—",plate:c.plate||c.carPlate||"—",queue:c.queueNo||"—",odo:c.currentOdo?c.currentOdo+" كم":"—",service:c.serviceType||"—",status:c.statusLabel||c.status||"—",complaint:c.receptionComplaint||c.complaint||"—",diagnosis:c.diagnosisDetails||"—"};Object.entries(vals).forEach(([k,v])=>document.getElementById(k).textContent=v);document.getElementById("notes").value=c.quickMaintenanceNotes||"";
  beforePhotos=c.quickMaintenanceBeforePhotos||[];afterPhotos=c.quickMaintenanceAfterPhotos||[];extraPhotos=c.quickMaintenanceAttachments||[];
  renderQuickPhotos();
  renderQuickMaintenanceTimer(c);
+ renderQuickRequestedParts(c);
 }
 function clearDetails(){renderQuickMaintenanceTimer(null);selected=null;document.getElementById("details").hidden=true;document.getElementById("empty").hidden=false;beforePhotos=[];afterPhotos=[];extraPhotos=[];renderQuickPhotos()}
 async function startWork(){
@@ -234,8 +263,95 @@ async function startWork(){
   await startQuickMaintenanceTimer();render();alert("تم حجز السيارة للفني وبدء الصيانة وحساب الوقت تلقائياً.");
  }catch(e){alert("تعذر بدء الصيانة: "+e.message)}
 }
-async function finishWork(){if(!selected)return alert("اختر سيارة أولاً.");if(!confirm("إنهاء الصيانة السريعة وإعادة السيارة إلى التشخيص؟"))return;try{const stamp=new Date().toISOString(),c=cars.find(x=>x.id===selected);await pauseQuickMaintenanceTimer();await saveQuickData();await db.collection("cars").doc(selected).update({status:"IN_DIAGNOSIS",statusLabel:"انتهت الصيانة السريعة — عادت إلى التشخيص",targetDepartment:"diagnosis",lastDepartment:"quick_maintenance",lastServiceType:c?.serviceType||"",quickMaintenanceCompletedAt:stamp,displayStatus:"IN_DIAGNOSIS",departmentWorkStarted:false,activeTechnician:"",assignedTechnician:"",claimedByUser:"",departmentReleasedAt:stamp,updatedAt:stamp});alert("تم إنهاء الصيانة وإعادة السيارة للتشخيص.");clearDetails()}catch(e){alert("تعذر إنهاء الصيانة: "+e.message)}}
+async function finishWork(){if(quickPartBusy)return alert("انتظر انتهاء عملية البضاعة.");if(!selected)return alert("اختر سيارة أولاً.");if(!confirm("إنهاء الصيانة السريعة وإعادة السيارة إلى التشخيص؟"))return;try{const stamp=new Date().toISOString(),c=cars.find(x=>x.id===selected);await pauseQuickMaintenanceTimer();await saveQuickData();await db.collection("cars").doc(selected).update({status:"IN_DIAGNOSIS",statusLabel:"انتهت الصيانة السريعة — عادت إلى التشخيص",targetDepartment:"diagnosis",lastDepartment:"quick_maintenance",lastServiceType:c?.serviceType||"",quickMaintenanceCompletedAt:stamp,displayStatus:"IN_DIAGNOSIS",departmentWorkStarted:false,activeTechnician:"",assignedTechnician:"",claimedByUser:"",departmentReleasedAt:stamp,updatedAt:stamp});alert("تم إنهاء الصيانة وإعادة السيارة للتشخيص.");clearDetails()}catch(e){alert("تعذر إنهاء الصيانة: "+e.message)}}
 function whatsapp(){const c=cars.find(x=>x.id===selected);if(!c)return alert("اختر سيارة أولاً.");let p=String(c.phone||c.clientPhone||"").replace(/[^0-9+]/g,"");if(p.startsWith("+20"))p=p.slice(1);else if(p.startsWith("0"))p="2"+p;else if(!p.startsWith("20"))p="20"+p;if(!p)return alert("رقم هاتف العميل غير مسجل.");const m=`أهلاً ${c.clientName||c.name||"عميلنا العزيز"}، سيارتكم لدى قسم الصيانة السريعة بمركز أوتو نون (NON).\nملف الصور والبيانات: ${mediaPageUrl()}`;window.open(`https://wa.me/${p}?text=${encodeURIComponent(m)}`,"_blank")}
+// ===== طلبات الصيانة السريعة المستقلة =====
+let quickInventory=[], quickPartBusy=false;
+function quickParts(car){
+ return (Array.isArray(car?.requiredPartsList)?car.requiredPartsList:[]).map(p=>p.mechanicsRequestState||p.mechanicsRequestId?p:{...p,mechanicsRequestState:'LEGACY'});
+}
+function quickQty(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw new Error("أدخل كمية صحيحة أكبر من صفر.");return n;}
+function quickContact(c){return {clientName:c.clientName||c.name||"عميل",clientPhone:c.phone||c.clientPhone||"",carInfo:[c.brand,c.model].filter(Boolean).join(" ")||c.carInfo||"",carPlate:c.plate||c.carPlate||""};}
+function quickApply(carId,patch){
+ const c=cars.find(x=>x.id===carId);if(c)Object.assign(c,patch);
+ if(selected===carId&&c){renderQuickRequestedParts(c);if(patch.statusLabel)document.getElementById("status").textContent=patch.statusLabel;}
+ render();if(document.getElementById("customerWaitingModal")?.style.display==="block")renderCustomerWaitingList();
+}
+function setQuickInventoryOptions(){const el=document.getElementById("quickInventoryDatalist");if(el)el.innerHTML=quickInventory.map(p=>`<option value="${esc(p.name)}">${esc(p.partNo||"")} — متاح: ${esc(p.qty||0)}</option>`).join("");}
+db.collection("inventory").onSnapshot(snap=>{quickInventory=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name);setQuickInventoryOptions();},e=>console.warn("تعذر تحميل أصناف المخزن",e));
+function renderQuickRequestedParts(c){
+ const el=document.getElementById("quickRequestedParts");if(!el)return;
+ const parts=quickParts(c);
+ el.innerHTML=parts.length?'<b style="color:var(--btn-blue)">الطلبات السابقة / البنود المسجلة</b>'+parts.map((p,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--border-color)">
+ <div><b>${esc(p.name||"صنف")}</b> — الكمية: <b>${esc(p.quantityNeeded||1)}</b><small class="muted" style="display:block">${p.mechanicsRequestId?"تم الإرسال · "+esc(p.mechanicsRequestId):p.mechanicsRequestState==="DRAFT"?"بند غير مرسل":"بند سابق (لا يعاد إرساله تلقائياً)"}</small></div>
+ <button type="button" class="green" onclick="reorderQuickPart(${i})">🔄 طلب مرة أخرى</button></div>`).join(""):'<small class="muted">لا توجد أصناف مسجلة.</small>';
+}
+function reorderQuickPart(i){
+ const p=quickParts(cars.find(c=>c.id===selected))[i];if(!p)return;
+ document.getElementById("quickPartName").value=String(p.name||"").replace(/\s*\(خارج المخزن\)$/,"");document.getElementById("quickPartQty").value="1";
+ document.getElementById("quickPartsSection").scrollIntoView({behavior:"smooth",block:"center"});document.getElementById("quickPartQty").focus();
+}
+async function sendQuickPartRequest(){
+ const carId=selected;if(!carId)return alert("اختر سيارة أولاً.");if(quickPartBusy)return;
+ const name=document.getElementById("quickPartName").value.trim();if(!name)return alert("اكتب اسم الصنف.");
+ let qty;try{qty=quickQty(document.getElementById("quickPartQty").value);}catch(e){return alert(e.message);}
+ const product=quickInventory.find(p=>p.name===name);
+ if(!confirm(`إرسال طلب جديد مستقل: ${name} — الكمية: ${qty}؟`))return;
+ quickPartBusy=true;
+ try{
+  const carRef=db.collection("cars").doc(carId),req=db.collection("dept_requests").doc(),now=new Date().toISOString();
+  const patch=await db.runTransaction(async tx=>{
+   const snap=await tx.get(carRef);if(!snap.exists)throw new Error("السيارة غير موجودة.");
+   const c=snap.data();if(c.claimedByUser&&c.claimedByUser!==tech())throw new Error("السيارة محجوزة لفني آخر.");
+   if(c.targetDepartment!=="quick_maintenance"||["DONE","RETURNED_TO_ENGINEER","COMPLETED","ARCHIVED","SENT_TO_TREASURY"].includes(c.status))throw new Error("السيارة لم تعد متاحة في القسم.");
+   const data={department:"قسم الصيانة السريعة",carId,...quickContact(c),itemName:name,qty,notes:"طلب بضاعة جديد من الصيانة السريعة",status:"قيد الانتظار",dateStr:now.slice(0,10),createdAt:now,updatedAt:now};
+   if(!product)Object.assign(data,{requestType:"MISSING_PART"});
+   const part={name,quantityNeeded:qty,availableQty:Number(product?.qty)||0,price:Number(product?.sellPrice||product?.price)||0,installationFee:Number(product?.installationFee||product?.mechanicFee)||0,mechanicsRequestState:"SENT",mechanicsRequestId:req.id,mechanicsPartId:req.id,mechanicsRequestedAt:now};
+   const change={requiredPartsList:[...quickParts(c),part],requiredPartsUpdatedAt:now,departmentLastRequestAt:now,status:"WAITING_FOR_PARTS",statusLabel:"في انتظار قطع الغيار",missingPartPending:true,isSuspended:true,suspendReason:"طلب بضاعة جديدة",showOnDisplay:true,updatedAt:now};
+   tx.set(req,data);tx.set(carRef,change,{merge:true});return change;
+  });
+  quickApply(carId,patch);
+  if(selected===carId){document.getElementById("quickPartName").value="";document.getElementById("quickPartQty").value="1";}
+  alert("تم إرسال طلب جديد مستقل إلى المخزن.");
+ }catch(e){alert("تعذر إرسال الطلب: "+e.message);}
+ finally{quickPartBusy=false;}
+}
+async function resumeQuickWork(){
+ const carId=selected;if(!carId||quickPartBusy)return;if(!confirm("هل تم وصول البضاعة وتريد استكمال العمل؟"))return;
+ quickPartBusy=true;
+ try{
+  const ref=db.collection("cars").doc(carId);
+  const patch=await db.runTransaction(async tx=>{
+   const snap=await tx.get(ref);if(!snap.exists)throw new Error("السيارة غير موجودة.");
+   const c=snap.data();if(c.claimedByUser&&c.claimedByUser!==tech())throw new Error("السيارة محجوزة لفني آخر.");
+   if(c.targetDepartment!=="quick_maintenance")throw new Error("السيارة لم تعد في القسم.");
+   const change={requiredPartsList:quickParts(c),status:"IN_PROGRESS",statusLabel:"قيد العمل",isSuspended:false,missingPartPending:false,partsSentToInventory:false,suspendReason:"",showOnDisplay:true,updatedAt:new Date().toISOString()};
+   tx.set(ref,change,{merge:true});return change;
+  });quickApply(carId,patch);alert("تم استكمال العمل وإلغاء التعليق.");
+ }catch(e){alert("تعذر استكمال العمل: "+e.message);}
+ finally{quickPartBusy=false;}
+}
+async function sendQuickReturn(){
+ const carId=selected;if(!carId||quickPartBusy)return;
+ const p=quickInventory.find(x=>x.name===document.getElementById("quickReturnName").value.trim());
+ if(!p)return alert("اختر صنفاً مسجلاً في المخزن.");
+ let qty;try{qty=quickQty(document.getElementById("quickReturnQty").value);}catch(e){return alert(e.message);}
+ const type=document.getElementById("quickReturnType").value,notes=document.getElementById("quickReturnNotes").value.trim();
+ if(!confirm(`إرسال طلب ${type} للصنف ${p.name} — الكمية: ${qty}؟`))return;
+ quickPartBusy=true;
+ try{
+  const carRef=db.collection("cars").doc(carId),req=db.collection("returns_exchanges").doc(),now=new Date().toISOString();
+  await db.runTransaction(async tx=>{
+   const snap=await tx.get(carRef);if(!snap.exists)throw new Error("السيارة غير موجودة.");
+   const c=snap.data();if(c.claimedByUser&&c.claimedByUser!==tech())throw new Error("السيارة محجوزة لفني آخر.");
+   tx.set(req,{department:"قسم الصيانة السريعة",carId,...quickContact(c),itemId:p.id,itemName:p.name,storeName:p.storeName||"مخزن المحل الرئيسي",qty,type,notes,dateStr:now.slice(0,10),createdAt:now,status:"قيد المراجعة"});
+  });
+  if(selected===carId){document.getElementById("quickReturnName").value="";document.getElementById("quickReturnQty").value="1";document.getElementById("quickReturnNotes").value="";}
+  alert("تم تسجيل طلب المرتجع / الاستبدال للمراجعة. يمكنك إرسال طلب جديد لنفس الصنف.");
+ }catch(e){alert("تعذر إرسال طلب المرتجع: "+e.message);}
+ finally{quickPartBusy=false;}
+}
+
 loadCars();const requested=new URLSearchParams(location.search).get("carId");if(requested){const timer=setInterval(()=>{if(cars.some(c=>c.id===requested)){choose(requested);clearInterval(timer)}},250);setTimeout(()=>clearInterval(timer),10000)}
 
 // ===== قائمة انتظار الصيانة السريعة =====
@@ -253,48 +369,25 @@ function renderCustomerWaitingList(){
  const filtered=waiting.filter(c=>[c.clientName,c.name,c.phone,c.clientPhone,c.brand,c.model,c.plate,c.carPlate,c.suspendReason,...(c.requiredPartsList||[]).map(p=>p.name)].join(" ").toLowerCase().includes(term));
  if(!filtered.length){body.innerHTML=`<div class="empty">${waiting.length?"لا توجد نتائج مطابقة للبحث.":"لا يوجد عملاء معلقون حالياً."}</div>`;return;}
  body.innerHTML=filtered.map(c=>{
-  const parts=Array.isArray(c.requiredPartsList)?c.requiredPartsList:[];
-  const rows=parts.length?parts.map((p,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--border-color)"><div><b>${waitingEscape(p.name||"صنف بدون اسم")}</b><small class="muted" style="display:block">الكمية: ${waitingEscape(p.quantityNeeded||1)}</small></div><div style="display:flex;gap:5px"><button class="blue" onclick="editWaitingPart('${c.id}',${i})">تعديل</button><button style="background:var(--danger-red);color:#fff" onclick="deleteWaitingPart('${c.id}',${i})">حذف</button></div></div>`).join(""):`<div class="muted" style="padding:8px">لا توجد أصناف مطلوبة مسجلة.</div>`;
+  const parts=quickParts(c);
+  const rows=parts.length?parts.map((p,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--border-color)"><div><b>${waitingEscape(p.name||"صنف بدون اسم")}</b><small class="muted" style="display:block">الكمية: ${waitingEscape(p.quantityNeeded||1)}</small></div><div style="display:flex;gap:5px"><button class="green" onclick="reorderQuickWaitingPart('${c.id}',${i})">طلب مرة أخرى</button></div></div>`).join(""):`<div class="muted" style="padding:8px">لا توجد أصناف مطلوبة مسجلة.</div>`;
   return `<section class="panel" style="border-right:4px solid var(--btn-yellow)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${waitingEscape(c.clientName||c.name||"عميل")}</b><b style="color:var(--btn-yellow)">${waitingEscape(c.statusLabel||c.status||"معلق")}</b></div><div class="muted">الهاتف: ${waitingEscape(c.phone||c.clientPhone||"—")} | السيارة: ${waitingEscape([c.brand,c.model].filter(Boolean).join(" ")||c.carInfo||"—")} | اللوحة: ${waitingEscape(c.plate||c.carPlate||"—")}</div><b style="display:block;color:var(--primary-orange);margin-top:8px">البضاعة المطلوبة (${parts.length})</b>${rows}<div class="buttons"><button class="green" onclick="resumeWaitingCustomer('${c.id}')">استكمال البضاعة / العمل</button><button class="orange" onclick="requestNewWaitingPart('${c.id}')">طلب بضاعة جديدة</button><button class="gray" onclick="openWaitingCustomerDetails('${c.id}')">فتح ملف العميل</button></div></section>`;
  }).join("");
 }
-async function persistQuickWaitingParts(carId,parts){
- await db.collection("cars").doc(carId).set({requiredPartsList:parts,requiredPartsUpdatedAt:new Date().toISOString(),updatedAt:new Date().toISOString()},{merge:true});
- const c=cars.find(x=>x.id===carId);if(c)c.requiredPartsList=parts;renderCustomerWaitingList();
-}
-async function editWaitingPart(carId,index){
- const c=cars.find(x=>x.id===carId),parts=Array.isArray(c?.requiredPartsList)?[...c.requiredPartsList]:[];if(!parts[index])return;
- const name=prompt("تعديل اسم الصنف:",parts[index].name||"");if(name===null)return;if(!name.trim())return alert("اكتب اسم الصنف.");
- const qty=Number(prompt("تعديل الكمية المطلوبة:",String(parts[index].quantityNeeded||1)));if(!Number.isFinite(qty)||qty<=0)return alert("أدخل كمية صحيحة.");
- parts[index]={...parts[index],name:name.trim(),quantityNeeded:qty};try{await persistQuickWaitingParts(carId,parts);}catch(e){alert("تعذر الحفظ: "+e.message);}
-}
-async function deleteWaitingPart(carId,index){
- const c=cars.find(x=>x.id===carId),parts=Array.isArray(c?.requiredPartsList)?[...c.requiredPartsList]:[];if(!parts[index]||!confirm("حذف الصنف المطلوب؟"))return;
- parts.splice(index,1);try{await persistQuickWaitingParts(carId,parts);}catch(e){alert("تعذر الحذف: "+e.message);}
-}
 async function openWaitingCustomerDetails(carId){closeCustomerWaitingList();await choose(carId);}
-async function resumeWaitingCustomer(carId){
- closeCustomerWaitingList();await choose(carId);
- const c=cars.find(x=>x.id===carId);if(!c)return alert("تعذر تحميل بيانات العميل.");
- if(!confirm("هل تم وصول البضاعة وتريد استكمال العمل؟"))return;
- try{await db.collection("cars").doc(carId).set({status:"IN_PROGRESS",statusLabel:"قيد العمل",isSuspended:false,missingPartPending:false,partsSentToInventory:false,showOnDisplay:true,updatedAt:new Date().toISOString()},{merge:true});c.status="IN_PROGRESS";c.statusLabel="قيد العمل";render();alert("تم استكمال العمل وإلغاء التعليق.");}
- catch(e){alert("تعذر استكمال العمل: "+e.message);}
-}
+async function resumeWaitingCustomer(carId){closeCustomerWaitingList();await choose(carId);if(selected===carId)await resumeQuickWork();}
 async function requestNewWaitingPart(carId){
- closeCustomerWaitingList();await choose(carId);
- const c=cars.find(x=>x.id===carId);if(!c)return alert("تعذر تحميل بيانات العميل.");
- const name=prompt("اكتب اسم البضاعة أو قطعة الغيار المطلوبة:");if(name===null)return;if(!name.trim())return alert("اسم الصنف مطلوب.");
- const qty=Number(prompt("الكمية المطلوبة:","1"));if(!Number.isFinite(qty)||qty<=0)return alert("أدخل كمية صحيحة.");
- const parts=Array.isArray(c.requiredPartsList)?[...c.requiredPartsList]:[];
- parts.push({name:name.trim(),quantityNeeded:qty,availableQty:0,price:0,installationFee:0});
- try{
-  await persistQuickWaitingParts(carId,parts);
-  await db.collection("cars").doc(carId).set({status:"WAITING_FOR_PARTS",statusLabel:"في انتظار قطع الغيار",missingPartPending:true,isSuspended:true,suspendReason:"طلب بضاعة جديدة من قائمة الانتظار",updatedAt:new Date().toISOString()},{merge:true});
-  await db.collection("dept_requests").add({requestType:"MISSING_PART",department:"قسم الصيانة السريعة",carId,clientName:c.clientName||c.name||"عميل",clientPhone:c.phone||c.clientPhone||"",carInfo:[c.brand,c.model].filter(Boolean).join(" ")||c.carInfo||"",carPlate:c.plate||c.carPlate||"",itemName:name.trim(),qty,notes:"طلب بضاعة من قائمة انتظار الصيانة السريعة",status:"قيد الانتظار",dateStr:new Date().toISOString().slice(0,10),createdAt:new Date().toISOString()});
-  c.status="WAITING_FOR_PARTS";c.statusLabel="في انتظار قطع الغيار";renderCustomerWaitingList();render();alert("تم حفظ الصنف وإرسال طلبه للمخزن.");
- }catch(e){alert("تعذر حفظ طلب البضاعة: "+e.message);}
+ closeCustomerWaitingList();await choose(carId);if(selected!==carId)return;
+ document.getElementById("quickPartName").value="";document.getElementById("quickPartQty").value="1";
+ document.getElementById("quickPartsSection").scrollIntoView({behavior:"smooth",block:"center"});document.getElementById("quickPartName").focus();
 }
-
+async function reorderQuickWaitingPart(carId,index){
+ const p=quickParts(cars.find(c=>c.id===carId))[index];if(!p)return;
+ closeCustomerWaitingList();await choose(carId);if(selected!==carId)return;
+ const parts=quickParts(cars.find(c=>c.id===carId));
+ const i=p.mechanicsRequestId?parts.findIndex(x=>x.mechanicsRequestId===p.mechanicsRequestId):parts.findIndex(x=>x.name===p.name&&x.quantityNeeded===p.quantityNeeded);
+ if(i>=0)reorderQuickPart(i);
+}
 </script>
 <script>
 window.openDepartmentTechnicianReport=function(){
