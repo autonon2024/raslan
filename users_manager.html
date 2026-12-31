@@ -431,7 +431,7 @@
     {file:"diagnosis.html", label:"التشخيص", icon:"fa-stethoscope"},
     {file:"display.html", label:"شاشة العرض", icon:"fa-tv"},
     {file:"electricity.html", label:"الكهرباء والبرمجة", icon:"fa-bolt"},
-    {file:"Hesabat.html", label:"الحسابات", icon:"fa-calculator"},
+    {file:"hesabat.html", label:"الحسابات", icon:"fa-calculator"},
     {file:"estkbal.html", label:"الرئيسية المحدثة", icon:"fa-house"},
     {file:"job_order.html", label:"جيب الأوردر / أمر الشغل", icon:"fa-file-invoice"},
     {file:"lift_control.html", label:"التحكم في الرافعات", icon:"fa-car"},
@@ -448,6 +448,7 @@
   let unsubscribe = null;
 
   const $ = id => document.getElementById(id);
+  const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -470,9 +471,11 @@
 
   function showToast(message, type="ok") {
     const t = $("toast");
+    if (!t) { console[type === "err" ? "error" : "log"](message); return; }
     t.className = "toast show " + (type === "err" ? "err" : "ok");
-    t.querySelector("i").className = type === "err" ? "fa-solid fa-circle-xmark" : "fa-solid fa-circle-check";
-    t.querySelector("span").textContent = message;
+    const icon = t.querySelector("i"), label = t.querySelector("span");
+    if (icon) icon.className = type === "err" ? "fa-solid fa-circle-xmark" : "fa-solid fa-circle-check";
+    if (label) label.textContent = message;
     clearTimeout(window.toastTimer);
     window.toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
   }
@@ -518,7 +521,7 @@
       grid.appendChild(card);
     });
 
-    $("statFiles").textContent = APP_FILES.length;
+    setText("statFiles", APP_FILES.length);
   }
 
   function updateFilePreview() {
@@ -531,12 +534,14 @@
   }
 
   function updateAccountRoleOptions() {
-    const select=$("role"), current=select.value, isAccounts=String($("targetPage").value||"").toLowerCase()==="Hesabat.html";
+    const select=$("role"), target=$("targetPage"), preview=$("filePreview");
+    if (!select || !target) return;
+    const current=select.value, isAccounts=String(target.value||"").toLowerCase()==="hesabat.html";
     if(isAccounts){
-      select.innerHTML='<option value="">-- حدد صلاحية الحساب --</option><option value="manager">مدير حسابات</option><option value="cashier">كاشير</option>';
+      select.innerHTML='<option value="">-- اختر: مدير أم كاشير؟ --</option><option value="manager">مدير حسابات</option><option value="cashier">كاشير</option>';
       select.value=["manager","cashier"].includes(current)?current:"";
       select.required=true;
-      $("filePreview").innerHTML += '<br><b style="color:#fbbf24">يلزم تحديد نوع الصلاحية: مدير حسابات أو كاشير.</b>';
+      if (preview) preview.innerHTML = `<b><i class="fa-solid ${fileInfo(target.value).icon}"></i> ${esc(fileInfo(target.value).label)}</b> — سيتم توجيه هذا المستخدم إلى <b>hesabat.html</b><br><b style="color:#fbbf24">اختر نوع حساب الحسابات: مدير حسابات أو كاشير.</b>`;
     }else{
       const valid=["user","manager","admin","viewer"];
       if(!valid.includes(current))select.value="user";
@@ -587,8 +592,8 @@
     $("editingId").value = "";
     $("password").type = "password";
     document.querySelector(".toggle-pass i").className = "fa-solid fa-eye";
-    $("formTitle").textContent = "إنشاء مستخدم جديد";
-    $("submitText").textContent = "حفظ المستخدم";
+    setText("formTitle", "إنشاء مستخدم جديد");
+    setText("submitText", "حفظ المستخدم");
     $("cancelEdit").style.display = "none";
     $("filePreview").innerHTML = "اختر ملفًا لعرض اسمه ووظيفته.";
     $("shiftHours").value = 6;
@@ -611,7 +616,7 @@
     const password = $("password").value.trim();
     const targetPage = $("targetPage").value;
     const role = $("role").value;
-    const isAccounts = String(targetPage).toLowerCase() === "Hesabat.html";
+    const isAccounts = String(targetPage).toLowerCase() === "hesabat.html";
     const status = $("status").value;
     const shiftHours = Math.min(24,Math.max(1,Number($("shiftHours").value)||6));
     const allowedPages = Array.from($("allowedPages").selectedOptions).map(o=>o.value);
@@ -687,10 +692,10 @@
       return (!q || hay.includes(q)) && (!page || u.targetPage === page);
     });
 
-    $("resultCount").textContent = `${filtered.length} حساب`;
-    $("statUsers").textContent = users.length;
-    $("statActive").textContent = users.filter(u => (u.status || "active") === "active").length;
-    $("statCustom").textContent = users.filter(u => !APP_FILES.some(f => f.file === u.targetPage)).length;
+    setText("resultCount", `${filtered.length} حساب`);
+    setText("statUsers", users.length);
+    setText("statActive", users.filter(u => (u.status || "active") === "active").length);
+    setText("statCustom", users.filter(u => !APP_FILES.some(f => f.file === u.targetPage)).length);
 
     const tbody = $("usersTableBody");
 
@@ -744,8 +749,8 @@
     const perms=u.permissions||{};
     ["permView","permAdd","permEdit","permDelete","permPrint","permManage"].forEach((id,i)=>$(id).checked=perms[["view","add","edit","delete","print","manage"][i]]!==undefined?!!perms[["view","add","edit","delete","print","manage"][i]]:[true,true,false,false,true,false][i]);
 
-    $("formTitle").textContent = "تعديل المستخدم";
-    $("submitText").textContent = "حفظ التعديلات";
+    setText("formTitle", "تعديل المستخدم");
+    setText("submitText", "حفظ التعديلات");
     $("cancelEdit").style.display = "inline-flex";
     updateFilePreview();
     updateAccountRoleOptions();
