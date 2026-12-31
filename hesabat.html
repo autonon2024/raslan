@@ -2440,9 +2440,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
 <button class="btn-action btn-green" onclick="saveDiagnosisAdvancePayment()" type="button"><i class="fa-solid fa-check"></i> حفظ الدفعة المقدمة ومعاينة الإيصال</button>
 <button class="btn-action btn-blue" onclick="loadDiagnosisCarsForAdvance()" type="button"><i class="fa-solid fa-rotate"></i> تحديث أسماء العملاء</button>
 <button class="btn-action btn-green" id="advancePaymentWhatsAppBtn" onclick="sendAdvancePaymentWhatsApp()" style="display:none;background:#16a34a" type="button"><i class="fa-brands fa-whatsapp"></i> إرسال إيصال واتساب</button>
-<button class="btn-action btn-orange" id="advancePaymentPrintOtherBtn" onclick="previewLastAdvancePaymentReceipt('A4')" style="display:none" type="button"><i class="fa-solid fa-eye"></i> معاينة الإيصال A4</button>
-<button class="btn-action btn-blue" id="advancePaymentPrintA5Btn" onclick="previewLastAdvancePaymentReceipt('A5')" style="display:none" type="button"><i class="fa-solid fa-print"></i> طباعة A5</button>
-<button class="btn-action btn-purple" id="advancePaymentPrintA6Btn" onclick="previewLastAdvancePaymentReceipt('A6')" style="display:none" type="button"><i class="fa-solid fa-print"></i> طباعة A6</button>
+<button class="btn-action btn-orange" id="advancePaymentPrintOtherBtn" onclick="previewLastAdvancePaymentReceipt('A4')" style="display:none" type="button"><i class="fa-solid fa-eye"></i> معاينة الإيصال</button>
 <button class="btn-action btn-purple" id="advancePaymentArchiveBtn" onclick="openAdvancePaymentsArchive()" type="button"><i class="fa-solid fa-clock-rotate-left"></i> سجل الدفعات المدفوعة</button>
 </div>
 <div id="advancePaymentStatus" role="status" style="margin-top:10px;font-size:.82rem;color:#64748b"></div>
@@ -6034,9 +6032,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
           <button class="btn-action btn-blue" onclick="editAdvancePayment('${advancePaymentEsc(p.docId)}')" ${Number(p.refundedAmount||0)>0?'disabled':''}>تعديل</button>
           <button class="btn-action btn-danger" onclick="deleteAdvancePayment('${advancePaymentEsc(p.docId)}')" ${Number(p.refundedAmount||0)>0?'disabled':''}>حذف</button>
           <button class="btn-action" style="background:#dc2626;color:#fff" onclick="refundAdvancePayment('${advancePaymentEsc(p.docId)}')" ${Number(p.amount||0)-Number(p.refundedAmount||0)<=0?'disabled':''}>استرداد باقي المبلغ بعد السحب</button>
-          <button class="btn-action btn-orange" onclick="previewArchivedAdvancePayment('${advancePaymentEsc(p.docId)}','A4')">معاينة A4</button>
-          <button class="btn-action btn-blue" onclick="previewArchivedAdvancePayment('${advancePaymentEsc(p.docId)}','A5')">طباعة A5</button>
-          <button class="btn-action btn-purple" onclick="previewArchivedAdvancePayment('${advancePaymentEsc(p.docId)}','A6')">طباعة A6</button>
+          <button class="btn-action btn-orange" onclick="previewArchivedAdvancePayment('${advancePaymentEsc(p.docId)}','A4')">معاينة الإيصال</button>
         </td></tr>`).join('');
     }
     function printArchivedAdvancePayment(docId,paper='A4'){
@@ -6192,8 +6188,6 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
       document.getElementById('advancePaymentClientSearch').value = '';
       document.getElementById('advancePaymentWhatsAppBtn').style.display='none';
       document.getElementById('advancePaymentPrintOtherBtn').style.display='none';
-      document.getElementById('advancePaymentPrintA5Btn').style.display='none';
-      document.getElementById('advancePaymentPrintA6Btn').style.display='none';
       document.getElementById('advancePaymentStatus').textContent = '';
       // استخدام نفس قائمة الخزائن المحملة في الصفحة، مع تحديثها عند الحاجة.
       const treasurySelect = document.getElementById('advancePaymentTreasury');
@@ -6277,46 +6271,82 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
     }
 
     let lastAdvancePaymentReceipt = null;
-    function buildAdvancePaymentReceiptHtml(payment, paper = 'A6') {
+
+    window.buildHesabatSizedReceiptPreview=function(html,initialPaper='A4'){
+      const initial=['A4','A5','A6'].includes(String(initialPaper).toUpperCase())?String(initialPaper).toUpperCase():'A4';
+      const styles=`<style id="hesabatReceiptPreviewStyles">
+      :root{--paper-width:210mm;--paper-height:297mm;--paper-padding:7mm}
+      html,body{width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#eef2f7!important}
+      #hesabatReceiptToolbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#173753;color:#fff;padding:12px;font:14px Tahoma,Arial,sans-serif;box-shadow:0 3px 12px #0002}
+      #hesabatReceiptToolbar button,#hesabatReceiptToolbar select{font:700 14px Tahoma,Arial,sans-serif;border:0;border-radius:7px;padding:10px 14px;cursor:pointer;background:#fff;color:#173753}
+      #hesabatReceiptToolbar button[data-paper]{background:#f28c28;color:#fff}
+      #hesabatReceiptToolbar label{display:flex;align-items:center;gap:6px}
+      #hesabatReceiptPage{box-sizing:border-box;width:var(--paper-width);height:calc(var(--paper-height) - .5mm);padding:var(--paper-padding);background:#fff;margin:16px auto;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 5px 24px #0002}
+      #hesabatReceiptPage>main{box-sizing:border-box!important;flex:none!important;display:flex!important;flex-direction:column!important;width:196mm!important;min-width:196mm!important;max-width:196mm!important;min-height:282mm!important;height:auto!important;max-height:none!important;margin:0!important;overflow:visible!important;box-shadow:none!important;position:relative!important;overflow-wrap:anywhere;word-break:normal}
+      #hesabatReceiptPage .receipt{padding:9mm!important}
+      #hesabatReceiptPage .sheet{padding:8mm!important}
+      #hesabatReceiptPage .receipt .foot{position:static!important;margin-top:auto!important;padding:9px 12px;border-radius:6px}
+      #hesabatReceiptPage .sheet .footer{margin-top:auto!important}
+      #hesabatReceiptPage .bottom,#hesabatReceiptPage .signatures{margin-bottom:4mm}
+      #hesabatReceiptPage .tag{max-width:100%;white-space:normal}
+      #hesabatReceiptPage .field,#hesabatReceiptPage .meta div,#hesabatReceiptPage .balance{min-width:0;overflow-wrap:anywhere}
+      #hesabatReceiptPage .grid,#hesabatReceiptPage .meta,#hesabatReceiptPage .balance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #hesabatReceiptPage .receipt .meta{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #hesabatReceiptPage .serial{white-space:normal;overflow-wrap:anywhere}
+      @media screen{body{min-width:0!important}#hesabatReceiptPage{max-width:none}}
+      @media print{html,body{width:auto!important;height:auto!important;min-height:0!important;background:#fff!important;margin:0!important;padding:0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}#hesabatReceiptToolbar{display:none!important}#hesabatReceiptPage{margin:0!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid;break-after:avoid}}
+      </style><style id="hesabatReceiptPageRule">@page{size:A4 portrait;margin:0}</style>`;
+      const toolbar=`<div id="hesabatReceiptToolbar" role="toolbar" aria-label="معاينة وطباعة الإيصال"><label>مقاس المعاينة <select id="hesabatReceiptPaper"><option>A4</option><option>A5</option><option>A6</option></select></label><button type="button" data-paper="A4">طباعة A4</button><button type="button" data-paper="A5">طباعة A5</button><button type="button" data-paper="A6">طباعة A6</button><button type="button" id="hesabatReceiptClose">إغلاق المعاينة</button></div><div id="hesabatReceiptPage">`;
+      const script=`<script>(function(){
+        var sizes={A4:[210,297,7],A5:[148,210,4],A6:[105,148,3]};
+        var selected=${JSON.stringify(initial)};
+        var page=document.getElementById('hesabatReceiptPage'),receipt=page.querySelector('main'),select=document.getElementById('hesabatReceiptPaper'),rule=document.getElementById('hesabatReceiptPageRule');
+        function fit(paper){
+          selected=sizes[paper]?paper:'A4';var size=sizes[selected];
+          select.value=selected;
+          document.documentElement.style.setProperty('--paper-width',size[0]+'mm');
+          document.documentElement.style.setProperty('--paper-height',size[1]+'mm');
+          document.documentElement.style.setProperty('--paper-padding',size[2]+'mm');
+          rule.textContent='@page{size:'+selected+' portrait;margin:0}';
+          receipt.style.zoom='1';
+          var cs=getComputedStyle(page),rect=receipt.getBoundingClientRect();
+          var width=page.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+          var height=page.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+          var contentWidth=Math.max(rect.width,receipt.scrollWidth),contentHeight=Math.max(rect.height,receipt.scrollHeight);
+          var scale=Math.min((width-2)/contentWidth,(height-2)/contentHeight,1);
+          receipt.style.zoom=String(Math.max(0.001,scale));
+        }
+        select.addEventListener('change',function(){fit(select.value)});
+        document.querySelectorAll('#hesabatReceiptToolbar [data-paper]').forEach(function(b){b.addEventListener('click',function(){fit(b.dataset.paper);window.focus();window.print()})});
+        document.getElementById('hesabatReceiptClose').addEventListener('click',function(){window.close()});
+        window.addEventListener('beforeprint',function(){fit(selected)});
+        window.addEventListener('load',function(){fit(selected)});
+        if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fit(selected)});
+        fit(selected);
+      })();<\/script>`;
+      return html.replace('</head>',()=>styles+'</head>').replace('<body>',()=>'<body>'+toolbar).replace('</main>',()=>'</main></div>').replace('</body>',()=>script+'</body>');
+    };
+    window.showHesabatSizedReceiptPreview=function(html,paper='A4',targetWindow=null){
+      const w=targetWindow||window.open('','_blank','width=1000,height=850');
+      if(!w){window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة لمعاينة الإيصال.');return null;}
+      w.document.open();w.document.write(window.buildHesabatSizedReceiptPreview(html,paper));w.document.close();w.focus();return w;
+    };
+    function buildAdvancePaymentReceiptHtml(payment, paper = 'A4') {
       const e = advancePaymentEsc;
       const date = new Date(payment.dateStr || Date.now());
       const dateText = date.toLocaleDateString('ar-EG');
       const timeText = date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
       const amount = advancePaymentMoney(payment.amount);
       const amountWords = amount + ' جنيه';
-      const resizeA5Action = payment.docId ? `window.opener&&window.opener.previewArchivedAdvancePayment&&window.opener.previewArchivedAdvancePayment(${JSON.stringify(payment.docId)},'A5')` : `window.opener&&window.opener.previewLastAdvancePaymentReceipt&&window.opener.previewLastAdvancePaymentReceipt('A5')`;
-      const resizeA6Action = payment.docId ? `window.opener&&window.opener.previewArchivedAdvancePayment&&window.opener.previewArchivedAdvancePayment(${JSON.stringify(payment.docId)},'A6')` : `window.opener&&window.opener.previewLastAdvancePaymentReceipt&&window.opener.previewLastAdvancePaymentReceipt('A6')`;
       return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إيصال استلام نقدية - دفعة مقدمة ${e(payment.id)}</title><style>
-      @page{size:${paper === 'A6' ? '105mm 148mm' : paper === 'A5' ? '148mm 210mm' : '210mm 297mm'};margin:${paper === 'A6' ? '3mm' : paper === 'A5' ? '4mm' : '7mm'}}*{box-sizing:border-box}html,body{width:100%;min-height:0;margin:0;background:#fff;color:#10243a;font-family:Tahoma,Arial,sans-serif;direction:rtl}.receipt{width:100%;min-height:${paper === 'A6' ? '140mm' : (paper === 'A5' ? '202mm' : '283mm')};border:2px solid #173b67;border-radius:14px;padding:${paper === 'A6' ? '4mm' : '9mm'};position:relative;overflow:hidden;background:linear-gradient(135deg,#fff 65%,#f3f6fb)}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #f28c28;padding-bottom:7mm}.brand{font-size:${paper === 'A6' ? '15px' : '25px'};font-weight:900;color:#173b67}.brand small{display:block;font-size:11px;color:#e87919;margin-top:4px}.center{text-align:center}.center h1{font-size:${paper === 'A6' ? '17px' : '27px'};margin:0;color:#173b67}.center p{margin:5px 0 0;color:#52647b;font-weight:bold}.tag{background:#173b67;color:#fff;border-radius:8px;padding:${paper === 'A6' ? '5px 10px' : '10px 22px'};font-weight:bold;font-size:${paper === 'A6' ? '13px' : '20px'};margin:7mm auto;width:max-content}.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:5mm 0}.meta div,.field{border:1px solid #b9c9dc;border-radius:8px;padding:10px;background:#fff}.meta b,.field b{display:block;color:#63758a;font-size:${paper === 'A6' ? '9px' : '12px'};margin-bottom:5px}.meta strong,.field strong{font-size:${paper === 'A6' ? '11px' : '16px'}}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.payment{margin-top:7mm;border:2px solid #f28c28;border-radius:10px;overflow:hidden}.payment h3{margin:0;background:#173b67;color:#fff;padding:10px 14px}.payment .amount{background:#fff4e8;color:#173b67;font-size:${paper === 'A6' ? '18px' : '27px'};font-weight:900;padding:14px;text-align:center}.bottom{display:flex;justify-content:space-between;align-items:end;margin-top:${paper === 'A6' ? '3mm' : '9mm'};border-top:1px solid #ccd6e2;padding-top:7mm}.thanks{font-size:${paper === 'A6' ? '14px' : '22px'};font-weight:900;color:#173b67}.stamp{border:2px solid #64748b;color:transparent;border-radius:50%;width:${paper === 'A6' ? '54px' : '105px'};height:${paper === 'A6' ? '54px' : '105px'};display:block;flex:0 0 auto;background:transparent;transform:none}.foot{position:absolute;bottom:0;left:0;right:0;background:#102b4d;color:#fff;padding:9px 15px;text-align:center;font-size:12px}@media screen{body{width:${paper==='A6'?'99mm':paper==='A5'?'140mm':'196mm'};margin:12px auto;padding:0!important}.receipt{width:100%;min-height:${paper==='A6'?'140mm':paper==='A5'?'202mm':'283mm'};margin:0 auto!important}}@media print{html,body{width:auto!important;height:auto!important;margin:0!important;padding:0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.receipt{width:100%!important;min-height:${paper === 'A6' ? '140mm' : (paper === 'A5' ? '202mm' : '283mm')}!important;margin:0!important;box-shadow:none!important;page-break-inside:avoid}}
-      </style></head><body><main class="receipt"><header class="top"><div class="brand">AUTO NON <small>CAR SERVICE CENTER • خدمة أفضل لسيارتك</small></div><div class="center"><h1>مركز أوتو نون</h1><p>صيانة - تشخيص - قطع غيار</p></div><div style="font-size:28px;color:#f28c28">⚙</div></header><div style="display:flex;justify-content:space-between;align-items:center;gap:${paper === 'A6' ? '5px' : '12px'};margin-top:${paper === 'A6' ? '2mm' : '5mm'}"><div class="tag" style="margin:0">إيصال استلام نقدية - دفعة مقدمة</div><div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div id="customerQr" title="QR يحتوي على بيانات العميل والإيصال" style="width:${paper === 'A6' ? '88px' : '120px'};height:${paper === 'A6' ? '88px' : '120px'};background:#fff;padding:4px;border:1px solid #64748b;border-radius:6px"></div><small style="font-size:${paper === 'A6' ? '8px' : '11px'};font-weight:bold;color:#173b67">QR بيانات العميل</small></div></div><section class="meta"><div><b>رقم الإيصال</b><strong>${e(payment.id)}</strong></div><div><b>التاريخ</b><strong>${e(dateText)}</strong></div><div><b>الوقت</b><strong>${e(timeText)}</strong></div></section><section class="grid"><div class="field"><b>اسم العميل</b><strong>${e(payment.clientName||'---')}</strong></div><div class="field"><b>رقم التليفون</b><strong>${e(payment.clientPhone||'---')}</strong></div><div class="field"><b>السيارة</b><strong>${e(payment.carInfo||'---')}</strong></div><div class="field"><b>رقم اللوحة</b><strong>${e(payment.carPlate||'---')}</strong></div><div class="field"><b>طريقة الدفع</b><strong>${e(payment.method||'---')}</strong></div><div class="field"><b>الخزينة المستلمة</b><strong>${e(payment.treasuryName||'---')}</strong></div></section><section class="payment"><h3>بيان الدفعة المقدمة</h3><div class="amount">${amount} جنيه مصري</div></section><div class="field" style="margin-top:7mm"><b>المبلغ بالحروف / ملاحظات</b><strong>${e(amountWords)}${payment.notes?' — '+e(payment.notes):''}</strong></div><section class="bottom"><div class="stamp" aria-label="مكان الختم فارغ"></div><div class="thanks">شكراً لثقتكم بنا<br><small style="font-size:13px">نتمنى لكم رحلة آمنة</small></div><div style="text-align:left;font-weight:bold">توقيع المستلم<br><br>........................</div></section><footer class="foot">مركز أوتو نون لصيانة السيارات　 |　 تليفون المركز: 01556004991　 |　 إيصال دفعة مقدمة</footer></main><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>window.addEventListener('load',function(){var q=document.getElementById('customerQr');if(window.QRCode&&q){var data={center:'مركز أوتو نون',centerPhone:'01556004991',receipt:${JSON.stringify(payment.id)},client:${JSON.stringify(payment.clientName||'')},clientPhone:${JSON.stringify(payment.clientPhone||'')},car:${JSON.stringify(payment.carInfo||'')},plate:${JSON.stringify(payment.carPlate||'')},amount:${Number(payment.amount)||0},date:${JSON.stringify(payment.dateStr||'')}};new QRCode(q,{text:'https://www.facebook.com/cars.center45?rdid=PaUP6l0HO0ap4p96&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1KHheyDG4f%2F#',width:${paper === 'A6' ? '80' : '110'},height:${paper === 'A6' ? '80' : '110'},correctLevel:QRCode.CorrectLevel.M});}});<\/script>
+      *{box-sizing:border-box}html,body{width:100%;min-height:0;margin:0;background:#fff;color:#10243a;font-family:Tahoma,Arial,sans-serif;direction:rtl}.receipt{width:100%;min-height:${paper === 'A6' ? '140mm' : (paper === 'A5' ? '202mm' : '283mm')};border:2px solid #173b67;border-radius:14px;padding:${paper === 'A6' ? '4mm' : '9mm'};position:relative;overflow:hidden;background:linear-gradient(135deg,#fff 65%,#f3f6fb)}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #f28c28;padding-bottom:7mm}.brand{font-size:${paper === 'A6' ? '15px' : '25px'};font-weight:900;color:#173b67}.brand small{display:block;font-size:11px;color:#e87919;margin-top:4px}.center{text-align:center}.center h1{font-size:${paper === 'A6' ? '17px' : '27px'};margin:0;color:#173b67}.center p{margin:5px 0 0;color:#52647b;font-weight:bold}.tag{background:#173b67;color:#fff;border-radius:8px;padding:${paper === 'A6' ? '5px 10px' : '10px 22px'};font-weight:bold;font-size:${paper === 'A6' ? '13px' : '20px'};margin:7mm auto;width:max-content}.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:5mm 0}.meta div,.field{border:1px solid #b9c9dc;border-radius:8px;padding:10px;background:#fff}.meta b,.field b{display:block;color:#63758a;font-size:${paper === 'A6' ? '9px' : '12px'};margin-bottom:5px}.meta strong,.field strong{font-size:${paper === 'A6' ? '11px' : '16px'}}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.payment{margin-top:7mm;border:2px solid #f28c28;border-radius:10px;overflow:hidden}.payment h3{margin:0;background:#173b67;color:#fff;padding:10px 14px}.payment .amount{background:#fff4e8;color:#173b67;font-size:${paper === 'A6' ? '18px' : '27px'};font-weight:900;padding:14px;text-align:center}.bottom{display:flex;justify-content:space-between;align-items:end;margin-top:${paper === 'A6' ? '3mm' : '9mm'};border-top:1px solid #ccd6e2;padding-top:7mm}.thanks{font-size:${paper === 'A6' ? '14px' : '22px'};font-weight:900;color:#173b67}.stamp{border:2px solid #64748b;color:transparent;border-radius:50%;width:${paper === 'A6' ? '54px' : '105px'};height:${paper === 'A6' ? '54px' : '105px'};display:block;flex:0 0 auto;background:transparent;transform:none}.foot{position:absolute;bottom:0;left:0;right:0;background:#102b4d;color:#fff;padding:9px 15px;text-align:center;font-size:12px}</style></head><body><main class="receipt"><header class="top"><div class="brand">AUTO NON <small>CAR SERVICE CENTER • خدمة أفضل لسيارتك</small></div><div class="center"><h1>مركز أوتو نون</h1><p>صيانة - تشخيص - قطع غيار</p></div><div style="font-size:28px;color:#f28c28">⚙</div></header><div style="display:flex;justify-content:space-between;align-items:center;gap:${paper === 'A6' ? '5px' : '12px'};margin-top:${paper === 'A6' ? '2mm' : '5mm'}"><div class="tag" style="margin:0">إيصال استلام نقدية - دفعة مقدمة</div><div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div id="customerQr" title="QR يحتوي على بيانات العميل والإيصال" style="width:${paper === 'A6' ? '88px' : '120px'};height:${paper === 'A6' ? '88px' : '120px'};background:#fff;padding:4px;border:1px solid #64748b;border-radius:6px"></div><small style="font-size:${paper === 'A6' ? '8px' : '11px'};font-weight:bold;color:#173b67">QR بيانات العميل</small></div></div><section class="meta"><div><b>رقم الإيصال</b><strong>${e(payment.id)}</strong></div><div><b>التاريخ</b><strong>${e(dateText)}</strong></div><div><b>الوقت</b><strong>${e(timeText)}</strong></div></section><section class="grid"><div class="field"><b>اسم العميل</b><strong>${e(payment.clientName||'---')}</strong></div><div class="field"><b>رقم التليفون</b><strong>${e(payment.clientPhone||'---')}</strong></div><div class="field"><b>السيارة</b><strong>${e(payment.carInfo||'---')}</strong></div><div class="field"><b>رقم اللوحة</b><strong>${e(payment.carPlate||'---')}</strong></div><div class="field"><b>طريقة الدفع</b><strong>${e(payment.method||'---')}</strong></div><div class="field"><b>الخزينة المستلمة</b><strong>${e(payment.treasuryName||'---')}</strong></div></section><section class="payment"><h3>بيان الدفعة المقدمة</h3><div class="amount">${amount} جنيه مصري</div></section><div class="field" style="margin-top:7mm"><b>المبلغ بالحروف / ملاحظات</b><strong>${e(amountWords)}${payment.notes?' — '+e(payment.notes):''}</strong></div><section class="bottom"><div class="stamp" aria-label="مكان الختم فارغ"></div><div class="thanks">شكراً لثقتكم بنا<br><small style="font-size:13px">نتمنى لكم رحلة آمنة</small></div><div style="text-align:left;font-weight:bold">توقيع المستلم<br><br>........................</div></section><footer class="foot">مركز أوتو نون لصيانة السيارات　 |　 تليفون المركز: 01556004991　 |　 إيصال دفعة مقدمة</footer></main><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>window.addEventListener('load',function(){var q=document.getElementById('customerQr');if(window.QRCode&&q){var data={center:'مركز أوتو نون',centerPhone:'01556004991',receipt:${JSON.stringify(payment.id)},client:${JSON.stringify(payment.clientName||'')},clientPhone:${JSON.stringify(payment.clientPhone||'')},car:${JSON.stringify(payment.carInfo||'')},plate:${JSON.stringify(payment.carPlate||'')},amount:${Number(payment.amount)||0},date:${JSON.stringify(payment.dateStr||'')}};new QRCode(q,{text:'https://www.facebook.com/cars.center45?rdid=PaUP6l0HO0ap4p96&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1KHheyDG4f%2F#',width:${paper === 'A6' ? '80' : '110'},height:${paper === 'A6' ? '80' : '110'},correctLevel:QRCode.CorrectLevel.M});}});<\/script>
 
 
 </body></html>`;
     }
-    async function previewAdvancePaymentReceipt(payment,paper='A4'){
-      if(!payment)return;
-      const w=window.open('','_blank');if(!w){await window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة لمعاينة الإيصال.');return;}
-      const resizeA5Action = payment.docId ? `window.opener&&window.opener.previewArchivedAdvancePayment&&window.opener.previewArchivedAdvancePayment(${JSON.stringify(payment.docId)},'A5')` : `window.opener&&window.opener.previewLastAdvancePaymentReceipt&&window.opener.previewLastAdvancePaymentReceipt('A5')`;
-      const resizeA6Action = payment.docId ? `window.opener&&window.opener.previewArchivedAdvancePayment&&window.opener.previewArchivedAdvancePayment(${JSON.stringify(payment.docId)},'A6')` : `window.opener&&window.opener.previewLastAdvancePaymentReceipt&&window.opener.previewLastAdvancePaymentReceipt('A6')`;
-      const selectedPaper=String(paper||'A4').toUpperCase();
-      const scale=selectedPaper==='A6'?0.5:selectedPaper==='A5'?0.707:1;
-      const pageWidth=selectedPaper==='A6'?'105mm':selectedPaper==='A5'?'148mm':'210mm';
-      const pageHeight=selectedPaper==='A6'?'148mm':selectedPaper==='A5'?'210mm':'297mm';
-      // Keep one consistent A4 receipt design and scale it from the RTL right edge to prevent clipping.
-      let html=buildAdvancePaymentReceiptHtml(payment,'A4');
-      const baseWidth='196mm';
-      html=html.replace('</head>',`<style>
-      @page{size:${pageWidth} ${pageHeight};margin:${selectedPaper==='A6'?'3mm':selectedPaper==='A5'?'4mm':'7mm'}}
-      html,body{box-sizing:border-box;direction:rtl;background:#eef2f7!important;margin:0!important;padding:0!important;overflow:visible!important}
-      .preview-toolbar{position:relative;z-index:9999;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px;background:#173753;margin:0 0 12px;width:100%;box-sizing:border-box}
-      .preview-toolbar button{border:0;border-radius:7px;padding:9px 14px;font-weight:900;cursor:pointer}.preview-print{background:#f28c28;color:#fff}.preview-close{background:#fff;color:#173753}
-      .receipt{position:relative;display:block;box-sizing:border-box;width:${baseWidth}!important;min-width:${baseWidth}!important;max-width:none!important;min-height:283mm!important;height:283mm!important;zoom:${scale}!important;transform:none!important;transform-origin:top right!important;margin:0 auto!important;left:auto!important;right:auto!important;box-shadow:0 5px 24px #0002!important;background:#fff;overflow:hidden}
-      @media screen{body{width:${pageWidth}!important;min-height:${pageHeight}!important;margin:12px auto!important;padding:0!important}.receipt{margin-right:auto!important;margin-left:auto!important}}
-      @media print{html,body{width:auto!important;min-height:0!important;height:auto!important;background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}.preview-toolbar{display:none!important}.receipt{width:${baseWidth}!important;min-width:${baseWidth}!important;height:283mm!important;min-height:283mm!important;zoom:${scale}!important;transform:none!important;transform-origin:top right!important;margin:0 auto!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}}
-      </style></head>`)
-        .replace('<body>',`<body><div class="preview-toolbar"><button class="preview-print" onclick="window.focus();window.print()">طباعة المقاس الحالي</button><button class="preview-size" onclick="${resizeA5Action}">A5 · 148×210 مم</button><button class="preview-size" onclick="${resizeA6Action}">A6 · 105×148 مم</button><button class="preview-close" onclick="window.close()">إغلاق المعاينة</button></div>` )
-       .replace(/<script>window.onload=\(\)=>window.print\(\)<\/script>/,'');
-      w.document.open();w.document.write(html);w.document.close();
+    async function previewAdvancePaymentReceipt(payment,paper='A4',targetWindow=null){
+      if(!payment){await window.__hesabatAlert('سجل الدفعة المقدمة أولاً لمعاينة الإيصال.');return;}
+      return window.showHesabatSizedReceiptPreview(buildAdvancePaymentReceiptHtml(payment,'A4'),paper,targetWindow);
     }
     function previewLastAdvancePaymentReceipt(paper='A4'){previewAdvancePaymentReceipt(lastAdvancePaymentReceipt,paper);}
     function printLastAdvancePaymentReceipt(paper='A4'){previewLastAdvancePaymentReceipt(paper);}
@@ -6466,16 +6496,11 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
         lastAdvancePaymentReceipt = payment;
         document.getElementById('advancePaymentWhatsAppBtn').style.display='inline-flex';
         document.getElementById('advancePaymentPrintOtherBtn').style.display='inline-flex';
-        document.getElementById('advancePaymentPrintA5Btn').style.display='inline-flex';
-        document.getElementById('advancePaymentPrintA6Btn').style.display='inline-flex';
         statusBox.textContent = `تم تسجيل الدفعة بنجاح: ${advancePaymentMoney(amount)} جنيه، وتم إضافتها إلى رصيد العميل${addToTreasury?' والخزينة':''}.`;
         if(receiptWindow && !receiptWindow.closed){
-          receiptWindow.document.open();
-          receiptWindow.document.write(buildAdvancePaymentReceiptHtml(payment,'A6'));
-          receiptWindow.document.close();
-          setTimeout(()=>{receiptWindow.focus();receiptWindow.print();},700);
+          await previewAdvancePaymentReceipt(payment,'A4',receiptWindow);
         } else {
-          await window.__hesabatAlert('تم حفظ الدفعة بنجاح، لكن المتصفح منع نافذة الطباعة. استخدم زر طباعة A6.');
+          await window.__hesabatAlert('تم حفظ الدفعة بنجاح، لكن المتصفح منع نافذة المعاينة. استخدم زر معاينة الإيصال.');
         }
         const waUrl = buildAdvancePaymentWhatsAppUrl(payment);
         if (whatsappWindow && !whatsappWindow.closed && waUrl) whatsappWindow.location.href = waUrl;
@@ -6944,7 +6969,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    const rows=g.invoices.map((x,i)=>`<tr><td>${safe(window.cashierDate(x))}</td><td>${safe(x.invoiceSerial||x.invoiceNumber||x.serialNumber||x.id||'—')}</td><td>${safe(x.customerName||x.clientName||x.customer||'—')}</td><td>${window.cashierMoney(x._cashierTotal)}</td><td>${window.cashierMoney(x._cashierPaid)}</td><td>${window.cashierMoney(x._cashierRemaining)}</td><td><button class="btn-action btn-blue" onclick="openCashierInvoiceDetails(${index},${i})">كل التفاصيل</button></td></tr>`).join('');
    const expenseRows=g.expenses.map(x=>`<tr><td>${safe(window.cashierDate(x))}</td><td>${safe(x.title||x.name||x.description||x.reason||'مصروف')}</td><td>${window.cashierMoney(x.amount??x.value??x.expenseAmount)}</td></tr>`).join('');
    const settlementRows=(g.settlements||[]).map(r=>`<tr><td>${safe(window.cashierDate(r))}</td><td style="overflow-wrap:anywhere">${safe(r.id||'—')}</td><td>${safe(r.employeeUsername||'—')}</td><td>${settlementLabel(r.expected)}</td><td>${settlementLabel(r.received)}</td><td>${settlementLabel(r.gross)}</td><td>${settlementLabel(r.paid)}</td><td>${settlementLabel(r.remaining)}</td><td>${safe(r.issue||'—')}</td></tr>`).join('');
-   box.style.display='block';box.dataset.cashier=g.name;
+   box.style.display='block';box.dataset.cashier=g.name;box.dataset.shiftId=g.shiftId;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h4 style="margin:0">كشف حساب الكاشير: ${safe(g.name)}</h4><button class="btn-action btn-danger" onclick="this.closest('#apCashierDetails').style.display='none'">إغلاق التفاصيل</button></div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0">
    ${[['إجمالي الفاتورة + دائن العميل',g.invoiceGross],['مدين العميل',g.debt],['الإجمالي بعد مدين العميل',g.afterDebt],['إجمالي التحصيلات',g.sales],['المدفوع',g.paid],['النقدي',g.cash],['مدين العميل المتبقي',g.remaining],['دائن العميل',g.advance],['تحصيلات مدين',g.collections],['تحصيل غير محدد الطريقة',g.unknown],['المصروفات',g.expensesTotal],['عدد الفواتير',g.count],['إجمالي الربح',g.profit],['النقدي المطلوب بالتسوية',g.settlementExpected],['النقدي المستلم بالتسوية',g.settlementReceived],['العجز المثبت بالتسوية',g.deficitGross],['المسدد من العجز',g.deficitPaid],['العجز المتبقي',g.deficitRemaining],['المطلوب توريده حسب الحركات',g.requiredRemit],['إجمالي المرحّل عند التقفيل',g.delivered]].map(([k,v])=>`<div class="card-box"><b>${k}</b><div>${v==null?'—':typeof v==='number'&&k==='عدد الفواتير'?v:window.cashierMoney(v)}</div></div>`).join('')}</div>
@@ -6952,9 +6977,9 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    <h4>فواتير الكاشير المرتبطة بحسابات العملاء</h4><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:850px"><tr><th>التاريخ</th><th>رقم الفاتورة</th><th>العميل</th><th>إجمالي الفاتورة</th><th>المدفوع</th><th>مدين العميل</th><th>التفاصيل</th></tr>${rows||'<tr><td colspan="7">لا توجد فواتير</td></tr>'}</table></div><div id="cashierInvoiceDetail_${index}"></div>
    <h4>مصروفات الكاشير</h4><div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><tr><th>التاريخ</th><th>بند المصروف</th><th>المبلغ</th></tr>${expenseRows||'<tr><td colspan="3">لا توجد مصروفات مسجلة لهذا الكاشير</td></tr>'}</table></div>`;
  };
- const cashierSources=['invoices_archive','expenses','client_accounts','client_collection_receipts','client_advance_payments','cashier_custody','cash_shift_transfers','treasury_transactions'];
+ const cashierSources=['invoices_archive','expenses','client_accounts','client_collection_receipts','client_advance_payments','cashier_custody','cash_shift_transfers','treasury_transactions','employee_shifts'];
  const cashierData={},cashierErrors=new Set();
- let cashierRefreshId=0,settlementReportData={receipts:null,credits:null,loading:true};
+ let cashierRefreshId=0,cashierShiftRevision=0,settlementReportData={receipts:null,credits:null,loading:true};
  const settlementName=x=>String(x.employeeName||x.cashier||x.cashierName||x.employeeUsername||'').trim();
  const settlementUser=x=>String(x.employeeUsername||'').trim().toLowerCase();
  const settlementMoney=v=>{
@@ -6977,7 +7002,7 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    }
    function add(name,source,expected,received,gross,paid,remaining,issue){
      if(!name){warnings++;return;}
-     const g=get(name);
+     const g=get(name,source);if(!g)return;
      const date=source.createdAt??source.dateStr??source.date??source.timestamp;
      g.settlements.push({id:source.settlementId||source.id||'',employeeUsername:source.employeeUsername||'',createdAt:date,expected:expected==null?null:expected/100,received:received==null?null:received/100,gross:gross==null?null:gross/100,paid:paid==null?null:paid/100,remaining:remaining==null?null:remaining/100,issue:issue||''});
      if(issue){warnings++;g.settlementIssues++;}
@@ -7018,29 +7043,63 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    settlementReportData={credits:Array.isArray(credits)?credits:null,receipts:Array.isArray(receipts)?receipts:null,loading};
    renderCashierAccounts();
  };
+ // محاسبة الكاشير تعرض الشيفتات المفتوحة التي بدأت اليوم فقط.
+ const cashierShiftDate=v=>{
+   if(v?.toDate)v=v.toDate();else if(v&&typeof v==='object')v=(v.seconds??v._seconds??NaN)*1000;
+   if(v==null||v==='')return new Date(NaN);
+   return new Date(v);
+ };
+ const cashierShiftDay=v=>{const d=cashierShiftDate(v);return Number.isFinite(+d)?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'';};
+ const cashierShiftIdentity=v=>String(v??'').trim().toLowerCase();
+ function cashierTodayOpenShifts(rows,day){
+   return rows.filter(s=>s.id&&s.status==='open'&&!s.endAt&&!s.closedAt&&
+     !['manager','admin','administrator','مدير','مدير النظام','viewer','مشاهد','مشاهد فقط','view'].includes(cashierShiftIdentity(s.employeeRole))&&
+     cashierShiftDay(s.startAt??s.startTimestamp??s.createdAt)===day);
+ }
+ function cashierRecordShift(x,shifts,day){
+   const sid=String(x.shiftId||'').trim();
+   if(sid)return shifts.find(s=>String(s.id)===sid)||null;
+   // السجلات القديمة بدون معرف شيفت: لا تُنسب إلا بتطابق خزينة الشيفت أو صاحب الحركة ووقت بدايته بشكل فريد.
+   const treasury=String(x.treasuryId||'').trim();
+   if(treasury.startsWith('shift_cashbox_'))return shifts.find(s=>String(s.treasuryId||'shift_cashbox_'+s.id)===treasury)||null;
+   const when=x.dateStr??x.date??x.createdAt??x.timestamp;
+   const ts=+cashierShiftDate(when);
+   if(cashierShiftDay(when)!==day||!Number.isFinite(ts))return null;
+   const user=cashierShiftIdentity(x.employeeUsername||x.cashierUsername||x.username);
+   const raw=x.employeeName||x.cashierName||x.cashier||x.sellerName||x.salesPerson||x.createdBy||x.userName||x.accountantName||x.receivedBy;
+   const who=cashierShiftIdentity(raw&&typeof raw==='object'?(raw.name||raw.username||raw.email):raw);
+   const matches=shifts.filter(s=>ts>=+cashierShiftDate(s.startAt??s.startTimestamp??s.createdAt)&&
+     (user&&s.employeeUsername?user===cashierShiftIdentity(s.employeeUsername):!!who&&[s.employeeName,s.employeeUsername].some(v=>cashierShiftIdentity(v)===who)));
+   return matches.length===1?matches[0]:null;
+ }
+ let cashierRenderedDay='';
  function renderCashierAccounts(){
    const report=$('apSellerResults'),details=$('apCashierDetails');if(!report||!details)return;
-   if(!cashierSources.slice(0,3).every(name=>Array.isArray(cashierData[name]))||cashierSources.slice(0,3).some(name=>cashierErrors.has(name))){
-     report.textContent=cashierErrors.size?'تعذر تحميل بيانات محاسبة الكاشير. أعد الحساب بعد التحقق من الاتصال.':'جاري تحميل الفواتير وأرصدة العملاء...';details.style.display='none';return;
+   const currentDay=today();cashierRenderedDay=currentDay;
+   const dayLabel=$('apCashierCurrentDay');if(dayLabel)dayLabel.textContent=currentDay;
+   const requiredSources=[...cashierSources.slice(0,3),'employee_shifts'];
+   if(!requiredSources.every(name=>Array.isArray(cashierData[name]))||requiredSources.some(name=>cashierErrors.has(name))){
+     window.accountsProfitCashierGroups=[];report.textContent=requiredSources.some(name=>cashierErrors.has(name))?'تعذر تحميل بيانات محاسبة الكاشير أو حالة الشيفتات. أعد الحساب بعد التحقق من الاتصال.':'جاري تحميل الشيفتات المفتوحة والفواتير وأرصدة العملاء...';details.style.display='none';return;
    }
-   const chosen=details.style.display!=='none'?details.dataset.cashier:null;
+   const chosen=details.style.display!=='none'?details.dataset.shiftId:null;
    const chosenInvoice=details.querySelector('[data-invoice-id]')?.dataset.invoiceId;
-   const from=$('apSellerFrom')?.value||'',to=$('apSellerTo')?.value||'',inv=cashierData.invoices_archive,expenses=cashierData.expenses,groups=Object.create(null);
-   if(from&&to&&from>to){report.textContent='تاريخ البداية يجب أن يكون قبل تاريخ النهاية.';details.style.display='none';return;}
+   const inv=cashierData.invoices_archive,expenses=cashierData.expenses,groups=Object.create(null);
+   const shifts=cashierTodayOpenShifts(cashierData.employee_shifts,currentDay);
+   const shiftFor=x=>cashierRecordShift(x,shifts,currentDay);
+   const inRange=x=>!!shiftFor(x);
    const balances=reconcileCashierBalances(inv,cashierData.client_accounts,cashierErrors.has('client_collection_receipts')?[]:(cashierData.client_collection_receipts||[]));
-   const day=x=>{let v=x.dateStr??x.date??x.createdAt??x.timestamp??'';if(v&&typeof v==='object'){if(typeof v.toDate==='function')v=v.toDate();else if(v.seconds)v=new Date(v.seconds*1000);else if(v._seconds)v=new Date(v._seconds*1000);}const d=new Date(v);return Number.isNaN(d.getTime())?String(v).slice(0,10):`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-   const inRange=x=>{const d=day(x);return(!from||d>=from)&&(!to||d<=to);};
-   const cashier=x=>{let v=x.cashierName||x.cashier||x.cashierUsername||x.sellerName||x.salesPerson||x.employeeName||x.createdBy||x.userName||x.username||x.accountantName||x.receivedBy||'غير محدد';if(v&&typeof v==='object')v=v.name||v.username||v.email||'غير محدد';return String(v||'غير محدد').trim();};
-   const get=who=>groups[who]||(groups[who]={name:who,count:0,sales:0,invoiceGross:0,debt:0,afterDebt:0,cash:0,transfers:0,paid:0,advance:0,collections:0,unknown:0,expensesTotal:0,supplierPayments:0,custody:0,delivered:0,deficit:null,remaining:0,profit:0,invoices:[],invoicesRaw:[],expenses:[],settlements:[],settlementIssues:0});
+   const group=s=>groups[s.id]||(groups[s.id]={shiftId:s.id,name:s.employeeName||s.employeeUsername||'غير محدد',startAt:s.startAt??s.startTimestamp??s.createdAt,count:0,sales:0,invoiceGross:0,debt:0,afterDebt:0,cash:0,transfers:0,paid:0,advance:0,collections:0,unknown:0,expensesTotal:0,supplierPayments:0,custody:0,delivered:0,deficit:null,remaining:0,profit:0,invoices:[],invoicesRaw:[],expenses:[],settlements:[],settlementIssues:0});
+   shifts.forEach(group);
+   const get=(who,x)=>{const s=shiftFor(x);return s?group(s):null;};
    inv.filter(inRange).forEach(raw=>{
      const b=balances.get(raw),x={...raw,_cashierPaid:b.paid,_cashierRemaining:b.remaining,_cashierCollections:b.collections,_cashierUnknown:b.unknown};
-     const d=window.cashierInvoiceBreakdown(x),who=cashier(x),z=get(who);x._cashierTotal=d.total;
+     const d=window.cashierInvoiceBreakdown(x),z=get(null,x);x._cashierTotal=d.total;
      z.count++;z.invoiceGross+=d.total+d.advance;z.debt+=d.remaining;z.afterDebt+=Math.max(0,d.total-d.remaining)+d.advance;z.cash+=b.baseCash??b.cash;const payMethod=String(x.paymentMethod||x.paymentType||x.method||'');const transferPart=n(x.transferAmount??x.bankTransferAmount??x.instapayAmount??x.paymentBreakdown?.transfer??x.paymentBreakdown?.instapay??((/تحويل|انستا|transfer/i.test(payMethod)&&!(/نقدي.*تحويل|cash.*transfer/i.test(payMethod)))?Math.max(0,d.paid-d.advance):0));z.transfers+=transferPart;z.paid+=d.paid;z.advance+=d.advance;z.remaining+=d.remaining;z.collections+=b.collections;z.unknown+=b.unknown;z.profit+=d.profit;z.invoices.push(x);z.invoicesRaw.push(x);
    });
-   expenses.filter(inRange).forEach(x=>{const z=get(cashier(x)),amount=n(x.amount??x.value??x.expenseAmount);z.expensesTotal+=amount;z.expenses.push(x);});
-   (cashierData.treasury_transactions||[]).filter(inRange).forEach(x=>{if(x.ledgerType==='cashier_deficit_repayment')return;if(/سداد مورد/.test(String(x.type||x.notes||'')))get(cashier(x)).supplierPayments+=n(x.amount??x.expenseAmount);});
-   (cashierData.cashier_custody||[]).filter(inRange).forEach(x=>get(cashier(x)).custody+=(x.eventType==='handover'?1:-1)*n(x.amount));
-   (cashierData.cash_shift_transfers||[]).filter(inRange).forEach(x=>get(cashier(x)).delivered+=n(x.amount));
+   expenses.filter(inRange).forEach(x=>{const z=get(null,x),amount=n(x.amount??x.value??x.expenseAmount);z.expensesTotal+=amount;z.expenses.push(x);});
+   (cashierData.treasury_transactions||[]).filter(inRange).forEach(x=>{if(x.ledgerType==='cashier_deficit_repayment')return;if(/سداد مورد/.test(String(x.type||x.notes||'')))get(null,x).supplierPayments+=n(x.amount??x.expenseAmount);});
+   (cashierData.cashier_custody||[]).filter(inRange).forEach(x=>get(null,x).custody+=(x.eventType==='handover'?1:-1)*n(x.amount));
+   (cashierData.cash_shift_transfers||[]).filter(inRange).forEach(x=>get(null,x).delivered+=n(x.amount));
    const state=appendConfirmedSettlements(get,inRange);
    const list=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
    const totalField=(arr,key,ready,empty=null)=>!ready?null:arr.length?(arr.every(r=>r[key]!=null)?moneyRound(arr.reduce((a,r)=>a+r[key],0)):null):empty;
@@ -7055,21 +7114,21 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
      v.deficit=v.deficitRemaining;
    });
    window.accountsProfitCashierGroups=list;
-   $('apSellerResults').innerHTML=list.length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:1350px"><thead><tr><th>الكاشير</th><th style="background:#dbeafe">إجمالي الفاتورة + دائن العميل</th><th style="background:#fef3c7">مدين العميل</th><th style="background:#dcfce7">الإجمالي بعد مدين العميل</th><th>النقدي</th><th>التحويلات</th><th>دائن العميل</th><th>تحصيلات مدين</th><th>العُهدة</th><th>تسديد مورد</th><th>النقدي المطلوب بالتسوية</th><th>النقدي المستلم بالتسوية</th><th style="background:#fee2e2">العجز المثبت بالتسوية</th><th>المسدد من العجز</th><th style="background:#fee2e2">العجز المتبقي</th></tr></thead><tbody>${list.map((v,i)=>`<tr><td><button type="button" class="btn-action btn-blue" onclick="openCashierDetails(${i})">${safe(v.name)}</button></td><td style="background:#eff6ff;font-weight:800;color:#1d4ed8">${f(v.invoiceGross)}</td><td style="background:#fef3c7;font-weight:800">${f(v.debt)}</td><td style="background:#dcfce7;font-weight:800">${f(v.afterDebt)}</td><td>${f(v.cash)}</td><td>${f(v.transfers)}</td><td>${f(v.advance)}</td><td>${f(v.collections)}</td><td>${f(v.custody)}</td><td>${f(v.supplierPayments)}</td><td>${settlementLabel(v.settlementExpected)}</td><td>${settlementLabel(v.settlementReceived)}</td><td style="background:#fef2f2;color:#b91c1c;font-weight:800">${settlementLabel(v.deficitGross)}</td><td>${settlementLabel(v.deficitPaid)}</td><td style="background:#fef2f2;color:#b91c1c;font-weight:800">${settlementLabel(v.deficitRemaining)}${v.settlementIssues?'<small style="display:block;color:#92400e">راجع تفاصيل التسوية</small>':''}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px;color:#64748b"></p>`:'<div style="padding:12px;text-align:center">لا توجد حركات مسجلة في الفترة المحددة.</div>';
+   $('apSellerResults').innerHTML=list.length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:1350px"><thead><tr><th>الكاشير</th><th style="background:#dbeafe">إجمالي الفاتورة + دائن العميل</th><th style="background:#fef3c7">مدين العميل</th><th style="background:#dcfce7">الإجمالي بعد مدين العميل</th><th>النقدي</th><th>التحويلات</th><th>دائن العميل</th><th>تحصيلات مدين</th><th>العُهدة</th><th>تسديد مورد</th><th>النقدي المطلوب بالتسوية</th><th>النقدي المستلم بالتسوية</th><th style="background:#fee2e2">العجز المثبت بالتسوية</th><th>المسدد من العجز</th><th style="background:#fee2e2">العجز المتبقي</th></tr></thead><tbody>${list.map((v,i)=>`<tr><td><button type="button" class="btn-action btn-blue" onclick="openCashierDetails(${i})">${safe(v.name)}</button><small style="display:block;color:#475569">بداية الشيفت: ${safe(window.cashierDate({date:v.startAt}))}</small></td><td style="background:#eff6ff;font-weight:800;color:#1d4ed8">${f(v.invoiceGross)}</td><td style="background:#fef3c7;font-weight:800">${f(v.debt)}</td><td style="background:#dcfce7;font-weight:800">${f(v.afterDebt)}</td><td>${f(v.cash)}</td><td>${f(v.transfers)}</td><td>${f(v.advance)}</td><td>${f(v.collections)}</td><td>${f(v.custody)}</td><td>${f(v.supplierPayments)}</td><td>${settlementLabel(v.settlementExpected)}</td><td>${settlementLabel(v.settlementReceived)}</td><td style="background:#fef2f2;color:#b91c1c;font-weight:800">${settlementLabel(v.deficitGross)}</td><td>${settlementLabel(v.deficitPaid)}</td><td style="background:#fef2f2;color:#b91c1c;font-weight:800">${settlementLabel(v.deficitRemaining)}${v.settlementIssues?'<small style="display:block;color:#92400e">راجع تفاصيل التسوية</small>':''}</td></tr>`).join('')}</tbody></table></div><p style="font-size:12px;color:#64748b"></p>`:'<div style="padding:12px;text-align:center">لا توجد شيفتات كاشير مفتوحة بدأت اليوم.</div>';
    if(!state.receiptsReady||!state.creditsReady)report.insertAdjacentHTML('beforeend','<p style="color:#b45309">'+(settlementReportData.loading?'جاري تحميل التسويات وسجلات العجز المعتمد...':'تعذر تحميل بعض سجلات التسويات أو العجز؛ تظهر القيم غير المتاحة بعلامة — وليس صفراً.')+'</p>');
    if(state.warnings)report.insertAdjacentHTML('beforeend','<p style="color:#b45309">هناك تسويات أو سجلات عجز تحتاج مراجعة. افتح كشف الكاشير لعرض التفاصيل.</p>');
    if(cashierErrors.has('client_collection_receipts')||!cashierData.client_collection_receipts)report.insertAdjacentHTML('beforeend','<p style="color:#b45309">بيانات طرق التحصيل غير متاحة حاليًا؛ المدفوع ومدين العميل من حساب العميل، وقد يكون النقدي غير مكتمل.</p>');
    if(list.some(g=>g.unknown>0))report.insertAdjacentHTML('beforeend','<p style="color:#b45309">بعض التحصيلات القديمة لا تحمل توزيعًا مؤكدًا لطريقة الدفع؛ تدخل في المدفوع وتخفض مدين العميل، ولا تدخل في النقدي حتى يتأكد نوعها.</p>');
    details.style.display='none';
-   const index=list.findIndex(g=>g.name===chosen);
+   const index=list.findIndex(g=>g.shiftId===chosen);
    if(index>=0){window.openCashierDetails(index);const i=list[index].invoicesRaw.findIndex(x=>String(x.id||x.invoiceSerial||'')===chosenInvoice);if(i>=0)window.openCashierInvoiceDetails(index,i);}
  }
  const snapshotRows=snap=>{const rows=[];snap.forEach(doc=>rows.push({...doc.data(),id:doc.id}));return rows;};
  window.calculateSellerAccounts=async function(){
-   const id=++cashierRefreshId;
+   const id=++cashierRefreshId,shiftRevision=cashierShiftRevision;
    await Promise.all(cashierSources.map(async name=>{
-     try{const snap=await db.collection(name).get();if(id!==cashierRefreshId)return;cashierData[name]=snapshotRows(snap);cashierErrors.delete(name);}
-     catch(e){if(id===cashierRefreshId)cashierErrors.add(name);console.warn('Cashier refresh '+name,e);}
+     try{const query=name==='employee_shifts'?db.collection(name).where('status','==','open'):db.collection(name);const snap=await (name==='employee_shifts'?query.get({source:'server'}):query.get());if(id!==cashierRefreshId||(name==='employee_shifts'&&shiftRevision!==cashierShiftRevision))return;cashierData[name]=snapshotRows(snap);cashierErrors.delete(name);}
+     catch(e){if(id===cashierRefreshId&&(name!=='employee_shifts'||shiftRevision===cashierShiftRevision))cashierErrors.add(name);console.warn('Cashier refresh '+name,e);}
    }));
    if(id===cashierRefreshId)renderCashierAccounts();
  };
@@ -7077,15 +7136,25 @@ body.dark-mode #clientLifeStatementModal .non-service-window{background:#101f2e!
    if(window._cashierLiveUnsubs?.length)return;
    window._cashierLiveUnsubs=[];
    cashierSources.forEach(name=>{
-     try{const unsub=db.collection(name).onSnapshot(snap=>{
+     try{const query=name==='employee_shifts'?db.collection(name).where('status','==','open'):db.collection(name);const unsub=query.onSnapshot(snap=>{
+       if(name==='employee_shifts')cashierShiftRevision++;
        cashierData[name]=snapshotRows(snap);cashierErrors.delete(name);
        if(name==='invoices_archive'||name==='expenses'){window.accountsProfitCache=window.accountsProfitCache||{};window.accountsProfitCache[name==='invoices_archive'?'invoices':'expenses']=cashierData[name];}
        renderCashierAccounts();
      },err=>{cashierErrors.add(name);renderCashierAccounts();console.warn('Cashier live update '+name,err);});
-     window._cashierLiveUnsubs.push(unsub);}catch(e){cashierErrors.add(name);console.warn('Cashier live listener unavailable',e);}
+     window._cashierLiveUnsubs.push(unsub);if(name==='employee_shifts')window._cashierShiftLiveUnsub=unsub;}catch(e){cashierErrors.add(name);console.warn('Cashier live listener unavailable',e);}
    });
  };
  window.startCashierLiveUpdates();
+ // إعادة الاشتراك خاصة بالشيفتات عند فتح النافذة إذا بدأ الاتصال قبل تسجيل الدخول.
+ window.refreshCashierOpenShiftsLive=function(){
+   if(window._cashierShiftLiveUnsub){window._cashierShiftLiveUnsub();window._cashierShiftLiveUnsub=null;}
+   try{window._cashierShiftLiveUnsub=db.collection('employee_shifts').where('status','==','open').onSnapshot(snap=>{
+     cashierShiftRevision++;cashierData.employee_shifts=snapshotRows(snap);cashierErrors.delete('employee_shifts');renderCashierAccounts();
+   },err=>{cashierErrors.add('employee_shifts');renderCashierAccounts();console.warn('Cashier shifts live update',err);});}
+   catch(e){cashierErrors.add('employee_shifts');renderCashierAccounts();}
+ };
+ setInterval(()=>{if(cashierRenderedDay!==today())renderCashierAccounts();},15000);
  const oldOpen=window.openAccountsProfits;
  window.openAccountsProfits=async function(){await oldOpen();await refreshDaily();await loadExtraStats();};
  async function loadExtraStats(){
@@ -8624,6 +8693,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
 <div class="non-service-window-head"><h2><i class="fa-solid fa-hand-holding-dollar"></i> تحصيلات العملاء الآجل</h2><button class="non-service-close" onclick="closeCollectionsModal()">إغلاق ✕</button></div>
 <div class="card-box">
 <div class="form-field" style="margin-bottom:12px"><label for="collectionSearch">بحث باسم العميل أو رقم التليفون أو رقم السيارة</label><input id="collectionSearch" oninput="renderCollectionCustomers()" placeholder="اكتب الاسم أو الهاتف أو اللوحة..."/></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="btn-action btn-blue" onclick="previewCollectionReceipt()"><i class="fa-solid fa-eye"></i> معاينة إيصال التحصيل</button><button type="button" class="btn-action btn-purple" onclick="openCollectionArchive()"><i class="fa-solid fa-box-archive"></i> أرشيف التحصيلات</button></div>
 <div id="collectionCustomerResults" style="max-height:260px;overflow:auto"></div>
 <div id="collectionSelectedPanel" style="display:none;margin-top:14px">
 <div class="card-box" style="background:var(--bg-color)">
@@ -8641,8 +8711,6 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
 <button class="btn-action btn-green" onclick="saveClientCollection('partial')" type="button"><i class="fa-solid fa-coins"></i> تحصيل جزء</button>
 <button class="btn-action btn-purple" onclick="saveClientCollection('full')" type="button"><i class="fa-solid fa-check-double"></i> سداد كامل</button>
-<button class="btn-action btn-blue" onclick="previewCollectionReceipt()"><i class="fa-solid fa-eye"></i> معاينة إيصال السداد</button><button class="btn-action btn-orange" onclick="previewCollectionReceipt(null,'A4')" type="button">طباعة A4</button><button class="btn-action btn-blue" onclick="previewCollectionReceipt(null,'A5')" type="button">طباعة A5</button><button class="btn-action btn-purple" onclick="previewCollectionReceipt(null,'A6')" type="button">طباعة A6</button>
-<button class="btn-action btn-purple" onclick="openCollectionArchive()"><i class="fa-solid fa-box-archive"></i> أرشيف التحصيلات</button>
 <button class="btn-action btn-green" onclick="sendCollectionWhatsApp()"><i class="fa-brands fa-whatsapp"></i> رسالة واتساب</button>
 </div>
 <small style="display:block;margin-top:8px;color:#64748b">يتم تسجيل التحصيل في حساب العميل وحركة الخزينة، مع تحديث المديونية المتبقية.</small>
@@ -8708,6 +8776,7 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
   if(paid>selected.remaining+0.001){await window.__hesabatAlert('مبلغ التحصيل أكبر من المديونية المتبقية');return}
   const treasury=$('collectionTreasury'), treasuryName=treasury.options[treasury.selectedIndex]?.text.split(' — ')[0]||'الخزينة';
   const receipt={invoiceSerial:null,date:new Date().toISOString(),dateFormatted:new Date().toLocaleString('en-US'),clientName:selected.name,clientPhone:selected.phone,carInfo:selected.cars.join('، '),totalAmount:selected.remaining,paidAmount:paid,remainingAmount:Math.max(0,selected.remaining-paid),method,treasuryId,treasuryName,notes:$('collectionNotes').value,type:'تحصيل من حساب عميل',direction:'in',cashier:(window.nonGetCurrentUser?.().name||window.nonGetCurrentUser?.().fullName||window.nonGetCurrentUser?.().username||'مسؤول الحسابات')};
+  const receiptWindow=window.open('','_blank','width=1000,height=850');
   try{
    receipt.invoiceSerial=await nextReceiptSerial();
    const docs=[...selected.docs].sort((a,b)=>String(a.dateStr||a.date||a.timestamp||'').localeCompare(String(b.dateStr||b.date||b.timestamp||'')));
@@ -8741,19 +8810,15 @@ window.salesDailyCollections=[];collectionSnap.forEach(doc=>{const d=doc.data()|
    await window.__hesabatAlert('تم تسجيل التحصيل بنجاح وتحديث الخزينة والملخص المالي ويومية البيع. رقم فاتورة السداد: '+receipt.invoiceSerial);
    await window.openCollectionsModal();lastReceipt=receipt;$('collectionSearch').value=receipt.clientName;window.renderCollectionCustomers();
    const match=customers.find(c=>c.name===receipt.clientName&&c.phone===receipt.clientPhone);if(match)window.selectCollectionCustomer(encodeURIComponent(match.key));
-   printCollectionReceipt();
-  }catch(e){await window.__hesabatAlert('تعذر حفظ التحصيل: '+e.message)}
+   if(receiptWindow&&!receiptWindow.closed)await window.previewCollectionReceipt(receipt,'A4',receiptWindow);
+   else await window.__hesabatAlert('تم حفظ التحصيل. استخدم زر معاينة إيصال التحصيل لفتح الإيصال.');
+  }catch(e){if(receiptWindow&&!receiptWindow.closed)receiptWindow.close();await window.__hesabatAlert('تعذر حفظ التحصيل: '+e.message)}
  };
-   window.previewCollectionReceipt=async function(receiptOverride,paper='A6'){
+   window.previewCollectionReceipt=async function(receiptOverride,paper='A4',targetWindow=null){
    const r=receiptOverride||lastReceipt;
    if(!r){await window.__hesabatAlert('سجل التحصيل أولاً لمعاينة إيصال السداد');return}
-   const w=window.open('','_blank','width=900,height=800');
-   if(!w){await window.__hesabatAlert('اسمح بفتح النوافذ المنبثقة لمعاينة إيصال السداد');return}
    const receiptDate=r.dateFormatted||(r.date?new Date(r.date).toLocaleString('ar-EG'):'—');
-   paper=['A4','A5','A6'].includes(String(paper).toUpperCase())?String(paper).toUpperCase():'A6';
-   const paperWidth=paper==='A4'?'210mm':paper==='A5'?'148mm':'105mm',paperHeight=paper==='A4'?'297mm':paper==='A5'?'210mm':'148mm';
-   w.document.open();
-   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إيصال تحصيل رقم ${esc(r.invoiceSerial)}</title>
+   const html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إيصال تحصيل رقم ${esc(r.invoiceSerial)}</title>
 <style>
 *{box-sizing:border-box}:root{--navy:#173753;--orange:#f28c28;--ink:#1e293b;--muted:#64748b;--line:#d8e0e9;--pale:#f4f7fb}
 body{margin:0;background:#edf1f6;color:var(--ink);font:13px Tahoma,Arial,sans-serif}
@@ -8769,10 +8834,7 @@ body{margin:0;background:#edf1f6;color:var(--ink);font:13px Tahoma,Arial,sans-se
 .notes{margin-top:5mm;padding:11px;border:1px dashed #aebccc;border-radius:6px;min-height:42px;line-height:1.8}.notes b{color:var(--navy)}
 .signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:7mm;padding-top:4mm;border-top:1px solid var(--line);text-align:center;font-size:11px;font-weight:bold;color:#334155}.signatures span{line-height:2}
 .footer{margin-top:4mm;padding:7px;text-align:center;background:var(--navy);color:#fff;border-radius:5px;font-size:11px}
-@page{size:${paper};margin:0}@media print{html,body{width:${paperWidth};height:${paperHeight};margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}.toolbar{display:none!important}.sheet{width:${paperWidth};height:${paperHeight};min-height:${paperHeight};max-height:${paperHeight};margin:0;padding:4mm;border:0;border-top:3px solid var(--orange);box-shadow:none;overflow:hidden;break-after:avoid;page-break-after:avoid}.brand{padding:0 0 2mm}.brand h1{font-size:16px}.subtitle{font-size:9px;margin-top:2px}.contacts{font-size:8px;margin-top:3px}.heading{margin:2mm 0}.heading h2{font-size:13px}.serial{font-size:9px;padding:4px 6px}.meta{gap:4px}.field{min-height:0;padding:5px;font-size:9px}.field b{font-size:8px;margin-bottom:2px}.amount-card{margin:3mm 0 2mm;padding:2mm}.amount-card .label{font-size:10px}.amount-card strong{font-size:21px}.balance-title{margin:2mm 0 1mm;font-size:10px}.balance-grid{gap:4px}.balance{padding:5px}.balance b{font-size:8px;margin-bottom:2px}.balance strong{font-size:12px}.notes{margin-top:2mm;padding:5px;min-height:0;font-size:9px}.signatures{margin-top:5mm;padding-top:2mm;font-size:8px}.footer{margin-top:3mm;padding:5px;font-size:8px}#collectionReceiptQr{width:58px!important;height:58px!important;padding:2px!important}#collectionReceiptQr img,#collectionReceiptQr canvas{width:52px!important;height:52px!important}}
-@media(max-width:520px){.sheet{padding:7mm}.heading{align-items:flex-start;flex-direction:column}}
 </style></head><body>
-<div class="toolbar"><button class="print" onclick="window.focus();window.print()">🖨 طباعة إيصال التحصيل ${paper}</button><button class="close" onclick="window.close()">إغلاق المعاينة</button></div>
 <main class="sheet">
 <header class="brand"><h1>مركز أوتو نون لصيانة السيارات</h1><div class="subtitle">الإسكندرية - المعمورة البلد - طريق أبو قير - بجوار مسجد السادات</div><div class="contacts">01556004991&nbsp; | &nbsp;01004042250&nbsp; | &nbsp;035685586</div></header>
 <div class="heading"><h2>إيصال تحصيل من حساب عميل</h2><div class="serial">رقم الإيصال: ${esc(r.invoiceSerial)}</div><div id="collectionReceiptQr" style="width:105px;height:105px;padding:4px;border:1px solid #cbd5e1;background:#fff" title="QR بيانات التحصيل"></div></div>
@@ -8789,15 +8851,15 @@ body{margin:0;background:#edf1f6;color:var(--ink);font:13px Tahoma,Arial,sans-se
 <section class="signatures"><span>توقيع المحاسب<br>........................</span><span>توقيع العميل<br>........................</span><span>ختم المركز<br>........................</span></section>
 <footer class="footer">شكراً لثقتكم بمركز أوتو نون لصيانة السيارات</footer>
 </main><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>window.addEventListener('load',function(){var el=document.getElementById('collectionReceiptQr');var data={center:'مركز أوتو نون',type:'إيصال تحصيل',receipt:${JSON.stringify(r.invoiceSerial)},client:${JSON.stringify(r.clientName||'')},phone:${JSON.stringify(r.clientPhone||'')},car:${JSON.stringify(r.carInfo||'')},amount:${Number(r.paidAmount)||0},remaining:${Number(r.remainingAmount)||0},date:${JSON.stringify(receiptDate)}};if(el&&window.QRCode)new QRCode(el,{text:'https://www.facebook.com/cars.center45?rdid=PaUP6l0HO0ap4p96&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1KHheyDG4f%2F#',width:96,height:96,correctLevel:QRCode.CorrectLevel.M});});<\/script>
-</body></html>`);
-   w.document.close();
+</body></html>`;
+   return window.showHesabatSizedReceiptPreview(html,paper,targetWindow);
   };
   window.printCollectionReceipt=window.previewCollectionReceipt;
   window.openCollectionArchive=async function(){
    const modal=$('collectionArchiveModal');if(!modal)return;modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');
    const body=$('collectionArchiveRows');body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:18px">جاري تحميل أرشيف التحصيلات...</td></tr>';
    try{const snap=await db.collection('client_collection_receipts').get();const rows=[];snap.forEach(doc=>rows.push({id:doc.id,...(doc.data()||{})}));rows.sort((a,b)=>new Date(b.date||b.createdAt||0)-new Date(a.date||a.createdAt||0));window._collectionArchiveRows=rows;
-    body.innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${esc(r.invoiceSerial||r.id)}</td><td>${esc(r.clientName||'—')}</td><td>${esc(r.clientPhone||'—')}</td><td>${esc(r.carInfo||'—')}</td><td>${esc(r.dateFormatted|| (r.date?new Date(r.date).toLocaleString('ar-EG'):'—'))}</td><td>${money(r.paidAmount??r.amount)} جنيه</td><td>${esc(r.method||'—')}</td><td><button type="button" class="btn-action btn-blue" onclick="printArchivedCollection(${i})">🖨 طباعة الفاتورة</button></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:18px">لا توجد تحصيلات محفوظة.</td></tr>';
+    body.innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${esc(r.invoiceSerial||r.id)}</td><td>${esc(r.clientName||'—')}</td><td>${esc(r.clientPhone||'—')}</td><td>${esc(r.carInfo||'—')}</td><td>${esc(r.dateFormatted|| (r.date?new Date(r.date).toLocaleString('ar-EG'):'—'))}</td><td>${money(r.paidAmount??r.amount)} جنيه</td><td>${esc(r.method||'—')}</td><td><button type="button" class="btn-action btn-blue" onclick="printArchivedCollection(${i})">معاينة الإيصال</button></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:18px">لا توجد تحصيلات محفوظة.</td></tr>';
    }catch(e){body.innerHTML=`<tr><td colspan="8" style="color:#b91c1c">تعذر تحميل الأرشيف: ${esc(e.message)}</td></tr>`}
   };
   window.closeCollectionArchive=function(){const m=$('collectionArchiveModal');if(m){m.classList.remove('is-open');m.setAttribute('aria-hidden','true')}};
@@ -13219,9 +13281,8 @@ function awaitReady(){if(isManaged())window.restoreActiveEmployeeShift().then(()
     <section style="background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:12px">
 <h3 style="margin:0 0 10px;font-size:16px">محاسبة الكاشير</h3>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end">
-<label>من تاريخ<input id="apSellerFrom" style="display:block;width:100%;padding:8px;border:1px solid #aaa;border-radius:5px" type="date"/></label>
-<label>إلى تاريخ<input id="apSellerTo" style="display:block;width:100%;padding:8px;border:1px solid #aaa;border-radius:5px" type="date"/></label>
-<button class="btn-action btn-green" onclick="calculateSellerAccounts()">احسب محاسبة الكاشير</button>
+<div><b>اليوم الحالي: <span id="apCashierCurrentDay">—</span></b><div style="font-size:13px;color:#475569">تظهر الشيفتات المفتوحة لليوم فقط. الشيفتات المغلقة في أرشيف الشيفتات.</div></div>
+<button class="btn-action btn-green" onclick="calculateSellerAccounts()">تحديث محاسبة الكاشير</button>
 </div>
 <div id="apSellerResults" style="margin-top:9px;overflow:auto"></div>
 <div id="autononCashierSalaryPanel" class="no-print" style="display:none"></div>
@@ -13246,6 +13307,8 @@ function awaitReady(){if(isManaged())window.restoreActiveEmployeeShift().then(()
     }
     var m=document.getElementById('cashierAccountsModal');
     if(m){m.style.display='flex';m.setAttribute('aria-hidden','false');}
+    window.refreshCashierOpenShiftsLive?.();
+    window.calculateSellerAccounts?.();
   };
   window.closeCashierAccountsModal=function(){
     var m=document.getElementById('cashierAccountsModal');
