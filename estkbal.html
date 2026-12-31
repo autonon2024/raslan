@@ -1471,11 +1471,11 @@
     function renderTodayAppointments(){
       const tbody=document.getElementById('todayAppointmentsTable');if(!tbody)return;
       const today=receptionTodayISO();
-      const items=receptionAppointmentsCache.filter(a=>a.appointmentDate===today&&a.status!=='cancelled').sort((a,b)=>(a.appointmentTime||'').localeCompare(b.appointmentTime||''));
+      const items=receptionAppointmentsCache.filter(a=>String(a.appointmentDate||'').slice(0,10)===today&&String(a.status||'').toLowerCase()!=='cancelled').sort((a,b)=>(a.appointmentTime||'').localeCompare(b.appointmentTime||''));
       document.getElementById('todayAppointmentsCount').textContent=items.length;
       if(!items.length){tbody.innerHTML='<tr><td colspan="6" style="padding:18px;text-align:center;color:var(--muted)">لا توجد مواعيد مسجلة اليوم.</td></tr>';return;}
       tbody.innerHTML=items.map(a=>{const car=[a.brand,a.model].filter(Boolean).join(' ');const arrived=a.status==='arrived'||!!a.receptionCarId;const status=arrived?'<span style="color:#047857;font-weight:bold">تم التحويل</span>':a.status==='confirmed'?'<span style="color:#0369a1;font-weight:bold">مؤكد - بانتظار الحضور</span>':'<span style="color:#b45309;font-weight:bold">حجز مبدئي</span>';
-        const action=arrived?'<span style="color:#047857;font-weight:bold">تمت إضافته لقائمة الانتظار</span>':a.status==='confirmed'?`<button class="btn btn-success" style="padding:6px 10px" onclick="convertAppointmentToReception('${a.id}')"><i class="fa-solid fa-right-to-bracket"></i> تحويل إلى الاستقبال</button>`:'<span style="color:var(--muted)">يجب تأكيد الحجز أولاً</span>';
+        const action=arrived?'<span style="color:#047857;font-weight:bold">تمت إضافته لقائمة الانتظار</span>':`<button class="btn btn-success" style="padding:6px 10px" onclick="convertAppointmentToReception('${a.id}')"><i class="fa-solid fa-right-to-bracket"></i> تحويل إلى الاستقبال</button>`;
         return `<tr style="border-top:1px solid var(--border)"><td style="padding:9px"><b>${safeAppointmentText(a.name)}</b><br><small>${safeAppointmentText(a.phone)}</small></td><td style="padding:9px">${safeAppointmentText(car||'—')}<br><small>لوحة: ${safeAppointmentText(a.plate||'—')}</small></td><td style="padding:9px"><b>${safeAppointmentText(a.appointmentTimeLabel||a.appointmentTime||'—')}</b></td><td style="padding:9px">${safeAppointmentText(a.department||'صيانة عامة')}<br><small>${safeAppointmentText(a.complaint||'')}</small></td><td style="padding:9px">${status}</td><td style="padding:9px">${action}</td></tr>`;
       }).join('');
     }
@@ -1485,7 +1485,6 @@
         const appointmentRef=db.collection('appointments').doc(appointmentId);const snap=await appointmentRef.get();
         if(!snap.exists){alert('الحجز غير موجود.');return;}
         const a=snap.data();if(a.receptionCarId||a.status==='arrived'){alert('تم تحويل هذا الحجز بالفعل إلى الاستقبال.');return;}
-        if(a.status!=='confirmed'){alert('يجب تأكيد الحجز أولاً من صفحة المواعيد.');return;}
         const carId='CAR-APT-'+appointmentId;const carRef=db.collection('cars').doc(carId);const existing=await carRef.get();
         if(existing.exists){await appointmentRef.update({status:'arrived',receptionCarId:carId,arrivedAt:Date.now(),updatedAt:Date.now()});alert('السيارة موجودة بالفعل في قائمة الاستقبال، وتم تحديث حالة الحجز.');return;}
         const now=new Date();const todayText=now.toLocaleDateString('ar-EG');const nowTime=now.toLocaleTimeString('ar-EG');
