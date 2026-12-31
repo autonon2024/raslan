@@ -442,8 +442,8 @@
           <a href="booking.html" target="_blank" class="btn btn-warning" style="text-decoration:none"><i class="fa-solid fa-plus"></i> تسجيل حجز جديد</a>
         </div>
         <div style="overflow-x:auto"><table style="width:100%;min-width:720px;border-collapse:collapse">
-          <thead><tr style="background:rgba(148,163,184,.12)"><th style="padding:9px;text-align:right">العميل / الهاتف</th><th style="padding:9px;text-align:right">السيارة / اللوحة</th><th style="padding:9px;text-align:right">وقت الموعد</th><th style="padding:9px;text-align:right">الخدمة والشكوى</th><th style="padding:9px;text-align:right">الحالة</th><th style="padding:9px;text-align:right">السيريال نمبر</th><th style="padding:9px;text-align:right">الإجراء</th></tr></thead>
-          <tbody id="todayAppointmentsTable"><tr><td colspan="7" style="padding:18px;text-align:center">جار تحميل المواعيد...</td></tr></tbody>
+          <thead><tr style="background:rgba(148,163,184,.12)"><th style="padding:9px;text-align:right">العميل / الهاتف</th><th style="padding:9px;text-align:right">السيارة / اللوحة</th><th style="padding:9px;text-align:right">وقت الموعد</th><th style="padding:9px;text-align:right">الخدمة والشكوى</th><th style="padding:9px;text-align:right">الحالة</th><th style="padding:9px;text-align:right">الإجراء</th></tr></thead>
+          <tbody id="todayAppointmentsTable"><tr><td colspan="6" style="padding:18px;text-align:center">جار تحميل المواعيد...</td></tr></tbody>
         </table></div>
         <small style="display:block;color:var(--muted);margin-top:8px">الحجز لا يظهر في قائمة انتظار السيارات إلا بعد حضور العميل والضغط على «تحويل إلى الاستقبال».</small>
       </section>
@@ -1471,75 +1471,33 @@
     function renderTodayAppointments(){
       const tbody=document.getElementById('todayAppointmentsTable');if(!tbody)return;
       const today=receptionTodayISO();
-      const items=receptionAppointmentsCache.filter(a=>String(a.appointmentDate||'').slice(0,10)===today&&String(a.status||'').toLowerCase()!=='cancelled').sort((a,b)=>(a.appointmentTime||'').localeCompare(b.appointmentTime||''));
+      const items=receptionAppointmentsCache.filter(a=>a.appointmentDate===today&&a.status!=='cancelled').sort((a,b)=>(a.appointmentTime||'').localeCompare(b.appointmentTime||''));
       document.getElementById('todayAppointmentsCount').textContent=items.length;
-      if(!items.length){tbody.innerHTML='<tr><td colspan="7" style="padding:18px;text-align:center;color:var(--muted)">لا توجد مواعيد مسجلة اليوم.</td></tr>';return;}
+      if(!items.length){tbody.innerHTML='<tr><td colspan="6" style="padding:18px;text-align:center;color:var(--muted)">لا توجد مواعيد مسجلة اليوم.</td></tr>';return;}
       tbody.innerHTML=items.map(a=>{const car=[a.brand,a.model].filter(Boolean).join(' ');const arrived=a.status==='arrived'||!!a.receptionCarId;const status=arrived?'<span style="color:#047857;font-weight:bold">تم التحويل</span>':a.status==='confirmed'?'<span style="color:#0369a1;font-weight:bold">مؤكد - بانتظار الحضور</span>':'<span style="color:#b45309;font-weight:bold">حجز مبدئي</span>';
-        const action=(arrived&&a.serialNo)?'<span style="color:#047857;font-weight:bold">تمت إضافته لقائمة الانتظار</span>':`<button class="btn btn-success" style="padding:6px 10px;white-space:nowrap" onclick="convertAppointmentToReception('${a.id}')"><i class="fa-solid fa-right-to-bracket"></i> ${arrived?'استكمال التحويل':'تحويل إلى الاستقبال'}</button>`;
-        return `<tr style="border-top:1px solid var(--border)"><td style="padding:9px"><b>${safeAppointmentText(a.name)}</b><br><small>${safeAppointmentText(a.phone)}</small></td><td style="padding:9px">${safeAppointmentText(car||'—')}<br><small>لوحة: ${safeAppointmentText(a.plate||'—')}</small></td><td style="padding:9px"><b>${safeAppointmentText(a.appointmentTimeLabel||a.appointmentTime||'—')}</b></td><td style="padding:9px">${safeAppointmentText(a.department||'صيانة عامة')}<br><small>${safeAppointmentText(a.complaint||'')}</small></td><td style="padding:9px">${status}</td><td style="padding:9px"><b style="color:#d97706;direction:ltr;display:inline-block">${safeAppointmentText(a.serialNo||'—')}</b></td><td style="padding:9px">${action}</td></tr>`;
+        const action=arrived?'<span style="color:#047857;font-weight:bold">تمت إضافته لقائمة الانتظار</span>':a.status==='confirmed'?`<button class="btn btn-success" style="padding:6px 10px" onclick="convertAppointmentToReception('${a.id}')"><i class="fa-solid fa-right-to-bracket"></i> تحويل إلى الاستقبال</button>`:'<span style="color:var(--muted)">يجب تأكيد الحجز أولاً</span>';
+        return `<tr style="border-top:1px solid var(--border)"><td style="padding:9px"><b>${safeAppointmentText(a.name)}</b><br><small>${safeAppointmentText(a.phone)}</small></td><td style="padding:9px">${safeAppointmentText(car||'—')}<br><small>لوحة: ${safeAppointmentText(a.plate||'—')}</small></td><td style="padding:9px"><b>${safeAppointmentText(a.appointmentTimeLabel||a.appointmentTime||'—')}</b></td><td style="padding:9px">${safeAppointmentText(a.department||'صيانة عامة')}<br><small>${safeAppointmentText(a.complaint||'')}</small></td><td style="padding:9px">${status}</td><td style="padding:9px">${action}</td></tr>`;
       }).join('');
     }
     async function convertAppointmentToReception(appointmentId){
-      if(!confirm('تأكيد تحويل بيانات الحجز إلى قائمة انتظار الاستقبال وإرسال رسالة تأكيد للعميل عبر واتساب؟'))return;
-      // فتح نافذة واتساب مباشرة من ضغطة المستخدم لتجنب حظر النوافذ المنبثقة بعد انتظار Firebase.
-      const waWindow=window.open('about:blank','_blank');
+      if(!confirm('تأكيد حضور العميل وتحويل بيانات الحجز إلى قائمة انتظار الاستقبال؟'))return;
       try{
-        const appointmentRef=db.collection('appointments').doc(appointmentId);
-        const snap=await appointmentRef.get();
+        const appointmentRef=db.collection('appointments').doc(appointmentId);const snap=await appointmentRef.get();
         if(!snap.exists){alert('الحجز غير موجود.');return;}
-        const a=snap.data()||{};
-        const carId=a.receptionCarId||('CAR-APT-'+appointmentId);
-        const carRef=db.collection('cars').doc(carId);
-        const existing=await carRef.get();
-        const now=new Date();
-        const todayText=now.toLocaleDateString('ar-EG');
-        const nowTime=now.toLocaleTimeString('ar-EG');
+        const a=snap.data();if(a.receptionCarId||a.status==='arrived'){alert('تم تحويل هذا الحجز بالفعل إلى الاستقبال.');return;}
+        if(a.status!=='confirmed'){alert('يجب تأكيد الحجز أولاً من صفحة المواعيد.');return;}
+        const carId='CAR-APT-'+appointmentId;const carRef=db.collection('cars').doc(carId);const existing=await carRef.get();
+        if(existing.exists){await appointmentRef.update({status:'arrived',receptionCarId:carId,arrivedAt:Date.now(),updatedAt:Date.now()});alert('السيارة موجودة بالفعل في قائمة الاستقبال، وتم تحديث حالة الحجز.');return;}
+        const now=new Date();const todayText=now.toLocaleDateString('ar-EG');const nowTime=now.toLocaleTimeString('ar-EG');
+        const activeToday=allCarsCache.filter(c=>c.clientStatus!=='OFF'&&c.date===todayText);
         const complaint=a.complaint||a.department||'حجز موعد';
-        // احسب الدور من أعلى رقم موجود حالياً في قائمة الانتظار، وليس من عدد السيارات.
-        const carsSnapshot=await db.collection('cars').get();
-        const currentCars=carsSnapshot.docs.map(d=>({docId:d.id,...d.data()}));
-        const activeToday=currentCars.filter(c=>String(c.date||'')===todayText&&String(c.clientStatus||'').trim().toUpperCase()!=='OFF');
-        const highestQueueNo=activeToday.reduce((max,c)=>Math.max(max,Number(c.queueNo)||0),0);
-        let queueNo=existing.exists?(Number((existing.data()||{}).queueNo)||0):0;
-        if(!queueNo)queueNo=highestQueueNo+1;
-        let serialNo=(a.serialNo||'').trim();
-        if(existing.exists){
-          const existingCar=existing.data()||{};
-          serialNo=(existingCar.serialNo||serialNo||'').trim();
-        }
-        if(!serialNo){
-          let duplicate=true;
-          while(duplicate){
-            serialNo='S/N-'+Math.floor(100000+Math.random()*900000).toString();
-            duplicate=allCarsCache.some(c=>(c.serialNo||'').trim()===serialNo);
-          }
-        }
-        if(existing.exists){
-          await carRef.update({serialNo:serialNo,queueNo:queueNo,clientStatus:'ON',date:(existing.data()||{}).date||todayText,appointmentId:appointmentId,source:'appointment'});
-        }else{
-          const car={docId:carId,queueNo:queueNo,name:a.name||'',phone:a.phone||'',origin:'',brand:a.brand||'',model:a.model||'',color:a.color||'غير محدد',year:a.year||'',engine:'',plate:a.plate||'غير مدخل',gov:'عام',chassis:a.chassis||'غير مدخل',serialNo:serialNo,issue:complaint,receptionComplaint:complaint,clientStatus:'ON',date:todayText,time:nowTime,createdAt:Date.now(),appointmentId:appointmentId,appointmentDate:a.appointmentDate||'',appointmentDateLabel:a.appointmentDateLabel||'',appointmentTime:a.appointmentTimeLabel||a.appointmentTime||'',appointmentTimeValue:a.appointmentTime||'',appointmentDepartment:a.department||'صيانة عامة',appointmentNotes:a.notes||'',source:'appointment',arrivedAt:Date.now()};
-          await carRef.set(car);
-        }
-        await appointmentRef.update({status:'arrived',receptionCarId:carId,serialNo:serialNo,arrivedAt:a.arrivedAt||Date.now(),updatedAt:Date.now()});
-        const rawPhone=String(a.phone||'').replace(/[^0-9]/g,'');
-        let waPhone=rawPhone;
-        if(waPhone.startsWith('00'))waPhone=waPhone.slice(2);
-        if(waPhone.startsWith('0'))waPhone='20'+waPhone.slice(1);
-        else if(waPhone.length===10&&waPhone.startsWith('1'))waPhone='20'+waPhone;
-        const customerMessage=`مرحباً أ/ ${a.name||'عميلنا العزيز'}،\nنؤكد لحضرتك أنه تم تأكيد الحجز وتحويل السيارة إلى قسم الاستقبال بمركز أوتو نون (NON).\n\n🎫 رقم الدور في قائمة الانتظار: #${queueNo}\n🚗 السيارة: ${(a.brand||'')+' '+(a.model||'')}\n🔢 رقم السيريال: ${serialNo}\n📋 رقم اللوحة: ${a.plate||'غير مسجل'}\n🛠️ الخدمة: ${complaint}\n\nيمكنك استخدام رقم السيريال لمتابعة حالة السيارة.\nشكراً لثقتكم في مركز أوتو نون.`;
-        if(waPhone && waWindow){
-          waWindow.location.href='https://wa.me/'+waPhone+'?text='+encodeURIComponent(customerMessage);
-        }else if(waWindow){
-          waWindow.close();
-          alert('تم التحويل، لكن رقم هاتف العميل غير مسجل؛ لم يتم فتح واتساب.');
-        }else{
-          alert('تم التحويل، لكن المتصفح منع فتح واتساب. اسمح بالنوافذ المنبثقة لإرسال رسالة العميل.');
-        }
-        alert('تم تحويل العميل إلى قائمة انتظار الاستقبال بنجاح. السيريال نمبر: '+serialNo+'\\nتم تجهيز رسالة تأكيد الحجز والتحويل على واتساب. اضغط إرسال داخل واتساب لإرسالها للعميل.');
+        const car={docId:carId,queueNo:activeToday.length+1,name:a.name||'',phone:a.phone||'',origin:'',brand:a.brand||'',model:a.model||'',color:a.color||'غير محدد',year:a.year||'',engine:'',plate:a.plate||'غير مدخل',gov:'عام',chassis:a.chassis||'غير مدخل',serialNo:'',issue:complaint,receptionComplaint:complaint,clientStatus:'ON',date:todayText,time:nowTime,createdAt:Date.now(),appointmentId:appointmentId,appointmentDate:a.appointmentDate||'',appointmentDateLabel:a.appointmentDateLabel||'',appointmentTime:a.appointmentTimeLabel||a.appointmentTime||'',appointmentTimeValue:a.appointmentTime||'',appointmentDepartment:a.department||'صيانة عامة',appointmentNotes:a.notes||'',source:'appointment',arrivedAt:Date.now()};
+        const batch=db.batch();batch.set(carRef,car);batch.update(appointmentRef,{status:'arrived',receptionCarId:carId,arrivedAt:Date.now(),updatedAt:Date.now()});await batch.commit();
+        alert('تم تحويل العميل إلى قائمة انتظار الاستقبال بنجاح.');
       }catch(err){console.error(err);alert('تعذر تحويل الحجز: '+(err.message||err));}
     }
     window.convertAppointmentToReception=convertAppointmentToReception;
-    db.collection('appointments').orderBy('createdAt','desc').limit(300).onSnapshot(snapshot=>{receptionAppointmentsCache=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderTodayAppointments();},error=>{console.error('appointments listener:',error);const tb=document.getElementById('todayAppointmentsTable');if(tb)tb.innerHTML='<tr><td colspan="7" style="padding:16px;text-align:center;color:#b91c1c">تعذر تحميل المواعيد. تحقق من صلاحيات Firebase لمجموعة appointments.</td></tr>';});
+    db.collection('appointments').orderBy('createdAt','desc').limit(300).onSnapshot(snapshot=>{receptionAppointmentsCache=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderTodayAppointments();},error=>{console.error('appointments listener:',error);const tb=document.getElementById('todayAppointmentsTable');if(tb)tb.innerHTML='<tr><td colspan="6" style="padding:16px;text-align:center;color:#b91c1c">تعذر تحميل المواعيد. تحقق من صلاحيات Firebase لمجموعة appointments.</td></tr>';});
 
     db.collection('cars').orderBy('createdAt', 'asc').onSnapshot((snapshot) => {
       allCarsCache = [];
@@ -1715,36 +1673,9 @@
     }
 
     function sendWhatsAppMsg(car) {
-      if (!car) { alert('تعذر تحميل بيانات العميل.'); return; }
-      const rawPhone = String(car.phone || car.clientPhone || '').replace(/[^0-9]/g, '');
-      let waPhone = rawPhone;
-      if (waPhone.startsWith('00')) waPhone = waPhone.slice(2);
-      if (waPhone.startsWith('0')) waPhone = '20' + waPhone.slice(1);
-      else if (waPhone.length === 10 && waPhone.startsWith('1')) waPhone = '20' + waPhone;
-      if (!waPhone) { alert('رقم هاتف العميل غير مسجل. أضف رقم الهاتف أولاً ثم أعد المحاولة.'); return; }
-
-      // Prefer the stored queue number; fall back to the current active queue order.
-      let queueNo = Number(car.queueNo) || 0;
-      if (!queueNo) {
-        const activeCars = allCarsCache.filter(c => (c.clientStatus || 'ON') !== 'OFF');
-        const idx = activeCars.findIndex(c => c.docId === car.docId);
-        queueNo = idx >= 0 ? idx + 1 : activeCars.length + 1;
-      }
-      const customerName = car.name || car.clientName || 'عميلنا العزيز';
-      const carName = `${car.brand || ''} ${car.model || ''}`.trim() || 'سيارة العميل';
-      const serial = car.serialNo || 'سيتم تزويدكم به عند التسجيل';
-      const plate = car.plate || 'غير مسجل';
-      const complaint = car.issue || car.receptionComplaint || car.appointmentDepartment || 'صيانة عامة';
-      let textMessage;
-
-      if (car.appointmentId || car.source === 'appointment') {
-        // Re-send the same appointment-to-reception confirmation from the customer table.
-        textMessage = `مرحباً أ/ ${customerName}،\nنعيد إرسال تأكيد حجزكم وتحويل السيارة إلى قسم الاستقبال بمركز أوتو نون (NON).\n\n🎫 رقم الدور في قائمة الانتظار: #${queueNo}\n🚗 السيارة: ${carName}\n🔢 رقم السيريال: ${serial}\n📋 رقم اللوحة: ${plate}\n🛠️ الخدمة: ${complaint}\n\nيمكنكم استخدام رقم السيريال لمتابعة حالة السيارة.\nشكراً لثقتكم في مركز أوتو نون.`;
-      } else {
-        // Customers registered directly at reception receive their registration details and queue number.
-        textMessage = `مرحباً أ/ ${customerName}،\nتم تسجيل سيارتكم بمركز أوتو نون (NON) بنجاح.\n\n🎫 رقم الدور في قائمة الانتظار: #${queueNo}\n🚗 السيارة: ${carName}\n🔢 رقم السيريال لمتابعة السيارة: ${serial}\n📋 رقم اللوحة: ${plate}\n🛠️ الشكوى / الخدمة: ${complaint}\n\nيمكنكم الاستعلام ومتابعة حالة الفحص والإصلاح باستخدام رقم السيريال.\nشكراً لزيارتكم مركز أوتو نون!`;
-      }
-      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(textMessage)}`, '_blank');
+      const textMessage = `مرحباً أ/ ${car.name}\nتم تسجيل سيارتكم (${car.brand} ${car.model}) بمركز أوتو نون (NON) بنجاح.\n\n🔑 السيريال نمبر المخصص لمتابعة حالة الفحص والصيانة: *${car.serialNo}*\n📌 رقم الدور الحالي: (#${car.queueNo})\n\nيمكنكم الاستعلام ومتابعة حالة الفحص والإصلاح بالمركز في أي وقت بواسطة السيريال نمبر الخاص بكم.\n\nشكراً لزيارتكم مركز أوتو نون!`;
+      const encodedMessage = encodeURIComponent(textMessage);
+      window.open(`https://wa.me/2${car.phone}?text=${encodedMessage}`, '_blank');
     }
 
     function generateCustomPDF() {
