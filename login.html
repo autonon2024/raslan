@@ -102,6 +102,7 @@
     
     <h1>مركز أوتو نون (NON)</h1>
     <p class="subtitle">بوابة الدخول الموحدة للورشة والتحكم</p>
+    <p style="font-size:.78rem;color:#cbd5e1;margin-bottom:16px;line-height:1.7">يمكن تسجيل الدخول بحساب آخر في تبويب مستقل دون إغلاق الشيفتات المفتوحة.</p>
 
     <div id="welcomeBox" class="welcome-box"></div>
     <div id="errorMsg" class="error-msg">اسم المستخدم أو كلمة المرور غير صحيحة!</div>
@@ -240,20 +241,7 @@
           return;
         }
 
-        // عند تسجيل الدخول إلى الحسابات (مدير أو كاشير)، يبدأ درج الشيفت من صفر.
-        // لا يتم تعديل رصيد الخزينة العامة هنا.
-        if ((role === "manager" || role === "cashier") &&
-            String(targetPage).toLowerCase() === "hesabat.html") {
-          await db.collection("treasuries").doc("shift_cashbox").set({
-            name: "خزينة الشيفت",
-            isShiftTreasury: true,
-            balance: 0,
-            updatedAt: new Date().toISOString(),
-            resetAtLogin: true,
-            resetBy: userData.username || uInput
-          }, { merge: true });
-        }
-
+        // تسجيل الدخول لا يغير أرصدة الشيفتات. استعادة/بدء اليومية من الحسابات.
         executeLoginSuccess(userData.fullName || userData.username, targetPage, {
           userId,
           username: userData.username || uInput,
@@ -298,15 +286,24 @@
       wBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> مرحباً بك يا ${safeName}<br><span style="font-size:0.8rem; color:#cbd5e1;">جاري توجيهك لسيستم العمل...</span>`;
 
       // حفظ بيانات الجلسة ليستفيد منها النظام وصفحات الأقسام.
-      localStorage.setItem('currentUser', String(fullName || "مستخدم"));
-      localStorage.setItem('currentRolePage', targetPage || 'index.html');
-      localStorage.setItem('currentRole', userInfo.role || 'user');
-      localStorage.setItem('currentPermissions', JSON.stringify(userInfo.permissions || []));
-      localStorage.setItem('currentUserId', userInfo.userId || '');
-      localStorage.setItem('currentUsername', userInfo.username || '');
-      localStorage.setItem('currentUserStatus', userInfo.status || 'active');
-      localStorage.setItem('currentLandingPage', targetPage || 'index.html');
-      localStorage.setItem('loginTimestamp', String(Date.now()));
+      // جلسة مستقلة لكل تبويب، مع الاحتفاظ بمفاتيح النظام القديم للصفحات الأخرى.
+      const session = {
+        currentUser: String(fullName || "مستخدم"),
+        currentRolePage: targetPage || 'index.html',
+        currentRole: userInfo.role || 'user',
+        currentPermissions: JSON.stringify(userInfo.permissions || []),
+        currentUserId: userInfo.userId || '',
+        currentUsername: userInfo.username || '',
+        currentUserStatus: userInfo.status || 'active',
+        currentLandingPage: targetPage || 'index.html',
+        loginTimestamp: String(Date.now())
+      };
+      Object.keys(sessionStorage).filter(k => k.startsWith('nonManagerAuthenticated_') || k.startsWith('nonCashierAuthenticated_') || k.startsWith('nonRememberedRole_') || k.startsWith('activeEmployeeShift_')).forEach(k => sessionStorage.removeItem(k));
+      sessionStorage.setItem('nonTabSession', '1');
+      for (const [key, value] of Object.entries(session)) {
+        sessionStorage.setItem(key, value);
+        localStorage.setItem(key, value);
+      }
 
       setTimeout(() => {
         window.location.href = targetPage || 'index.html';
