@@ -430,13 +430,14 @@ body.dept-mechanics .department-identity small {display:block;color:#ffffffd9;ma
 
           <div id="restockInventorySection" style="display: none; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--btn-green); padding: 10px; border-radius: 8px; margin-bottom: 8px;">
             <div style="font-weight: bold; color: var(--btn-green); margin-bottom: 6px; font-size: 0.82rem;">
-              <i class="fa-solid fa-circle-plus"></i> استكمال بضاعة إضافية للمخزن:
+              <i class="fa-solid fa-circle-plus"></i> طلب بضاعة جديدة / إعادة طلب صنف سابق:
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px;">
               <div class="form-field inventory-dropdown-container" style="flex: 1; min-width: 200px;">
-                <input type="text" id="restockSearchInput" placeholder="ابحث في أصناف المخزن للاستكمال..." oninput="filterRestockList()" onfocus="openRestockDropdown()">
+                <input type="text" id="restockSearchInput" placeholder="اختر صنفاً حتى لو تم طلبه سابقاً..." oninput="selectedRestockItem=null; filterRestockList()" onfocus="openRestockDropdown()">
                 <div id="restockDropdownList" class="inventory-list-box"></div>
               </div>
+              <div class="form-field" style="width:82px;"><label for="restockQty">الكمية</label><input id="restockQty" type="number" min="1" step="1" value="1"></div>
               <button type="button" class="btn-action btn-green" style="padding: 7px 14px;" onclick="sendRestockItemToInventoryRequests()">
                 <i class="fa-solid fa-paper-plane"></i> إرسال للمخزن (طلب وإذن صرف)
               </button>
@@ -445,12 +446,14 @@ body.dept-mechanics .department-identity small {display:block;color:#ffffffd9;ma
               <div class="form-field" style="flex: 1; min-width: 200px;">
                 <input type="text" id="outsideRestockPartInput" placeholder="طلب بضاعة خارج المخزن (صنف غير مسجل)...">
               </div>
+              <div class="form-field" style="width:82px;"><label for="outsideRestockQty">الكمية</label><input id="outsideRestockQty" type="number" min="1" step="1" value="1"></div>
               <button type="button" class="btn-action btn-yellow" style="padding: 7px 14px;" onclick="sendOutsideRestockPartToInventory()">
                 <i class="fa-solid fa-paper-plane"></i> إرسال للمخزن
               </button>
             </div>
           </div>
 
+          <small style="display:block;color:#64748b;margin:6px 0">كل إرسال جديد له رقم طلب مستقل. الطلبات السابقة تظل محفوظة ولا تُرسل تلقائياً مرة أخرى.</small>
           <div id="selectedPartsContainer" style="margin-top:8px; display:flex; flex-direction:column; gap:4px;"></div>
         </div>
 
@@ -616,6 +619,7 @@ body.dept-mechanics .department-identity small {display:block;color:#ffffffd9;ma
     let currentRequiredParts = [];
     let selectedInstallationServices = [];
     let selectedRestockItem = null;
+    let mechanicsPartOperationBusy = false;
     let selectedReturnInventoryItem = null;
     let beforeMaintenancePhotos = [];
     let afterMaintenancePhotos = [];
@@ -999,14 +1003,17 @@ body.dept-mechanics .department-identity small {display:block;color:#ffffffd9;ma
 
       const status = car ? car.status : '';
       const partsSent = car ? car.partsSentToInventory : false;
+      const hasPrevious = !!car && (hadMechanicsRequests(car) || mechanicsParts(car).some(p => !isMechanicsDraftPart(p)));
+      const returnSec = document.getElementById('returnExchangeSection');
+      if (returnSec) returnSec.style.display = hasPrevious ? 'block' : 'none';
 
       if (car && car.missingPartPending && status === 'WAITING_FOR_PARTS') {
         stageBtn.innerHTML = `<i class="fa-solid fa-hourglass-half"></i> في انتظار قطع الغيار - الطلب غير معلق`;
         stageBtn.className = 'btn-action btn-blue';
         stageBtn.disabled = true;
         stageBtn.style.opacity = '0.75';
-        if (searchSec) searchSec.style.display = 'grid';
-        if (restockSec) restockSec.style.display = 'none';
+        if (searchSec) searchSec.style.display = 'none';
+        if (restockSec) restockSec.style.display = 'block';
         return;
       }
       stageBtn.disabled = false;
@@ -1027,7 +1034,7 @@ body.dept-mechanics .department-identity small {display:block;color:#ffffffd9;ma
         stageBtn.innerHTML = `<i class="fa-solid fa-boxes-packing"></i> إرسال البضاعة للمخزن وتعليق الطلب`;
         stageBtn.className = "btn-action btn-yellow";
         if (searchSec) searchSec.style.display = 'grid';
-        if (restockSec) restockSec.style.display = 'none';
+        if (restockSec) restockSec.style.display = hasPrevious ? 'block' : 'none';
       }
     }
 
@@ -1047,6 +1054,14 @@ async function refreshDepartmentPage(){
 }
 
 async function selectCar(carId) {
+      if (currentSelectedCarId !== carId) {
+        selectedRestockItem = null;
+        selectedReturnInventoryItem = null;
+        ['inventorySearchInput','restockSearchInput','missingPartInput','outsideRestockPartInput','returnItemName','returnItemNotes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['restockQty','outsideRestockQty','returnItemQty'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '1'; });
+        ['inventoryDropdownList','restockDropdownList','returnInventoryDropdown'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+        document.getElementById('returnSelectedItemInfo').textContent = '';
+      }
       currentSelectedCarId = carId;
       try {
         const freshSnapshot = await db.collection('cars').doc(carId).get();
@@ -1057,16 +1072,7 @@ async function selectCar(carId) {
           else allMechanicsCars.push(freshCar);
         }
       } catch (refreshError) { console.warn('تعذر جلب أحدث بيانات السيارة:', refreshError); }
-
-      try {
-        const freshSnapshot = await db.collection('cars').doc(carId).get();
-        if (freshSnapshot.exists) {
-          const freshCar = { id: freshSnapshot.id, ...freshSnapshot.data() };
-          const existingIndex = allMechanicsCars.findIndex(item => item.id === carId);
-          if (existingIndex >= 0) allMechanicsCars[existingIndex] = freshCar;
-          else allMechanicsCars.push(freshCar);
-        }
-      } catch (refreshError) { console.warn('تعذر جلب أحدث بيانات السيارة:', refreshError); }
+      if (currentSelectedCarId !== carId) return;
 
       localStorage.setItem('non_mechanics_selected_car', carId);
       const car = allMechanicsCars.find(c => c.id === carId);
@@ -1119,7 +1125,7 @@ async function selectCar(carId) {
       label.style.color = isDisplayed ? 'var(--btn-green)' : 'var(--danger-red)';
 
       currentCarAttachments = car.attachments || [];
-      currentRequiredParts = car.requiredPartsList || [];
+      currentRequiredParts = mechanicsParts(car);
       selectedInstallationServices = (car.installationServicesList || []).map(item => {
         const unitPrice = Number(item.unitPrice ?? item.price) || 0;
         return { ...item, unitPrice, price: unitPrice, quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)) };
@@ -1285,39 +1291,91 @@ async function selectCar(carId) {
         const installationFee = item.installationFee || item.mechanicFee || item.installation_fee || 0;
         
         dropdownBox.innerHTML += `
-          <div class="inventory-option-item" onclick='selectInventoryProduct(${JSON.stringify(itemName)}, ${qty}, ${price}, ${installationFee})'>
-            <div><b>${itemName}</b></div>
+          <div class="inventory-option-item" onclick="selectMechanicsCatalogItem(${inventoryProducts.indexOf(item)}, false)">
+            <div><b>${waitingEscape(itemName)}</b></div>
             <span style="color:${qty > 0 ? 'var(--btn-green)' : 'var(--danger-red)'};">المتوفر: ${qty}</span>
           </div>
         `;
       });
     }
 
-    async function selectInventoryProduct(productName, availableQty, price = 0, installationFee = 0) {
-      if (!currentSelectedCarId) { alert('اختر سيارة أولاً حتى يتم حفظ البضاعة المطلوبة.'); return; }
-      if (currentRequiredParts.some(p => p.name === productName)) { alert("⚠️ مضاف مسبقاً."); return; }
-      currentRequiredParts.push({ name: productName, availableQty: availableQty, price: price, installationFee: installationFee, quantityNeeded: 1 });
-      storeLocalMechanicsDraft();
-      renderRequiredPartsList();
-      try {
-        // حفظ قائمة البضاعة المطلوبة مباشرة في مستند السيارة على Firestore؛ لا تعتمد على بقاء الصفحة مفتوحة.
-        await db.collection('cars').doc(currentSelectedCarId).set({
-          requiredPartsList: currentRequiredParts,
-          requiredPartsUpdatedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
-        const savedCar = allMechanicsCars.find(c => c.id === currentSelectedCarId);
-        if (savedCar) savedCar.requiredPartsList = [...currentRequiredParts];
-        localStorage.removeItem('non_mechanics_last_draft_' + currentSelectedCarId);
-      } catch (err) {
-        currentRequiredParts = currentRequiredParts.filter(p => p.name !== productName);
+    // حالة كل بند مستقلة عن حالة تعليق السيارة. لا نعتمد على اسم الصنف كمعرّف للطلب.
+    function hadMechanicsRequests(car) {
+      return !!(car && (car.partsSentToInventory || car.mechanicsSuspendedAt || car.mechanicsLastRequestAt || car.missingPartPending));
+    }
+
+    function mechanicsParts(car) {
+      return (Array.isArray(car?.requiredPartsList) ? car.requiredPartsList : []).map(p => {
+        if (p.mechanicsRequestState || p.mechanicsRequestId) return p;
+        return {...p, mechanicsRequestState: hadMechanicsRequests(car) ? 'LEGACY' : 'DRAFT'};
+      });
+    }
+
+    function isMechanicsDraftPart(part) {
+      return !part.mechanicsRequestId && part.mechanicsRequestState === 'DRAFT';
+    }
+
+    function makeMechanicsPart(productName, availableQty, price = 0, installationFee = 0) {
+      return {name: productName, availableQty, price, installationFee, quantityNeeded: 1,
+        mechanicsPartId: db.collection('dept_requests').doc().id, mechanicsRequestState: 'DRAFT'};
+    }
+
+    function validMechanicsQty(value) {
+      const qty = Number(value);
+      if (!Number.isSafeInteger(qty) || qty < 1) throw new Error('أدخل كمية صحيحة أكبر من صفر.');
+      return qty;
+    }
+
+    function applyMechanicsParts(carId, patch) {
+      const local = allMechanicsCars.find(c => c.id === carId);
+      if (local) Object.assign(local, patch);
+      if (currentSelectedCarId === carId) {
+        if (patch.requiredPartsList) currentRequiredParts = patch.requiredPartsList;
         renderRequiredPartsList();
-        alert('تعذر حفظ الصنف في قاعدة البيانات، لم يتم اعتماده: ' + (err.message || err));
-        return;
+        if (local) {
+          updateStageWorkflowButton(local);
+          if (patch.status) { updateApprovalButtonState(local); updateInstallationLockState(local); }
+        }
       }
-      document.getElementById('inventorySearchInput').value = '';
-      document.getElementById('inventoryDropdownList').style.display = 'none';
       if (document.getElementById('customerWaitingModal')?.style.display === 'block') renderCustomerWaitingList();
+    }
+
+    async function changeMechanicsParts(carId, transform) {
+      if (!carId || mechanicsPartOperationBusy) throw new Error('انتظر انتهاء عملية البضاعة الحالية.');
+      mechanicsPartOperationBusy = true;
+      try {
+        const ref = db.collection('cars').doc(carId);
+        const patch = await db.runTransaction(async tx => {
+          const snap = await tx.get(ref);
+          if (!snap.exists) throw new Error('السيارة غير موجودة.');
+          const car = snap.data();
+          const parts = mechanicsParts(car);
+          const next = transform(parts, car);
+          const change = {requiredPartsList: next, requiredPartsUpdatedAt: new Date().toISOString()};
+          tx.set(ref, change, {merge:true});
+          return change;
+        });
+        applyMechanicsParts(carId, patch);
+      } finally { mechanicsPartOperationBusy = false; }
+    }
+
+    async function selectInventoryProduct(productName, availableQty, price = 0, installationFee = 0) {
+      const carId = currentSelectedCarId;
+      if (!carId) { alert('اختر سيارة أولاً حتى يتم حفظ البضاعة المطلوبة.'); return; }
+      if (mechanicsPartOperationBusy) return;
+      const part = makeMechanicsPart(productName, availableQty, price, installationFee);
+      try {
+        await changeMechanicsParts(carId, parts => {
+          if (parts.some(p => isMechanicsDraftPart(p) && p.name === productName)) {
+            throw new Error('هذا الصنف موجود في الطلب الجديد غير المرسل بالفعل. عدّل الكمية من القائمة.');
+          }
+          return [...parts, part];
+        });
+        if (currentSelectedCarId === carId) {
+          document.getElementById('inventorySearchInput').value = '';
+          document.getElementById('inventoryDropdownList').style.display = 'none';
+        }
+      } catch (err) { alert('تعذر إضافة الصنف: ' + err.message); }
     }
 
     function openRestockDropdown() {
@@ -1347,155 +1405,121 @@ async function selectCar(carId) {
         const installationFee = item.installationFee || item.mechanicFee || item.installation_fee || 0;
         
         dropdownBox.innerHTML += `
-          <div class="inventory-option-item" onclick='selectRestockProduct(${JSON.stringify(itemName)}, ${qty}, ${price}, ${installationFee})'>
-            <div><b>${itemName}</b></div>
+          <div class="inventory-option-item" onclick="selectMechanicsCatalogItem(${inventoryProducts.indexOf(item)}, true)">
+            <div><b>${waitingEscape(itemName)}</b></div>
             <span style="color:var(--btn-green);">المتوفر: ${qty}</span>
           </div>
         `;
       });
     }
 
+    function selectMechanicsCatalogItem(index, restock) {
+      const item = inventoryProducts[index];
+      if (!item) return;
+      const args = [item.name || 'قطعة', Number(item.qty) || 0, Number(item.sellPrice || item.price) || 0,
+        Number(item.installationFee || item.mechanicFee || item.installation_fee) || 0];
+      if (restock) selectRestockProduct(...args);
+      else selectInventoryProduct(...args);
+    }
+
     function selectRestockProduct(productName, availableQty, price = 0, installationFee = 0) {
-      selectedRestockItem = { name: productName, availableQty, price, installationFee, quantityNeeded: 1 };
+      selectedRestockItem = makeMechanicsPart(productName, availableQty, price, installationFee);
       document.getElementById('restockSearchInput').value = productName;
       document.getElementById('restockDropdownList').style.display = 'none';
     }
 
-    async function sendRestockItemToInventoryRequests() {
-      if (!selectedRestockItem) {
-        alert("الرجاء اختيار صنف من قائمة المخزن للاستكمال أولاً!");
-        return;
-      }
-      const clientName = document.getElementById('detailClientName').value || 'عميل غير مسجل';
-      const carInfo = document.getElementById('detailCarInfo').value || 'سيارة غير محددة';
-      const carPlate = document.getElementById('carPlate').value || 'بدون لوحة';
-      const dateStr = new Date().toISOString().split('T')[0];
-
+    async function sendAdditionalMechanicsRequest(part, mode) {
+      const carId = currentSelectedCarId;
+      if (!carId) throw new Error('اختر سيارة أولاً.');
+      if (mechanicsPartOperationBusy) return false;
+      mechanicsPartOperationBusy = true;
+      const req = db.collection('dept_requests').doc();
+      const now = new Date().toISOString();
       try {
-        await db.collection('dept_requests').add({
-          department: 'قسم الميكانيكا',
-          clientName: clientName,
-          carInfo: carInfo,
-          carPlate: carPlate,
-          itemName: selectedRestockItem.name,
-          qty: 1,
-          notes: `طلب استكمال بضاعة إضافية وعمل إذن صرف - العميل: ${clientName} | سيارة: ${carInfo} | لوحة: ${carPlate}`,
-          status: 'قيد الانتظار',
-          dateStr: dateStr,
-          createdAt: new Date().toISOString()
+        const carRef = db.collection('cars').doc(carId);
+        const patch = await db.runTransaction(async tx => {
+          const snap = await tx.get(carRef);
+          if (!snap.exists) throw new Error('السيارة غير موجودة.');
+          const car = snap.data();
+          const clientName = car.name || 'عميل غير مسجل';
+          const clientPhone = car.phone || car.clientPhone || '';
+          const carInfo = [car.brand, car.model].filter(Boolean).join(' ') || 'سيارة غير محددة';
+          const carPlate = car.plate || 'بدون لوحة';
+          const qty = validMechanicsQty(part.quantityNeeded);
+          const missing = mode === 'missing';
+          const outside = mode === 'outside';
+          const description = missing ? 'طلب صنف ناقص' : outside ? 'طلب بضاعة إضافية خارج المخزن' : 'طلب استكمال بضاعة إضافية وعمل إذن صرف';
+          const data = {
+            department: 'قسم الميكانيكا', carId, clientName, clientPhone, carInfo, carPlate,
+            itemName: part.name, qty,
+            notes: `${description} - العميل: ${clientName} | سيارة: ${carInfo} | لوحة: ${carPlate}`,
+            status: missing ? 'طلب ناقص - بانتظار المخزن' : 'قيد الانتظار',
+            dateStr: now.split('T')[0], createdAt: now, updatedAt: now
+          };
+          if (missing) Object.assign(data, {requestType: 'MISSING_PART', visibleToTechnician: false});
+          // الأصناف الناقصة تظل مخفية عن الفني حتى الصرف، كما في المسار الأصلي.
+          const parts = mechanicsParts(car);
+          if (!missing) parts.push({...part, quantityNeeded:qty, mechanicsRequestState:'SENT', mechanicsRequestId:req.id, mechanicsRequestedAt:now});
+          const change = {requiredPartsList: parts, requiredPartsUpdatedAt:now, mechanicsLastRequestAt:now};
+          if (missing || outside) Object.assign(change, {status:'WAITING_FOR_PARTS', statusLabel:'في انتظار قطع الغيار',
+            mechanicsItemStatus:'بانتظار قطع غيار', missingPartPending:true, showOnDisplay:true, installationUnlocked:true});
+          tx.set(req, data);
+          tx.set(carRef, change, {merge:true});
+          return change;
         });
+        applyMechanicsParts(carId, patch);
+        if (currentSelectedCarId === carId && patch.mechanicsItemStatus) document.getElementById('detailItemStatus').value = patch.mechanicsItemStatus;
+        renderCarsList();
+        return true;
+      } finally { mechanicsPartOperationBusy = false; }
+    }
 
-        currentRequiredParts.push(selectedRestockItem);
-        storeLocalMechanicsDraft();
-        await saveMechanicsWorkDataSilently();
-        renderRequiredPartsList();
-        selectedRestockItem = null;
-        document.getElementById('restockSearchInput').value = '';
-        alert("✅ تمت إضافة صنف الاستكمال وإرساله إلى طلبات المخزن لإصدار إذن صرف بنجاح!");
-      } catch (err) {
-        alert("خطأ أثناء إرسال طلب الاستكمال: " + err.message);
-      }
+    async function sendRestockItemToInventoryRequests() {
+      if (mechanicsPartOperationBusy) return;
+      if (!selectedRestockItem) { alert('اختر صنفاً من قائمة المخزن أولاً.'); return; }
+      const carId = currentSelectedCarId;
+      try {
+        const qty = validMechanicsQty(document.getElementById('restockQty').value);
+        const part = {...selectedRestockItem, quantityNeeded: qty};
+        if (!confirm(`إرسال طلب جديد مستقل للمخزن: ${part.name} — الكمية: ${qty}؟`)) return;
+        if (!await sendAdditionalMechanicsRequest(part, 'restock')) return;
+        if (currentSelectedCarId === carId) {
+          selectedRestockItem = null;
+          document.getElementById('restockSearchInput').value = '';
+          document.getElementById('restockQty').value = '1';
+        }
+        alert('✅ تم إرسال طلب جديد مستقل للمخزن. الطلبات السابقة لم تتغير.');
+      } catch(err) { alert('تعذر إرسال طلب الاستكمال: ' + err.message); }
     }
 
     async function sendOutsideRestockPartToInventory() {
+      if (mechanicsPartOperationBusy) return;
       const input = document.getElementById('outsideRestockPartInput');
       const partName = input.value.trim();
-      if (!partName) {
-        alert("الرجاء كتابة اسم البضاعة أو الصنف الخارجي أولاً!");
-        return;
-      }
-
-      const clientName = document.getElementById('detailClientName').value || 'عميل غير مسجل';
-      const carInfo = document.getElementById('detailCarInfo').value || 'سيارة غير محددة';
-      const carPlate = document.getElementById('carPlate').value || 'بدون لوحة';
-      const dateStr = new Date().toISOString().split('T')[0];
-
+      const carId = currentSelectedCarId;
+      if (!partName) { alert('اكتب اسم البضاعة الخارجية أولاً.'); return; }
       try {
-        await db.collection('dept_requests').add({
-          department: 'قسم الميكانيكا',
-          clientName: clientName,
-          carInfo: carInfo,
-          carPlate: carPlate,
-          itemName: partName + ' (خارج المخزن)',
-          qty: 1,
-          notes: `طلب بضاعة إضافية خارج المخزن - العميل: ${clientName} | سيارة: ${carInfo} | لوحة: ${carPlate}`,
-          status: 'قيد الانتظار',
-          dateStr: dateStr,
-          createdAt: new Date().toISOString()
-        });
-
-        await db.collection('cars').doc(currentSelectedCarId).set({
-          status: 'WAITING_FOR_PARTS', statusLabel: 'في انتظار قطع الغيار', mechanicsItemStatus: 'بانتظار قطع غيار',
-          missingPartPending: true, showOnDisplay: true, installationUnlocked: true
-        }, { merge: true });
-        currentRequiredParts.push({ name: partName + ' (خارج المخزن)', availableQty: 0, price: 0, installationFee: 0, quantityNeeded: 1 });
-        storeLocalMechanicsDraft();
-        await saveMechanicsWorkDataSilently();
-        renderRequiredPartsList(); renderCarsList();
-        input.value = '';
-        alert("✅ تم إرسال طلب البضاعة خارج المخزن للمخزن بنجاح!");
-      } catch (err) {
-        alert("خطأ أثناء إرسال الطلب: " + err.message);
-      }
+        const qty = validMechanicsQty(document.getElementById('outsideRestockQty').value);
+        if (!confirm(`إرسال طلب جديد للصنف الخارجي: ${partName} — الكمية: ${qty}؟`)) return;
+        const part = {...makeMechanicsPart(partName + ' (خارج المخزن)',0), quantityNeeded:qty};
+        if (!await sendAdditionalMechanicsRequest(part, 'outside')) return;
+        if (currentSelectedCarId === carId) { input.value = ''; document.getElementById('outsideRestockQty').value = '1'; }
+        alert('✅ تم إرسال طلب البضاعة الخارجية كطلب مستقل.');
+      } catch(err) { alert('تعذر إرسال الطلب: ' + err.message); }
     }
 
     async function sendMissingPartToInventory() {
-      const missingInput = document.getElementById('missingPartInput');
-      const partName = missingInput.value.trim();
-      if (!partName) {
-        alert("⚠️ اكتب اسم الصنف المطلوب أولاً.");
-        return;
-      }
-
-      if (!currentSelectedCarId) {
-        alert("⚠️ يرجى اختيار السيارة أولاً قبل إرسال الصنف الناقص للمخزن.");
-        return;
-      }
-
-      const clientName = document.getElementById('detailClientName').value || 'عميل غير مسجل';
-      const clientPhone = document.getElementById('detailClientPhone')?.value || '';
-      const carInfo = document.getElementById('detailCarInfo').value || 'سيارة غير محددة';
-      const carPlate = document.getElementById('carPlate').value || 'بدون لوحة';
-      const car = allMechanicsCars.find(c => c.id === currentSelectedCarId) || {};
-
+      if (mechanicsPartOperationBusy) return;
+      const input = document.getElementById('missingPartInput');
+      const partName = input.value.trim();
+      const carId = currentSelectedCarId;
+      if (!partName) { alert('اكتب اسم الصنف المطلوب أولاً.'); return; }
       try {
-        await db.collection('dept_requests').add({
-          requestType: 'MISSING_PART',
-          department: 'قسم الميكانيكا',
-          carId: currentSelectedCarId,
-          clientName: clientName,
-          clientPhone: clientPhone,
-          carInfo: carInfo,
-          carPlate: carPlate,
-          itemName: partName,
-          qty: 1,
-          notes: `طلب صنف ناقص - العميل: ${clientName} | سيارة: ${carInfo} | لوحة: ${carPlate}`,
-          status: 'طلب ناقص - بانتظار المخزن',
-          visibleToTechnician: false,
-          dateStr: new Date().toISOString().split('T')[0],
-          createdAt: new Date().toISOString()
-        });
-
-        // لا نضيف الصنف إلى قائمة الفني هنا.
-        // الصنف يظهر للفني فقط بعد أن يقوم المخزن بالصرف من صفحة الخزنة/المخزن.
-        await db.collection('cars').doc(currentSelectedCarId).set({
-          status: 'WAITING_FOR_PARTS',
-          statusLabel: 'في انتظار قطع الغيار',
-          mechanicsItemStatus: 'بانتظار قطع غيار',
-          missingPartPending: true,
-          showOnDisplay: true,
-          installationUnlocked: true
-        }, { merge: true });
-        document.getElementById('detailItemStatus').value = 'بانتظار قطع غيار';
-        missingInput.value = '';
-        renderCarsList();
-        alert(`✅ تم إرسال "${partName}" إلى المخزن كطلب ناقص.
-
-⏳ سيظل الصنف مخفياً عن الفني حتى يقوم المخزن بصرفه للسيارة.`);
-      } catch (err) {
-        console.error(err);
-        alert("خطأ أثناء إرسال طلب الصنف للمخزن: " + err.message);
-      }
+        if (!confirm(`إرسال طلب مستقل للصنف الناقص: ${partName}؟`)) return;
+        if (!await sendAdditionalMechanicsRequest(makeMechanicsPart(partName,0), 'missing')) return;
+        if (currentSelectedCarId === carId) input.value = '';
+        alert('✅ تم إرسال طلب الصنف الناقص. سيظهر للفني بعد صرفه من المخزن.');
+      } catch(err) { alert('تعذر إرسال طلب الصنف الناقص: ' + err.message); }
     }
 
     function openReturnInventoryDropdown() {
@@ -1534,6 +1558,8 @@ async function selectCar(carId) {
     }
 
     async function submitReturnOrExchange() {
+      if (!currentSelectedCarId || mechanicsPartOperationBusy) return;
+      const carId = currentSelectedCarId;
       const qty = Math.max(1, parseInt(document.getElementById('returnItemQty').value, 10) || 1);
       const reasonType = document.getElementById('returnReasonType').value;
       const notes = document.getElementById('returnItemNotes').value.trim();
@@ -1547,7 +1573,7 @@ async function selectCar(carId) {
       const carPlate = document.getElementById('carPlate').value || 'بدون لوحة';
       try {
         await db.collection('returns_exchanges').add({
-          department: 'قسم الميكانيكا', clientName, clientPhone, carInfo, carPlate,
+          department: 'قسم الميكانيكا', carId, clientName, clientPhone, carInfo, carPlate,
           itemId: selectedReturnInventoryItem.id,
           itemName: selectedReturnInventoryItem.name,
           storeName: selectedReturnInventoryItem.storeName || 'مخزن المحل الرئيسي',
@@ -1564,23 +1590,82 @@ async function selectCar(carId) {
       } catch (err) { alert('تعذر إرسال طلب المرتجع: ' + err.message); }
     }
 
-    function removeRequiredPart(index) { currentRequiredParts.splice(index, 1); renderRequiredPartsList(); }
-    function updatePartQuantity(index, val) { currentRequiredParts[index].quantityNeeded = parseInt(val) || 1; }
+    function mechanicsPartMatches(a, b) {
+      return a.mechanicsPartId && b.mechanicsPartId ? a.mechanicsPartId === b.mechanicsPartId : JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    async function mutateMechanicsDraft(carId, index, expected, update) {
+      try {
+        await changeMechanicsParts(carId, parts => {
+          const actualIndex = expected.mechanicsPartId ? parts.findIndex(p => p.mechanicsPartId === expected.mechanicsPartId) : index;
+          if (actualIndex < 0 || !parts[actualIndex] || !mechanicsPartMatches(parts[actualIndex], expected) || !isMechanicsDraftPart(parts[actualIndex])) {
+            throw new Error('تم إرسال هذا البند أو تغييره. حدّث الصفحة ثم حاول مرة أخرى.');
+          }
+          const next = update(parts[actualIndex]);
+          if (next) parts[actualIndex] = next;
+          else parts.splice(actualIndex, 1);
+          return parts;
+        });
+      } catch(err) { alert('تعذر تعديل البند: ' + err.message); if (currentSelectedCarId === carId) renderRequiredPartsList(); }
+    }
+
+    function removeRequiredPart(index) {
+      const part = currentRequiredParts[index];
+      if (part && isMechanicsDraftPart(part)) return mutateMechanicsDraft(currentSelectedCarId, index, part, () => null);
+    }
+
+    async function updatePartQuantity(index, val) {
+      const part = currentRequiredParts[index];
+      if (!part || !isMechanicsDraftPart(part)) return;
+      try {
+        const qty = validMechanicsQty(val);
+        await mutateMechanicsDraft(currentSelectedCarId, index, part, p => ({...p, quantityNeeded:qty}));
+      } catch(err) { alert(err.message); renderRequiredPartsList(); }
+    }
+
+    function reorderMechanicsPart(index) {
+      const part = currentRequiredParts[index];
+      if (!part || isMechanicsDraftPart(part)) return;
+      const section = document.getElementById('restockInventorySection');
+      section.style.display = 'block';
+      const catalogItem = inventoryProducts.find(p => p.name === part.name);
+      const isOutside = /\s*\(خارج المخزن\)$/.test(part.name || '');
+      if (catalogItem && !isOutside) {
+        selectRestockProduct(catalogItem.name, catalogItem.qty || 0, catalogItem.sellPrice || catalogItem.price || 0,
+          catalogItem.installationFee || catalogItem.mechanicFee || catalogItem.installation_fee || 0);
+        document.getElementById('restockQty').value = '1';
+        document.getElementById('restockQty').focus();
+      } else {
+        selectedRestockItem = null;
+        document.getElementById('restockSearchInput').value = '';
+        document.getElementById('outsideRestockPartInput').value = String(part.name || '').replace(/\s*\(خارج المخزن\)$/, '');
+        document.getElementById('outsideRestockQty').value = '1';
+        document.getElementById('outsideRestockQty').focus();
+      }
+      section.scrollIntoView({behavior:'smooth', block:'center'});
+    }
 
     function renderRequiredPartsList() {
       const container = document.getElementById('selectedPartsContainer');
       container.innerHTML = '';
-      if (currentRequiredParts.length === 0) { container.innerHTML = `<small style="color:#64748b;">لم يتم اختيار قطع غيار بعد.</small>`; return; }
-      currentRequiredParts.forEach((p, idx) => {
-        container.innerHTML += `
-          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--input-bg); padding:6px 10px; border-radius:6px; border:1px solid var(--border-color); font-size:0.80rem; gap:10px;">
-            <div><b>${p.name}</b></div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <input type="number" min="1" value="${p.quantityNeeded || 1}" style="width:50px;text-align:center;" onchange="updatePartQuantity(${idx}, this.value)">
-              <button type="button" onclick="removeRequiredPart(${idx})" style="background:none;border:none;color:red;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>`;
-      });
+      if (!currentRequiredParts.length) { container.innerHTML = '<small style="color:#64748b;">لم يتم اختيار قطع غيار بعد.</small>'; return; }
+      const rows = currentRequiredParts.map((p, idx) => ({p,idx}));
+      const renderRow = ({p,idx}) => {
+        const draft = isMechanicsDraftPart(p);
+        const sent = !!p.mechanicsRequestId;
+        const date = sent && p.mechanicsRequestedAt ? new Date(p.mechanicsRequestedAt).toLocaleString('ar-EG') : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--input-bg);padding:8px 10px;border-radius:6px;border:1px solid var(--border-color);font-size:.8rem;gap:8px;flex-wrap:wrap">
+          <div><b>${waitingEscape(p.name || 'صنف')}</b><small style="display:block;color:#64748b">${draft ? 'لم يرسل بعد' : sent ? 'تم إرساله للمخزن · ' + waitingEscape(p.mechanicsRequestId) : 'بند سابق (لا يعاد إرساله تلقائياً)'}${date ? ' · ' + waitingEscape(date) : ''}</small></div>
+          <div style="display:flex;align-items:center;gap:6px">
+          ${draft ? `<input type="number" min="1" step="1" aria-label="الكمية المطلوبة" value="${waitingEscape(p.quantityNeeded || 1)}" style="width:65px;text-align:center" onchange="updatePartQuantity(${idx}, this.value)">
+            <button type="button" onclick="removeRequiredPart(${idx})" title="حذف بند غير مرسل" style="background:none;border:none;color:var(--danger-red);cursor:pointer"><i class="fa-solid fa-trash"></i></button>`
+          : `<span>الكمية: <b>${waitingEscape(p.quantityNeeded || 1)}</b></span><button type="button" class="btn-action btn-green" style="padding:5px 8px;font-size:.75rem" onclick="reorderMechanicsPart(${idx})"><i class="fa-solid fa-repeat"></i> طلب مرة أخرى</button>`}
+          </div></div>`;
+      };
+      const drafts = rows.filter(r => isMechanicsDraftPart(r.p));
+      const previous = rows.filter(r => !isMechanicsDraftPart(r.p));
+      if (drafts.length) container.innerHTML += '<b style="color:var(--primary-orange);margin-top:5px">طلب جديد غير مرسل</b>' + drafts.map(renderRow).join('');
+      if (previous.length) container.innerHTML += '<b style="color:var(--btn-blue);margin-top:7px">الطلبات السابقة</b>' + previous.map(renderRow).join('');
     }
 
     function triggerCameraCapture() {
@@ -1688,7 +1773,6 @@ async function selectCar(carId) {
           mechanicsSubCategory: document.getElementById('detailSubCategory')?.value || '',
           mechanicsItemStatus: document.getElementById('detailItemStatus')?.value || 'قيد العمل',
           mechanicsTechNotes: document.getElementById('detailTechNotes')?.value || '',
-          requiredPartsList: currentRequiredParts || [],
           installationServicesList: selectedInstallationServices || [],
           attachments: currentCarAttachments || [],
           beforeMaintenancePhotos: beforeMaintenancePhotos || [],
@@ -1774,7 +1858,6 @@ async function selectCar(carId) {
         mechanicsTechReportImages: (allMechanicsCars.find(c => c.id === carId)?.mechanicsTechReportImages || []),
         mechanicsDiagnosisNotes: diagnosisNotes,
         assignedTechnician: techName,
-        requiredPartsList: Array.isArray(currentRequiredParts) ? currentRequiredParts : [],
         installationServicesList: Array.isArray(selectedInstallationServices) ? selectedInstallationServices : [],
         attachments: Array.isArray(currentCarAttachments) ? currentCarAttachments : [],
         beforeMaintenancePhotos: Array.isArray(beforeMaintenancePhotos) ? beforeMaintenancePhotos : [],
@@ -1825,6 +1908,7 @@ async function selectCar(carId) {
     }
 
     async function handleApprovalOrResumeAction() {
+      if (mechanicsPartOperationBusy) { alert('انتظر انتهاء إرسال أو تعديل البضاعة.'); return; }
       if (!currentSelectedCarId) {
         alert("اختر سيارة أولاً!");
         return;
@@ -1854,11 +1938,13 @@ async function selectCar(carId) {
 
         try {
           const carRef = db.collection('cars').doc(carId);
-          // قراءة أحدث حالة من قاعدة البيانات لتجنب الاعتماد على بيانات قديمة في الشاشة.
-          const latestSnapshot = await carRef.get();
-          if (!latestSnapshot.exists) throw new Error('السيارة غير موجودة في قاعدة البيانات.');
-
-          await carRef.set({
+          // ترحيل حالة البنود القديمة مع فك التعليق في عملية واحدة.
+          const resumedParts = await db.runTransaction(async tx => {
+            const latest = await tx.get(carRef);
+            if (!latest.exists) throw new Error('السيارة غير موجودة في قاعدة البيانات.');
+            const parts = mechanicsParts(latest.data());
+            tx.set(carRef, {
+            requiredPartsList: parts,
             status: 'IN_PROGRESS',
             statusLabel: 'قيد العمل',
             mechanicsItemStatus: 'قيد العمل',
@@ -1870,7 +1956,10 @@ async function selectCar(carId) {
             suspendReason: '',
             resumedAt: new Date().toISOString(),
             resumedBy: loggedUser || ''
-          }, { merge: true });
+            }, {merge:true});
+            return parts;
+          });
+          applyMechanicsParts(carId, {requiredPartsList: resumedParts});
 
           // تحديث النسخة المحلية فور نجاح الحفظ حتى لا تظل السيارة ظاهرة كمعلقة.
           Object.assign(car, {
@@ -1993,23 +2082,17 @@ async function selectCar(carId) {
       } catch (e) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red;">خطأ في التحميل</td></tr>`; }
     }
 
-    function mechanicsRequestKey(carId, itemName) {
-      const raw = String(carId) + '|' + String(itemName || '').trim().toLowerCase();
-      let hash = 2166136261;
-      for (let i = 0; i < raw.length; i++) {
-        hash ^= raw.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-      }
-      return 'mechanics_' + (hash >>> 0).toString(16);
-    }
-
     async function handleStageWorkflowAction() {
-      if (!currentSelectedCarId) { alert('الرجاء اختيار سيارة أولاً!'); return; }
-
       const carId = currentSelectedCarId;
+      if (!carId) { alert('الرجاء اختيار سيارة أولاً!'); return; }
+      if (mechanicsPartOperationBusy) return;
       const car = allMechanicsCars.find(item => item.id === carId) || {};
       if (car.partsSentToInventory && ['PENDING_APPROVAL', 'SUSPENDED', 'WAITING_FOR_PARTS'].includes(car.status)) {
-        alert('هذا الطلب مُرسل للمخزن ومعلق بالفعل. استخدم زر استكمال التعليق عند وصول البضاعة.');
+        alert('هذا الطلب مُرسل بالفعل. استخدم خانة طلب بضاعة جديدة أو استكمال التعليق.');
+        return;
+      }
+      if (!currentRequiredParts.some(isMechanicsDraftPart)) {
+        alert('لا توجد أصناف جديدة غير مرسلة. أضف صنفاً جديداً أو اضغط «طلب مرة أخرى».');
         return;
       }
 
@@ -2017,109 +2100,74 @@ async function selectCar(carId) {
       const clientPhone = document.getElementById('detailClientPhone')?.value || '';
       const carInfo = document.getElementById('detailCarInfo').value || 'سيارة غير محددة';
       const carPlate = document.getElementById('carPlate').value || 'بدون لوحة';
-      const dateStr = new Date().toISOString().split('T')[0];
       const now = new Date().toISOString();
+      const dateStr = now.split('T')[0];
 
-      if (!confirm('تأكيد إرسال الأصناف إلى المخزن وتعليق طلب السيارة؟ ستظل بيانات السيارة والتقرير محفوظة لحين استكمال الطلب.')) return;
-
+      if (!confirm('إرسال الأصناف الجديدة فقط إلى المخزن وتعليق طلب السيارة؟ لن تُعاد الطلبات السابقة.')) return;
+      mechanicsPartOperationBusy = true;
       const stageBtn = document.getElementById('stageWorkflowBtn');
       if (stageBtn) { stageBtn.disabled = true; stageBtn.textContent = 'جارٍ إرسال الطلب وحفظ البيانات...'; }
-
       try {
-        const batch = db.batch();
         const carRef = db.collection('cars').doc(carId);
-
-        (currentRequiredParts || []).forEach(part => {
-          const itemName = String(part.name || 'صنف').trim();
-          const requestId = mechanicsRequestKey(carId, itemName);
-          const requestRef = db.collection('dept_requests').doc(requestId);
-          batch.set(requestRef, {
-            requestType: 'MECHANICS_PART_REQUEST',
-            department: 'قسم الميكانيكا',
-            carId,
-            clientName,
-            clientPhone,
-            carInfo,
-            carPlate,
-            itemName,
-            qty: Math.max(1, parseInt(part.quantityNeeded, 10) || 1),
-            notes: `طلب بضاعة للميكانيكا - العميل: ${clientName} | سيارة: ${carInfo} | لوحة: ${carPlate}`,
-            status: 'قيد الانتظار',
-            dateStr,
-            createdAt: now,
-            updatedAt: now
-          }, { merge: true });
-        });
-
         const techNotes = document.getElementById('detailTechNotes').value || '';
         const diagnosisNotes = document.getElementById('detailDiagnosisNotes').value || '';
+        const subCategory = document.getElementById('detailSubCategory').value || '';
         const historyRef = carRef.collection('mechanics_history').doc();
-
-        batch.set(carRef, {
-          status: 'PENDING_APPROVAL',
-          statusLabel: 'تم إرسال البضاعة للمخزن — الطلب معلق',
-          mechanicsItemStatus: 'بانتظار قطع غيار',
-          partsSentToInventory: true,
-          isSuspended: true,
-          suspendReason: 'تم إرسال طلب البضاعة للمخزن وبانتظار الصرف',
-          installationUnlocked: false,
-          mechanicsSubCategory: document.getElementById('detailSubCategory').value || '',
-          mechanicsTechNotes: techNotes,
-          mechanicsDiagnosisNotes: diagnosisNotes,
-          requiredPartsList: currentRequiredParts || [],
-          installationServicesList: selectedInstallationServices || [],
-          attachments: currentCarAttachments || [],
-          beforeMaintenancePhotos: beforeMaintenancePhotos || [],
-          afterMaintenancePhotos: afterMaintenancePhotos || [],
-          showOnDisplay: true,
-          mechanicsSuspendedAt: now,
-          updatedAt: now
-        }, { merge: true });
-
-        batch.set(historyRef, {
-          date: new Date().toLocaleString('ar-EG'),
-          subCategory: document.getElementById('detailSubCategory').value || '',
-          diagnosisNotes,
-          techNotes,
-          technician: loggedUser || car.activeTechnician || 'فني غير محدد',
-          status: 'بانتظار قطع غيار — الطلب معلق',
-          timestamp: now,
-          action: 'SENT_TO_INVENTORY'
+        const details = {
+          mechanicsSubCategory:subCategory, mechanicsTechNotes:techNotes, mechanicsDiagnosisNotes:diagnosisNotes,
+          installationServicesList:selectedInstallationServices || [], attachments:currentCarAttachments || [],
+          beforeMaintenancePhotos:beforeMaintenancePhotos || [], afterMaintenancePhotos:afterMaintenancePhotos || []
+        };
+        const patch = await db.runTransaction(async tx => {
+          const snap = await tx.get(carRef);
+          if (!snap.exists) throw new Error('السيارة غير موجودة.');
+          const latest = snap.data();
+          if (latest.partsSentToInventory && ['PENDING_APPROVAL','SUSPENDED','WAITING_FOR_PARTS'].includes(latest.status)) {
+            throw new Error('تم إرسال الطلب بالفعل من جهاز آخر.');
+          }
+          const parts = mechanicsParts(latest);
+          if (!parts.some(isMechanicsDraftPart)) throw new Error('لا توجد أصناف جديدة غير مرسلة.');
+          const sentParts = parts.map(part => {
+            if (!isMechanicsDraftPart(part)) return part;
+            const requestRef = db.collection('dept_requests').doc();
+            const itemName = String(part.name || 'صنف').trim();
+            const qty = validMechanicsQty(part.quantityNeeded || 1);
+            tx.set(requestRef, {
+              requestType:'MECHANICS_PART_REQUEST', department:'قسم الميكانيكا', carId,
+              clientName, clientPhone, carInfo, carPlate, itemName, qty,
+              notes:`طلب بضاعة للميكانيكا - العميل: ${clientName} | سيارة: ${carInfo} | لوحة: ${carPlate}`,
+              status:'قيد الانتظار', dateStr, createdAt:now, updatedAt:now
+            });
+            return {...part, mechanicsRequestState:'SENT', mechanicsRequestId:requestRef.id, mechanicsRequestedAt:now, quantityNeeded:qty};
+          });
+          const change = {...details, status:'PENDING_APPROVAL', statusLabel:'تم إرسال البضاعة للمخزن — الطلب معلق',
+            mechanicsItemStatus:'بانتظار قطع غيار', partsSentToInventory:true, isSuspended:true,
+            suspendReason:'تم إرسال طلب البضاعة للمخزن وبانتظار الصرف', installationUnlocked:false,
+            requiredPartsList:sentParts, showOnDisplay:true, mechanicsSuspendedAt:now, mechanicsLastRequestAt:now,
+            requiredPartsUpdatedAt:now, updatedAt:now};
+          tx.set(carRef, change, {merge:true});
+          tx.set(historyRef, {date:new Date().toLocaleString('ar-EG'), subCategory, diagnosisNotes, techNotes,
+            technician:loggedUser || latest.activeTechnician || 'فني غير محدد', status:'بانتظار قطع غيار — الطلب معلق',
+            timestamp:now, action:'SENT_TO_INVENTORY'});
+          return change;
         });
-
-        await batch.commit();
-
-        const localCar = allMechanicsCars.find(item => item.id === carId);
-        if (localCar) Object.assign(localCar, {
-          status: 'PENDING_APPROVAL',
-          partsSentToInventory: true,
-          isSuspended: true,
-          installationUnlocked: false,
-          mechanicsItemStatus: 'بانتظار قطع غيار',
-          mechanicsTechNotes: techNotes,
-          requiredPartsList: currentRequiredParts || [],
-          installationServicesList: selectedInstallationServices || []
-        });
-
-        document.getElementById('detailItemStatus').value = 'بانتظار قطع غيار';
-        updateInstallationLockState({ installationUnlocked: false });
-        updateApprovalButtonState({ status: 'PENDING_APPROVAL' });
-        updateStageWorkflowButton(localCar || { partsSentToInventory: true, status: 'PENDING_APPROVAL' });
-        renderCarsList();
-        loadMechanicsHistory(carId);
-        alert('تم إرسال طلبات البضاعة للمخزن وحفظ التقرير وتعليق السيارة بنجاح. لن تختفي البيانات عند تحديث الصفحة.');
-      } catch (err) {
-        console.error('خطأ إرسال طلب المخزن وتعليق السيارة:', err);
-        alert('تعذر إتمام الإرسال. لم يتم تأكيد العملية: ' + err.message);
-      } finally {
-        if (stageBtn) {
-          const latestCar = allMechanicsCars.find(item => item.id === carId);
-          if (latestCar) updateStageWorkflowButton(latestCar);
-          else stageBtn.disabled = false;
+        applyMechanicsParts(carId, patch);
+        if (currentSelectedCarId === carId) {
+          document.getElementById('detailItemStatus').value = 'بانتظار قطع غيار';
+          updateInstallationLockState(patch);
+          updateApprovalButtonState(patch);
+          loadMechanicsHistory(carId);
         }
+        renderCarsList();
+        alert('✅ تم إرسال الأصناف الجديدة فقط للمخزن وتعليق السيارة. الطلبات السابقة محفوظة.');
+      } catch(err) { alert('تعذر إتمام الإرسال: ' + err.message); }
+      finally {
+        mechanicsPartOperationBusy = false;
+        const latest = allMechanicsCars.find(c => c.id === currentSelectedCarId);
+        if (latest) updateStageWorkflowButton(latest);
+        else if (stageBtn) stageBtn.disabled = false;
       }
     }
-
 
     // تايمر الصيانة: يعتمد على وقت البداية المحفوظ في Firestore، وليس على عداد المتصفح فقط.
     let maintenanceTimerInterval = null;
@@ -2286,14 +2334,14 @@ window.addEventListener('focus',function(){
         return;
       }
       body.innerHTML = filtered.map(car => {
-        const parts = Array.isArray(car.requiredPartsList) ? car.requiredPartsList : [];
+        const parts = mechanicsParts(car);
         const status = car.status === 'WAITING_FOR_PARTS' ? 'في انتظار قطع الغيار' : (car.statusLabel || car.suspendReason || 'معلق');
         const partsHtml = parts.length ? parts.map((part,i) => `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--border-color)">
             <div><b>${waitingEscape(part.name || 'صنف بدون اسم')}</b><small style="display:block;color:#64748b">الكمية: ${waitingEscape(part.quantityNeeded || 1)}</small></div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
-              <button class="btn-action btn-blue" style="padding:5px 9px" onclick="editWaitingPart('${car.id}',${i})"><i class="fa-solid fa-pen"></i> تعديل</button>
-              <button class="btn-action btn-danger" style="padding:5px 9px" onclick="deleteWaitingPart('${car.id}',${i})"><i class="fa-solid fa-trash"></i> حذف</button>
+              ${isMechanicsDraftPart(part) ? `<button class="btn-action btn-blue" style="padding:5px 9px" onclick="editWaitingPart('${car.id}',${i})"><i class="fa-solid fa-pen"></i> تعديل</button>
+              <button class="btn-action btn-danger" style="padding:5px 9px" onclick="deleteWaitingPart('${car.id}',${i})"><i class="fa-solid fa-trash"></i> حذف</button>` : `<button class="btn-action btn-green" style="padding:5px 9px" onclick="reorderWaitingPart('${car.id}',${i})"><i class="fa-solid fa-repeat"></i> طلب مرة أخرى</button>`}
             </div>
           </div>`).join('') : `<div style="padding:9px;color:#64748b">لا توجد أصناف مسجلة لهذا العميل حالياً.</div>`;
         return `<section style="border:1px solid var(--border-color);border-right:4px solid var(--btn-yellow);border-radius:10px;margin-bottom:12px;padding:11px;background:var(--input-bg)">
@@ -2314,39 +2362,33 @@ window.addEventListener('focus',function(){
     }
     async function editWaitingPart(carId, index) {
       const car = allMechanicsCars.find(c => c.id === carId);
-      const parts = Array.isArray(car?.requiredPartsList) ? [...car.requiredPartsList] : [];
-      if (!car || !parts[index]) return;
-      const part = {...parts[index]};
+      const part = mechanicsParts(car)[index];
+      if (!part || !isMechanicsDraftPart(part)) return;
       const newName = prompt('تعديل اسم الصنف:', part.name || '');
       if (newName === null) return;
-      if (!newName.trim()) { alert('اسم الصنف لا يمكن أن يكون فارغاً.'); return; }
+      if (!newName.trim()) { alert('اسم الصنف مطلوب.'); return; }
       const newQty = prompt('تعديل الكمية المطلوبة:', String(part.quantityNeeded || 1));
       if (newQty === null) return;
-      const qty = Number(newQty);
-      if (!Number.isFinite(qty) || qty <= 0) { alert('أدخل كمية صحيحة أكبر من صفر.'); return; }
-      part.name = newName.trim();
-      part.quantityNeeded = qty;
-      parts[index] = part;
       try {
-        await db.collection('cars').doc(carId).set({requiredPartsList:parts, updatedAt:new Date().toISOString()}, {merge:true});
-        car.requiredPartsList = parts;
-        if (currentSelectedCarId === carId) { currentRequiredParts = parts; renderRequiredPartsList(); }
-        renderCustomerWaitingList();
-        alert('تم تعديل الصنف وحفظه على قاعدة البيانات.');
-      } catch(err) { alert('تعذر حفظ تعديل الصنف: ' + (err.message || err)); }
+        const qty = validMechanicsQty(newQty);
+        await mutateMechanicsDraft(carId,index,part,p => ({...p,name:newName.trim(),quantityNeeded:qty}));
+      } catch(err) { alert(err.message); }
     }
-    async function deleteWaitingPart(carId, index) {
-      const car = allMechanicsCars.find(c => c.id === carId);
-      const parts = Array.isArray(car?.requiredPartsList) ? [...car.requiredPartsList] : [];
-      if (!car || !parts[index]) return;
-      if (!confirm('هل تريد حذف هذا الصنف من البضاعة المطلوبة للعميل؟')) return;
-      parts.splice(index,1);
-      try {
-        await db.collection('cars').doc(carId).set({requiredPartsList:parts, updatedAt:new Date().toISOString()}, {merge:true});
-        car.requiredPartsList = parts;
-        if (currentSelectedCarId === carId) { currentRequiredParts = parts; renderRequiredPartsList(); }
-        renderCustomerWaitingList();
-      } catch(err) { alert('تعذر حذف الصنف: ' + (err.message || err)); }
+    async function deleteWaitingPart(carId,index) {
+      const part = mechanicsParts(allMechanicsCars.find(c => c.id === carId))[index];
+      if (!part || !isMechanicsDraftPart(part)) return;
+      if (!confirm('حذف هذا البند غير المرسل؟')) return;
+      await mutateMechanicsDraft(carId,index,part,() => null);
+    }
+    async function reorderWaitingPart(carId,index) {
+      const part = mechanicsParts(allMechanicsCars.find(c => c.id === carId))[index];
+      if (!part || isMechanicsDraftPart(part)) return;
+      closeCustomerWaitingList();
+      await selectCar(carId);
+      if (currentSelectedCarId !== carId) return;
+      const i = currentRequiredParts.findIndex(p => mechanicsPartMatches(p, part));
+      if (i >= 0) reorderMechanicsPart(i);
+      else alert('تغيرت قائمة البضاعة، اختر الصنف من قائمة الطلبات السابقة.');
     }
     async function openWaitingCustomerDetails(carId) {
       closeCustomerWaitingList();
@@ -2373,7 +2415,7 @@ window.addEventListener('focus',function(){
       await selectCar(carId);
       const searchSection = document.getElementById('searchInventorySection');
       const restockSection = document.getElementById('restockInventorySection');
-      if (searchSection) searchSection.style.display = 'grid';
+      if (searchSection) searchSection.style.display = 'none';
       if (restockSection) restockSection.style.display = 'block';
       const target = document.getElementById('restockInventorySection') || document.getElementById('searchInventorySection');
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
